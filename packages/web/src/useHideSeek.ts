@@ -1,10 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sendSeek } from "./hideSeekApi.js";
-import { HIDE_SPOTS, type HideSeekCommand, type RoomView } from "./types.js";
+import { play } from "./sound.js";
+import { HIDE_SPOTS, type HideSeekCommand, type HideSpot, type RoomView } from "./types.js";
 
-export function useHideSeek(id: string, view: RoomView | null | undefined, load: () => Promise<void>) {
+type SeekView = Pick<RoomView, "youAreHer" | "hideSeek" | "play">;
+
+export function useHideSeek(id: string, view: SeekView | null | undefined, load: () => Promise<void>) {
   const [hideSeekPending, setPending] = useState(false);
   const [hideSeekError, setError] = useState<string | null>(null);
+  const [seekFocus, setSeekFocus] = useState<HideSpot | null>(null);
+  const playing = !!view?.play;
+  const game = view?.hideSeek;
+  const last = useRef(game);
+  useEffect(() => {
+    if (game && last.current?.id === game.id && game.checked.length > last.current.checked.length)
+      play(game.phase === "found" ? "purr" : "brush");
+    if (last.current?.id !== game?.id) setSeekFocus(null);
+    last.current = game;
+  }, [game]);
   const pending = useRef(false);
   const alive = useRef(false);
   useEffect(() => {
@@ -15,7 +28,7 @@ export function useHideSeek(id: string, view: RoomView | null | undefined, load:
   }, []);
   const seek = useCallback(
     async (kind: HideSeekCommand["kind"], spot?: HideSeekCommand["spot"]) => {
-      if (pending.current) return;
+      if (pending.current || (playing && kind !== "end")) return;
       pending.current = true;
       setPending(true);
       setError(null);
@@ -33,7 +46,7 @@ export function useHideSeek(id: string, view: RoomView | null | undefined, load:
         if (alive.current) setPending(false);
       }
     },
-    [id, view?.hideSeek?.id, load],
+    [id, view?.hideSeek?.id, load, playing],
   );
   const searchProp = useCallback(
     (prop: string) => {
@@ -48,5 +61,5 @@ export function useHideSeek(id: string, view: RoomView | null | undefined, load:
     },
     [seek, view?.youAreHer, view?.hideSeek],
   );
-  return { hideSeekPending, hideSeekError, seek, searchProp };
+  return { hideSeekPending, hideSeekError, seek, searchProp, seekFocus, setSeekFocus };
 }

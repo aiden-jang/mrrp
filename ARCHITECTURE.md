@@ -62,6 +62,16 @@ chosen spot private until a correct search. Round IDs reject delayed commands, a
 snapshots survive reloads without giving the seeker the answer. `roomTargets.ts` shares furniture
 hit areas; `hideSeekArt.ts` draws the ears and found pose.
 
+`RoomStage.tsx` places the name call, shared games and partner feedback beside the canvas.
+The name button and keyboard shortcut use one response in `Cat.tsx`. `TogetherOverlay.tsx`
+projects taps and paired lights through the canvas camera. `windowLight.ts` owns the incoming
+light and the shared glow after a reply.
+
+`useRoomPlay.ts` sends round commands and refreshes snapshots. `roomPlay.ts` validates the
+seat, round and move in one transaction. A duet consists of two three-note phrases, one per
+seat. Each bubble belongs to the first seat to pop it. Clients see relative ownership only.
+A shared round expires after two idle minutes and cannot overlap hide-and-seek.
+
 `useWindowDrawing.ts` keeps unsaved window strokes local and merges saved marks by stroke ID.
 The shared editor saves completed strokes; the server appends them transactionally and accepts
 identical retries without duplication. Revisions keep delayed acknowledgements from hiding newer

@@ -1,9 +1,14 @@
-import { HIDE_SPOTS, type Cat, type HideSeek } from "./types.js";
+import { HIDE_SPOTS, type Cat, type HideSeek, type HideSpot } from "./types.js";
 import { catArtwork, catPalette, paintCatEyes } from "./catArt.js";
 import { POSES } from "./sprites.js";
 
-const PLACES = { curtain: { x: 55, y: 29 }, cushion: { x: 24, y: 72 }, cabinet: { x: 32, y: 42 } };
+const PLACES = {
+  curtain: { x: 55, y: 29 },
+  cushion: { x: 24, y: 72 },
+  cabinet: { x: 32, y: 42 },
+};
 const HEAD = catArtwork(POSES.peek)!;
+type Paint = (x: number, y: number, width: number, height: number, color: string) => void;
 
 export function hideSeekLabel(game: HideSeek | null | undefined, role?: "him" | "her" | null) {
   if (!game) return null;
@@ -15,35 +20,59 @@ export function hideSeekLabel(game: HideSeek | null | undefined, role?: "him" | 
       : "She’s hiding. Look around the room.";
 }
 
-export function paintHidePeek(
-  rect: (x: number, y: number, w: number, h: number, color: string) => void,
-  game: HideSeek | null | undefined,
-  look: Cat,
-) {
-  if (!game?.spot) return;
-  const place = PLACES[game.spot];
-  const x = place.x;
-  const y = place.y + (game.phase === "hiding" && game.spot !== "curtain" ? 7 : 0);
-  const paint: typeof rect = (left, top, width, height, color) => {
-    const edge = game.spot === "curtain" ? Math.max(left, 54) : left;
-    if (left + width > edge) rect(edge, top, left + width - edge, height, color);
+function peek(rect: Paint, spot: HideSpot, look: Cat, found: boolean, progress: number) {
+  const place = PLACES[spot];
+  const curtain = spot === "curtain";
+  const rows = found ? 20 : 6;
+  const anchor = place.y + (found || curtain ? 0 : 7);
+  const offset = Math.round((1 - progress) * (curtain ? 16 : rows)) * HEAD.step;
+  const x = place.x - (curtain ? offset : 0);
+  const y = anchor + (curtain ? 0 : offset);
+  const rim = anchor + HEAD.oy + rows * HEAD.step;
+  const paint: Paint = (left, top, width, height, color) => {
+    const edge = curtain ? Math.max(left, 54) : left;
+    if (left + width > edge && top < rim)
+      rect(edge, top, left + width - edge, Math.min(height, rim - top), color);
   };
-  const palette: Record<string, string> = catPalette(look, true, (c) => c);
-  const rows = game.phase === "found" ? 20 : 6;
+  const palette = catPalette(look, true, (c) => c);
+  const colors: Record<string, string> = palette;
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < HEAD.rows[row]!.length; col++) {
-      const color = palette[HEAD.rows[row]![col]!];
+      const color = colors[HEAD.rows[row]![col]!];
       if (color)
         paint(x + HEAD.ox + col * HEAD.step, y + HEAD.oy + row * HEAD.step, HEAD.step, HEAD.step, color);
     }
   }
-  if (game.phase === "found")
-    paintCatEyes(
-      paint,
-      "peek",
-      x,
-      y,
-      catPalette(look, true, (c) => c),
-      { awake: true, wink: false, gaze: 0 },
-    );
+  if (found) paintCatEyes(paint, "peek", x, y, palette, { awake: true, wink: false, gaze: 0 });
+}
+
+export function createHidePeek() {
+  let previous: HideSeek | null | undefined;
+  let lastFrame = 0;
+  let changed = -Infinity;
+  let retreat: HideSpot | undefined;
+  return (
+    rect: Paint,
+    game: HideSeek | null,
+    look: Cat,
+    time: number,
+    reduced: boolean,
+    role: "him" | "her" | null,
+  ) => {
+    if (game?.id !== previous?.id || game?.phase !== previous?.phase) {
+      // Only a publicly revealed face can retreat when the next round starts.
+      retreat = previous?.phase === "found" && game?.phase === "hiding" ? previous.spot : undefined;
+      changed = previous === undefined ? -Infinity : lastFrame;
+    }
+    lastFrame = time;
+    previous = game;
+    if (!game || !role) return;
+    const p = reduced ? 1 : Math.min(1, (time - changed) / 400);
+    const ease = p * p * (3 - 2 * p);
+    if (retreat && p < 1) {
+      peek(rect, retreat, look, true, 1 - ease);
+    } else if (game.spot && (game.phase === "found" || role === "her")) {
+      peek(rect, game.spot, look, game.phase === "found", ease);
+    }
+  };
 }

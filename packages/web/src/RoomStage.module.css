@@ -1,0 +1,143 @@
+.board {
+  position: absolute;
+  width: var(--room-width, 100%);
+  height: var(--room-height, 100%);
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  container-type: inline-size;
+  isolation: isolate;
+  border-radius: var(--scene-radius, 12px);
+}
+.strip {
+  margin: 12px auto 0;
+  container-type: inline-size;
+  width: 100%;
+}
+.launch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.launch button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 7px;
+  min-height: 46px;
+  font-weight: 700;
+  border-radius: 12px;
+  line-height: 1.22;
+  font-size: 15px;
+  text-align: center;
+}
+.launch span,
+.speech bdi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.launch svg,
+.speech svg {
+  flex: none;
+}
+.launch button[data-start] {
+  background: var(--surface);
+  border-color: var(--edge);
+}
+.playing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.controls {
+  flex: 1 1 355px;
+  min-width: 0;
+}
+.end {
+  padding: 8px 10px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  min-height: 44px;
+  border-radius: 8px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.strip button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.error {
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink);
+  margin: 10px 0 0;
+}
+.speech {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  left: 50%;
+  top: 36%;
+  max-width: min(88%, 320px);
+  font-weight: 800;
+  font-size: clamp(13px, calc(var(--room-width, 480px) / 29), 18px);
+  border-radius: 10px;
+  padding: 5px 11px;
+  color: #55371e;
+  background: #fff8dc;
+  border: 2px solid #613f25;
+  box-shadow: 0 3px #59352224;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.speech::before {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #613f25;
+  background: inherit;
+  bottom: -7px;
+  left: calc(50% - 6px);
+  transform: rotate(45deg);
+  border-left: 0;
+  border-top: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .speech {
+    animation: greeting 0.38s var(--ease-spring) both;
+  }
+}
+@keyframes greeting {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.7);
+  }
+}
+@container (max-width:480px) {
+  .launch {
+    gap: 6px;
+  }
+  .launch button {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    padding: 7px 3px;
+  }
+  .playing {
+    gap: 0;
+  }
+  .controls {
+    flex-basis: 100%;
+  }
+}

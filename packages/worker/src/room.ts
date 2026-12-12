@@ -1,3 +1,5 @@
+import * as windowLight from "./windowLight.js";
+import * as roomPlay from "./roomPlay.js";
 import * as windowDrawing from "./windowDrawing.js";
 import * as company from "./companyView.js";
 import * as hideSeek from "./hideSeek.js";
@@ -30,6 +32,7 @@ import type {
   Action,
   WindowStroke,
   HideSeekCommand,
+  PlayCommand,
   CatAct,
   Arrival,
   Cat,
@@ -123,7 +126,7 @@ interface LeftSide {
   day?: OurDay;
   visits: Visit[];
   recovery?: string;
-  light?: company.WindowLight;
+  light?: windowLight.WindowLight;
   lines?: Told2[];
   doodle?: Doodle;
   windowDrawing?: WindowStroke[];
@@ -191,6 +194,11 @@ export class Room extends DurableObject<Env> {
   // Preserve `firstSeen` when moving seats; arrival order decides who is the cat.
   private roles(people: Record<string, Person>): { him: string | null; her: string | null } {
     return seatRoles(people);
+  }
+
+  async play(me: string, command: PlayCommand) {
+    await this.guard();
+    return roomPlay.play(this.ctx.storage, me, command);
   }
 
   async seek(me: string, command: HideSeekCommand): Promise<boolean> {
@@ -296,13 +304,13 @@ export class Room extends DurableObject<Env> {
     const people = (await this.ctx.storage.get<Record<string, Person>>("people")) ?? {};
     const { him, her } = this.roles(people);
     if (me !== him && me !== her) return this.build(me, people);
-
     const last = await this.ctx.storage.get<company.Poke>("poke");
-    if (last && last.who !== me && last.what === what && Date.now() - last.at < REACH_MS) {
-      await this.ctx.storage.put("reach", { what, at: Date.now() });
+    const at = Date.now();
+    if (last && last.who !== me && last.what === what && at - last.at < REACH_MS) {
+      await this.ctx.storage.put("reach", { what, at });
     }
-    await this.ctx.storage.put<company.Poke>("poke", { who: me, what, at: Date.now() });
-    people[me].lastSeen = Date.now();
+    await this.ctx.storage.put<company.Poke>("poke", { who: me, what, at });
+    people[me].lastSeen = at;
     await this.ctx.storage.put("people", people);
     return this.build(me, people);
   }
@@ -479,17 +487,8 @@ export class Room extends DurableObject<Env> {
 
   async touchWindowLight(me: string): Promise<RoomView | null> {
     await this.guard();
-    const people = (await this.ctx.storage.get<Record<string, Person>>("people")) ?? {};
-    const { him, her } = this.roles(people);
-    if (me !== him && me !== her) return null;
-
-    const current = await this.ctx.storage.get<company.WindowLight>("windowLight");
-    if (current && current.from !== me) await this.ctx.storage.delete("windowLight");
-    else await this.ctx.storage.put<company.WindowLight>("windowLight", { from: me, at: Date.now() });
-
-    people[me]!.lastSeen = Date.now();
-    await this.ctx.storage.put("people", people);
-    return this.build(me, people);
+    const people = await windowLight.touch(this.ctx.storage, me);
+    return people && this.build(me, people);
   }
 
   async saveSetup(
@@ -883,9 +882,9 @@ export class Room extends DurableObject<Env> {
       if (!her || me !== (leaving ? her : him)) return false;
       const moods = (await txn.get<Record<string, StoredMood>>("moods")) ?? {};
       const log = (await txn.get<Visit[]>("log")) ?? [];
-      const light = await txn.get<company.WindowLight>("windowLight");
+      const light = await txn.get<windowLight.WindowLight>("windowLight");
       const windowStrokes = await windowDrawing.takeSeat(txn, her);
-      const keys = [HER_DAY, "recoveryHer", "affection", "hideSeek"];
+      const keys = [HER_DAY, "recoveryHer", "affection", "hideSeek", "play", "lightsTogether"];
       if (light?.from === her) keys.push("windowLight");
       if (leaving) {
         const at = Date.now();
@@ -1260,7 +1259,7 @@ export class Room extends DurableObject<Env> {
     const herLastLook = youAreHer ? (since ?? 0) : her ? (people[her]?.lastSeen ?? 0) : 0;
     const poke = seated ? await this.ctx.storage.get<company.Poke>("poke") : null;
     const reach = seated ? await this.ctx.storage.get<{ what: string; at: number }>("reach") : null;
-    const windowLight = await this.ctx.storage.get<company.WindowLight>("windowLight");
+    const lights = await windowLight.view(this.ctx.storage, otherId);
     const startedAt = roomStartedAt(
       Object.values(people).map((person) => person.firstSeen),
       Date.now(),
@@ -1307,6 +1306,7 @@ export class Room extends DurableObject<Env> {
     return {
       cat,
       hideSeek: await hideSeek.view(this.ctx.storage, me, him, her),
+      play: await roomPlay.view(this.ctx.storage, me, him, her),
       windowDrawing: await windowDrawing.view(this.ctx.storage, me, him, her),
       decor: await this.ctx.storage.get<RoomDecor>("decor"),
       clock,
@@ -1334,7 +1334,7 @@ export class Room extends DurableObject<Env> {
       blanket: (await this.ctx.storage.get<Blanket>("blanket")) ?? null,
       expectAt: learnedHour((await this.ctx.storage.get<Homing>("homing")) ?? null, clock.homeHour),
       sky: ((await this.ctx.storage.get<Weather>("weather"))?.sky ?? "clear") as Sky,
-      windowLight: seated && !!windowLight && windowLight.from !== me,
+      ...lights,
       box: ((await this.ctx.storage.get<number>("boxDay")) ?? -1) === today,
       boxOut: ((await this.ctx.storage.get<number>("boxOutDay")) ?? -1) === today,
       brought: seated && !!leftOut,

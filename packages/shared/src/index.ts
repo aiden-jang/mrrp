@@ -191,6 +191,7 @@ export interface Bodies {
   heract: { me: string; act: CatAct };
   hold: { me: string; on: boolean };
   seek: { me: string; command: HideSeekCommand };
+  play: { me: string; command: PlayCommand };
   leave: { me: string };
   leaveout: { me: string; treat: Treat };
   link: { me: string; on: boolean };
@@ -297,7 +298,19 @@ export interface HideSeekCommand {
   spot?: HideSpot;
 }
 
+export type RoomPlay = { id: string; remainingMs: number } & (
+  | { kind: "piano"; first: "you" | "them"; melody: number[]; answer: number[] }
+  | { kind: "bubbles"; popped: ("you" | "them" | null)[] }
+);
+
+export type PlayCommand =
+  | { kind: "start"; game: RoomPlay["kind"]; round: string | null }
+  | { kind: "tune"; notes: number[]; round: string }
+  | { kind: "pop"; index: number; round: string }
+  | { kind: "end"; round: string };
+
 export interface RoomView {
+  play?: RoomPlay | null;
   windowDrawing?: WindowDrawing | null;
   hideSeek?: HideSeek | null;
   decor?: RoomDecor;
@@ -341,6 +354,8 @@ export interface RoomView {
   sky: Sky;
   blanket: { key: BlanketKey; stripe: boolean } | null;
   windowLight: boolean;
+  lightsTogether?: boolean;
+  lightsRemainingMs?: number;
   seat: string | null;
   linked: boolean;
   recoveryCode: string | null;

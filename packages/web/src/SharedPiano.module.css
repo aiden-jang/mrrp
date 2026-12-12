@@ -1,0 +1,221 @@
+.field {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  container-type: inline-size;
+}
+.board {
+  position: absolute;
+  right: 5%;
+  bottom: 6%;
+  width: 63%;
+  height: 21%;
+  min-height: 54px;
+  display: flex;
+  gap: 1%;
+  padding: 1.6% 1.25% 1%;
+  background: #754638;
+  border: 0.55cqi solid #59362c;
+  box-shadow:
+    inset 0 0.8cqi #f6bd7c,
+    inset 0 1.48cqi #bc7046,
+    0 0.9cqi #59362c,
+    0 1.7cqi #5b352c45;
+  container-type: inline-size;
+  isolation: isolate;
+  pointer-events: auto;
+}
+.board::before,
+.board::after {
+  content: "";
+  position: absolute;
+  top: 14%;
+  bottom: 2%;
+  width: 1.7cqi;
+  box-sizing: content-box;
+  background: #c6754b;
+  box-shadow:
+    inset 0 0.8cqi #f6b973,
+    inset 0 -0.75cqi #92503b;
+  border: 0.75cqi solid #59362c;
+  z-index: -1;
+}
+.board::before {
+  right: 99.7%;
+}
+.board::after {
+  left: 99.7%;
+}
+.board button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 0 1.5cqi;
+  border: 0;
+  border-radius: 0;
+  touch-action: manipulation;
+  cursor: pointer;
+  transform: none;
+  user-select: none;
+  --ivory: #fff3cf;
+  --lip: #dfac7d;
+  background: var(--ivory);
+  box-shadow:
+    inset 0 1.05cqi #fff9e9a1,
+    inset 1cqi 0 #fff7d772,
+    inset -1cqi 0 #95523721,
+    inset 0 -1.9cqi var(--lip),
+    inset 0 -2.85cqi #95523730;
+  color: #774539;
+  font: 800 clamp(13px, 5.4cqi, 20px)/1 var(--sans);
+}
+.board button[aria-disabled="true"] {
+  cursor: default;
+  transform: none;
+  filter: none;
+}
+.board button:focus-visible {
+  z-index: 2;
+  outline: 3px solid #28564c;
+  outline-offset: -5px;
+}
+.board button::before {
+  content: "";
+  position: absolute;
+  top: -0.6cqi;
+  right: -4cqi;
+  width: 6cqi;
+  height: 37%;
+  pointer-events: none;
+  z-index: 1;
+  background: #674035;
+  border: 0.82cqi solid #50312b;
+  box-shadow:
+    inset 0 -1.3cqi #523529,
+    inset 0 1cqi #906351;
+}
+.board button:is(:nth-child(3), :nth-child(5))::before {
+  content: none;
+}
+.board button[data-player] {
+  --ivory: #ffb487;
+  --lip: #d87959;
+  color: #6d3428;
+  translate: 0 1cqi;
+}
+.board button[data-player="them"] {
+  --ivory: #98dbc8;
+  --lip: #64a392;
+  color: #22483f;
+}
+.note {
+  height: auto;
+  width: 12cqi;
+  position: absolute;
+  top: -100%;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  color: var(--ivory);
+  filter: drop-shadow(0 1px 0 #fff9e679);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .note {
+    animation: float 0.29s steps(6) both;
+  }
+}
+@keyframes float {
+  from {
+    transform: translate(-50%, 54%);
+  }
+  to {
+    transform: translate(-50%, -5%);
+  }
+}
+.footer {
+  container-type: inline-size;
+  color: var(--ink);
+  margin-block: 8px;
+}
+.hint {
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.actions button {
+  padding-inline: 12px;
+}
+.score {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+.part {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font: 700 13px/1.25 var(--sans);
+  min-width: 0;
+}
+.part span {
+  margin-right: 3px;
+  overflow-wrap: anywhere;
+}
+.part b {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 26px;
+  flex: none;
+  border-radius: 6px;
+  border: 1px dashed #da9369;
+  background: #ffe6cc;
+  color: #733b30;
+  font-variant-numeric: tabular-nums;
+}
+.part[data-player="them"] b {
+  background: #d6f0e6;
+  color: #234f47;
+  border-color: #74b8ac;
+}
+.part [data-full="true"] {
+  border-style: solid;
+  background: #ffb487;
+}
+.part[data-player="them"] [data-full="true"] {
+  background: #98dbc8;
+}
+@container (max-width: 470px) {
+  .score {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+  .board {
+    right: 4%;
+    width: 68%;
+    height: 24%;
+  }
+}
+@container (max-width: 360px) {
+  .part {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    flex: 1;
+  }
+  .part span {
+    flex-basis: 100%;
+    text-align: center;
+  }
+}

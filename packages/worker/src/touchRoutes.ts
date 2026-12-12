@@ -4,12 +4,26 @@ import { Hono } from "hono";
 import type { Env } from "./env.js";
 import { isSeatToken, ROOM_RE } from "./seatToken.js";
 import { isSeekCommand } from "./hideSeek.js";
+import { isPlayCommand } from "./roomPlay.js";
 import type { Untrusted } from "./types.js";
 
 // Unknown touch targets must be rejected, not become new props.
 const VALID_POKES = ["window", "frame", "shelf", "door", "plant", "bed", "box", "floor"];
 
 export const touchRoutes = new Hono<{ Bindings: Env }>();
+
+touchRoutes.post("/api/room/:id/play", async (c) => {
+  const id = c.req.param("id");
+  const body = (await c.req.json().catch(() => null)) as Untrusted<"play"> | null;
+  if (!ROOM_RE.test(id) || !isSeatToken(body?.me) || !isPlayCommand(body.command))
+    return c.json({ error: "bad request" }, 400);
+  const room = c.env.ROOM.get(c.env.ROOM.idFromName(id));
+  const result = await room.play(body.me, body.command);
+  if (result === "denied") return c.json({ error: "two seats required" }, 403);
+  if (result !== "ok") return c.json({ error: "round changed" }, 409);
+  return c.json({ ok: true });
+});
+
 touchRoutes.post("/api/room/:id/seek", async (c) => {
   const id = c.req.param("id");
   const body = (await c.req.json().catch(() => null)) as Untrusted<"seek"> | null;

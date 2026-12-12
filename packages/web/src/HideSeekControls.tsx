@@ -21,7 +21,12 @@ export function HideSeekControls({
   const last = HIDE_SPOTS.find((spot) => spot.id === game?.checked.at(-1));
   const busy = actions.hideSeekPending;
   const blocked =
-    busy || view.heldByThem || !!actions.affection || !!actions.reaction || actions.affectionPending;
+    busy ||
+    !!view.play ||
+    view.heldByThem ||
+    !!actions.affection ||
+    !!actions.reaction ||
+    actions.affectionPending;
   return (
     <details open={initiallyOpen.current}>
       <summary>
@@ -30,17 +35,25 @@ export function HideSeekControls({
       </summary>
       <div>
         <p className={d.prompt} role="status">
-          {game?.phase === "found"
-            ? `Found ${place}! There you are.`
-            : hidden
-              ? view.youAreHer
-                ? `You’re hiding ${place}. He can look for you.`
-                : last
-                  ? `Not ${last.place}. Try another place.`
-                  : `${view.cat.name} is hiding. Where could she be?`
-              : blocked
-                ? "You can hide once you’re done with pets or reacting."
-                : "Pick a hiding spot. He’ll have to find you."}
+          {game?.phase === "found" ? (
+            `Found ${place}! There you are.`
+          ) : hidden ? (
+            view.youAreHer ? (
+              `You’re hiding ${place}. He can look for you.`
+            ) : last ? (
+              `Not ${last.place}. Try another place.`
+            ) : (
+              <>
+                <span>{view.cat.name} is hiding. Where could she be?</span> Tap a question mark to look.
+              </>
+            )
+          ) : view.play ? (
+            "Finish the game before hiding."
+          ) : blocked ? (
+            "You can hide once you’re done with pets or reacting."
+          ) : (
+            "Pick a hiding spot. He’ll have to find you."
+          )}
         </p>
         <div
           className={d.choices}
@@ -50,22 +63,29 @@ export function HideSeekControls({
           {HIDE_SPOTS.map((spot) => {
             const checked = !!game?.checked.includes(spot.id);
             const disabled = blocked || (view.youAreHer ? hidden : checked || !hidden);
+            const label = view.youAreHer
+              ? `Hide ${spot.place}`
+              : `Look ${spot.place}${checked ? " · checked" : ""}`;
             return (
               <button
                 key={spot.id}
                 type="button"
                 className={s.btn}
+                aria-label={label}
                 aria-disabled={!!disabled}
                 aria-pressed={view.youAreHer ? game?.spot === spot.id : checked}
+                onFocus={() => actions.setSeekFocus?.(spot.id)}
+                onBlur={() => actions.setSeekFocus?.(null)}
+                onPointerEnter={() => actions.setSeekFocus?.(spot.id)}
+                onPointerLeave={() => actions.setSeekFocus?.(null)}
                 onClick={() => {
                   if (!disabled) void actions.seek(view.youAreHer ? "hide" : "search", spot.id);
                 }}
               >
-                <Pixel kind={spot.id} />
+                <Pixel kind={spot.id} size={26} />
                 <span>
-                  {view.youAreHer ? "Hide " : "Look "}
-                  {spot.place}
-                  {!view.youAreHer && checked ? " · checked" : ""}
+                  {spot.id[0]!.toUpperCase() + spot.id.slice(1)}
+                  {!view.youAreHer && checked && " ✓"}
                 </span>
               </button>
             );

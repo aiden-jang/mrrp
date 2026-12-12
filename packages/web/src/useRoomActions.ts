@@ -115,18 +115,22 @@ export function useRoomActions({
     setBedding(false);
   };
 
+  const [lightPending, setLightPending] = useState(false);
   const windowLightPending = useRef(false);
   const touchWindowLight = useCallback(async () => {
     if (windowLightPending.current) return;
     windowLightPending.current = true;
+    setLightPending(true);
     try {
       setView(await doWindowLight(id));
     } catch {
-      // A missed glint leaves the ordinary window.
+      if (alive.current) await load();
+      if (alive.current) onError("Couldn’t confirm the light. Check the window and try again.");
     } finally {
       windowLightPending.current = false;
+      if (alive.current) setLightPending(false);
     }
-  }, [id, setView]);
+  }, [id, setView, load, onError]);
 
   const [mugFell, setMugFell] = useState<number | null>(null);
   const [drawing, setDrawing] = useState(false);
@@ -324,6 +328,7 @@ export function useRoomActions({
     bedding,
     pickBlanket,
     touchWindowLight,
+    lightPending,
     mugFell,
     petAt,
     hold,

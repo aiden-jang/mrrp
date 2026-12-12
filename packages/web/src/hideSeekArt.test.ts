@@ -50,3 +50,40 @@ it.each(
     r.unmount();
   }
 });
+
+it("leaves a secret spot invisible even if a stale hider snapshot is still in memory", () => {
+  const r = room({
+    role: "him",
+    hideSeek: { id: "one", phase: "hiding", checked: [], spot: "cabinet" },
+  });
+  try {
+    r.frame(600);
+    expect(r.furSpan()).toBeNull();
+  } finally {
+    r.unmount();
+  }
+});
+
+it.each(HIDE_SPOTS)("reveals the face at $id and slips back behind the same prop on replay", ({ id }) => {
+  const r = room({ role: "him", hideSeek: { id: "one", phase: "hiding", checked: [] } });
+  try {
+    const found = { id: "one", phase: "found" as const, checked: [id], spot: id };
+    r.set({ hideSeek: found });
+    r.frame(120);
+    const early = r.count("#ff00ff", 0, 79);
+    r.set({ hideSeek: { ...found } });
+    r.frame(550);
+    const full = r.count("#ff00ff", 0, 79);
+    expect(early).toBeGreaterThan(0);
+    expect(early).toBeLessThan(full);
+    r.set({ hideSeek: { id: "two", phase: "hiding", checked: [] } });
+    r.frame(770);
+    const leaving = r.count("#ff00ff", 0, 79);
+    expect(leaving).toBeGreaterThan(0);
+    expect(leaving).toBeLessThan(full);
+    r.frame(1100);
+    expect(r.furSpan()).toBeNull();
+  } finally {
+    r.unmount();
+  }
+});

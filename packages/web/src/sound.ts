@@ -359,11 +359,18 @@ export function buzz(kind: "pet" | "brush"): void {
   }
 }
 
-export function playPianoNote(index: number): void {
+export function playPianoNote(index: number, partner = false): void {
   const g = graph();
   if (!g) return;
   const notes = [392, 494, 587, 659, 784];
-  const frequency = notes[Math.max(0, Math.min(notes.length - 1, Math.round(index)))]!;
+  const pitch = notes[Math.max(0, Math.min(notes.length - 1, Math.round(index)))]!;
+  const frequency = partner ? pitch / 2 : pitch;
   const at = g.ctx.currentTime + LOOKAHEAD_SECONDS;
-  voice(g, { at, dur: 0.3, gain: 0.055, sweep: [frequency, frequency * 1.012], type: "sine" });
+  voice(g, {
+    at,
+    dur: 0.3,
+    gain: 0.055,
+    sweep: [frequency, frequency * 1.012],
+    type: partner ? "triangle" : "sine",
+  });
 }

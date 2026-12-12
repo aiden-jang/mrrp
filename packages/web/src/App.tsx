@@ -3,6 +3,7 @@ import { pageForPath } from "../../../analytics/schema.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { lastRoom, markMine, myToken, roomFromPath } from "./api.js";
 import s from "./App.module.css";
+import { RoomStage, type RoomTargets } from "./RoomStage.js";
 import { Cat } from "./Cat.js";
 import { CatRoom } from "./CatRoom.js";
 import { CatSetupPanel } from "./CatSetupPanel.js";
@@ -75,15 +76,11 @@ function RoomPage({ id }: { id: string }) {
   const sharing = useRoomSharing(view, setErr);
   const narrow = useNarrowRoom();
   const { handleCaptureReady, shareRoom, shareResult } = sharing;
-  const [roomProps, setRoomProps] = useState<{
-    props: { key: string; label: string }[];
-    poke: (key: string) => void;
-    highlight: (key: string | null) => void;
-  } | null>(null);
+  const [roomProps, setRoomProps] = useState<RoomTargets | null>(null);
   const [found, setFound] = useState("");
   // Keep this stable to avoid remounting the canvas.
   const handleRoomProps = useCallback<NonNullable<React.ComponentProps<typeof Cat>["onProps"]>>(
-    (props, poke, highlight) => setRoomProps({ props, poke, highlight }),
+    (props, poke, highlight, call) => setRoomProps({ props, poke, highlight, call }),
     [],
   );
   const cat = useCatSetup(id, view, load);
@@ -200,8 +197,18 @@ function RoomPage({ id }: { id: string }) {
           data-waiting={view.waitingForThem || undefined}
         >
           <div className={s.sceneColumn}>
-            <div ref={stage} className={`${s.stage} ${arriving ? s.stageArrival : ""}`}>
+            <RoomStage
+              id={id}
+              view={view}
+              stage={stage}
+              arriving={arriving}
+              active={!editing && occupied}
+              roomProps={roomProps}
+              actions={actions}
+              load={load}
+            >
               <Cat
+                sharedGame={!editing && occupied ? view.play?.kind : undefined}
                 compact={!setup && (iAmHim || view.youAreHer)}
                 collectionKey={id}
                 hideSeek={view.hideSeek}
@@ -280,7 +287,7 @@ function RoomPage({ id }: { id: string }) {
                 bothCalledHer={view.bothCalledHer}
                 onCapture={handleCaptureReady}
               />
-            </div>
+            </RoomStage>
             {roomProps && !editing && (
               <a href="#room-actions" data-skip="">
                 {occupied ? "Skip to notes" : "Skip past the room"}

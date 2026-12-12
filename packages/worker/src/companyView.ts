@@ -47,8 +47,3 @@ export function sharedPokes(
     reachedTogether: reach && live(reach.at) ? reach : null,
   };
 }
-
-export interface WindowLight {
-  from: string;
-  at: number;
-}

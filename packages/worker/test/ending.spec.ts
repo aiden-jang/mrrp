@@ -181,6 +181,7 @@ describe("deleting the room", () => {
         (m) => !INTERNAL.includes(m) && !ANSWERS_WHEN_GONE.includes(m) && !SOCKET.includes(m),
       );
       expect(unclassified.length).toBeGreaterThan(10);
+      expect(unclassified).toContain("play");
 
       for (const name of unclassified) {
         const call = (instance as unknown as Record<string, (...a: unknown[]) => unknown>)[name]!;

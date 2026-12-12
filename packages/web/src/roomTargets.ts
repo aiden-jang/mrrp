@@ -1,5 +1,5 @@
 import { WINDOW, FRAME, SHELF, DOOR, PLANT, BED, BOX_BACK } from "./sprites.js";
-import { propBounds } from "./roomGeometry.js";
+import { propBounds, propPointer } from "./roomGeometry.js";
 
 export const PROP_LABELS: Record<string, string> = {
   window: "the window",
@@ -30,4 +30,35 @@ export function roomTargetAt(x: number, y: number, boxHere = false, intended?: s
         (p.key !== "box" || boxHere) &&
         (intended ? p.key === intended : x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h),
     );
+}
+
+export function activateProp(
+  cv: HTMLCanvasElement,
+  key: string,
+  camera: number,
+  viewport: number,
+  propIntent: { current: string | null },
+) {
+  const prop = PROPS.find((p) => p.key === key);
+  if (!prop) return;
+  const rect = cv.getBoundingClientRect();
+  const bounds = propBounds(prop.key, prop.x, prop.y, prop.sp.w, prop.sp.h);
+  const point = propPointer(bounds, rect, camera, viewport);
+  const init: PointerEventInit = {
+    ...point,
+    bubbles: true,
+    cancelable: true,
+    pointerId: 1,
+    pointerType: "mouse",
+    isPrimary: true,
+  };
+  const before = document.activeElement as HTMLElement | null;
+  propIntent.current = key;
+  try {
+    cv.dispatchEvent(new PointerEvent("pointerdown", init));
+    cv.dispatchEvent(new PointerEvent("pointerup", init));
+  } finally {
+    propIntent.current = null;
+  }
+  if (before && before !== cv && document.activeElement === cv) before.focus({ preventScroll: true });
 }

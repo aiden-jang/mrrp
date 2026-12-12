@@ -1,0 +1,200 @@
+.field {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  container-type: inline-size;
+}
+
+.field .target {
+  position: absolute;
+  translate: -50% -50%;
+  width: max(44px, 12%);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 50%;
+  color: #fff4c8;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transform: none;
+}
+
+.field .target[aria-disabled="true"] {
+  cursor: default;
+}
+
+.field .target:focus-visible {
+  outline: 2px solid #2c4938;
+  outline-offset: 0;
+  box-shadow: 0 0 0 4px white;
+  z-index: 1;
+}
+
+.orb {
+  width: clamp(29px, 9cqi, 52px);
+  filter: drop-shadow(0 2px 0 #72533938);
+}
+
+.target:nth-child(even) .orb {
+  filter: hue-rotate(22deg) drop-shadow(0 2px 0 #72533938);
+}
+
+.target:nth-child(3) .orb {
+  filter: hue-rotate(-19deg) drop-shadow(0 2px 0 #72533938);
+}
+
+.pop {
+  display: grid;
+  position: relative;
+  place-items: center;
+}
+
+.pop svg {
+  width: clamp(18px, 5cqi, 29px);
+  height: auto;
+  filter: drop-shadow(0 2px 0 #ffefd4);
+}
+
+.reward span {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+.reward svg {
+  width: clamp(16px, 4cqi, 26px);
+  height: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .orb {
+    animation: drift 2s ease-in-out 2 alternate;
+  }
+
+  .target:nth-child(even) .orb {
+    animation-direction: alternate-reverse;
+  }
+
+  .target:is(:hover, :focus-visible) .orb {
+    animation-play-state: paused;
+  }
+
+  .pop svg {
+    animation: bloom 0.4s steps(6) both;
+  }
+
+  .pop::after {
+    content: "";
+    position: absolute;
+    width: max(3px, 0.9cqi);
+    aspect-ratio: 1;
+    box-shadow:
+      0 -3.7cqi,
+      0 3.7cqi,
+      -3.7cqi 0,
+      3.7cqi 0,
+      -2.8cqi -2.8cqi #fff,
+      2.8cqi 2.8cqi #fff,
+      -2.8cqi 2.8cqi #fff,
+      2.8cqi -2.8cqi #fff;
+    animation: puff 0.52s steps(8) both;
+  }
+
+  .reward span {
+    animation: hearts 2.4s steps(18) both;
+  }
+}
+
+.controls,
+.score,
+.score span {
+  display: flex;
+  align-items: center;
+}
+
+.controls {
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  color: var(--ink);
+}
+
+.status {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.status p {
+  margin: 0 0 6px;
+  color: var(--soft);
+}
+
+.score {
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.score span {
+  min-width: 0;
+  gap: 5px;
+}
+
+.score svg {
+  flex-shrink: 0;
+}
+
+.score bdi {
+  overflow-wrap: anywhere;
+}
+
+@keyframes drift {
+  from {
+    translate: -6% 6%;
+  }
+  to {
+    translate: 6% -9%;
+  }
+}
+
+@keyframes bloom {
+  from {
+    scale: 0.2;
+  }
+  70% {
+    scale: 1.22;
+  }
+  to {
+    scale: 1;
+  }
+}
+
+@keyframes puff {
+  from {
+    scale: 0.45;
+    opacity: 1;
+  }
+  to {
+    scale: 1.8;
+    opacity: 0;
+  }
+}
+
+@keyframes hearts {
+  0% {
+    opacity: 0;
+    translate: -50% calc(-50% + 1cqi);
+  }
+  18%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: -50% calc(-50% - 8cqi);
+  }
+}

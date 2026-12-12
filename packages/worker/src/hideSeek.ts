@@ -1,3 +1,4 @@
+import { active as activePlay } from "./roomPlay.js";
 import { HIDE_SPOTS, type HideSeek, type HideSeekCommand } from "./types.js";
 import { seatRoles, type SeatPerson } from "./seatAccess.js";
 import { activeHold, type Hold, type StoredAffection } from "./affection.js";
@@ -30,7 +31,7 @@ export async function play(storage: DurableObjectStorage, me: string, command: H
     if (command.kind === "end") {
       await txn.delete("hideSeek");
     } else if (command.kind === "hide") {
-      if (me !== her || game?.phase === "hiding") return false;
+      if (me !== her || game?.phase === "hiding" || (await activePlay(txn, Date.now()))) return false;
       const held = await txn.get<Hold>("held");
       const gesture = await txn.get<StoredAffection>("affection");
       if (activeHold(held, him, Date.now()) || (gesture?.by === her && gesture.until > Date.now()))

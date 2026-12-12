@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { doAct, doHold, doTell } from "./api.js";
+import { doAct, doHold, doTell, doWindowLight } from "./api.js";
 import type { RoomView } from "./types.js";
 import { useRoomActions } from "./useRoomActions.js";
 
@@ -11,6 +11,7 @@ vi.mock("./api.js", async (original) => ({
   doTell: vi.fn(),
   doAct: vi.fn(),
   doHold: vi.fn(),
+  doWindowLight: vi.fn(),
 }));
 vi.mock("./sound.js", () => ({ play: vi.fn(), buzz: vi.fn() }));
 beforeEach(() => vi.resetAllMocks());
@@ -109,4 +110,27 @@ it("does not send a queued mood or show feedback after leaving the room", async 
   });
   expect(doTell).toHaveBeenCalledOnce();
   expect(onError).not.toHaveBeenCalled();
+});
+
+it("guards a light reply through a pending request and confirms status on failure", async () => {
+  const first = pending();
+  vi.mocked(doWindowLight).mockReturnValueOnce(first.promise).mockRejectedValueOnce(new Error("Lost"));
+  const { result, load, onError } = setup();
+  let task!: Promise<void>;
+  act(() => {
+    task = result.current.actions.touchWindowLight();
+    void result.current.actions.touchWindowLight();
+  });
+  expect(result.current.actions.lightPending).toBe(true);
+  expect(doWindowLight).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    first.resolve({ lightsTogether: true } as RoomView);
+    await task;
+  });
+  expect(result.current.view?.lightsTogether).toBe(true);
+  expect(result.current.actions.lightPending).toBe(false);
+  await act(async () => result.current.actions.touchWindowLight());
+  expect(load).toHaveBeenCalledTimes(1);
+  expect(onError).toHaveBeenCalledWith(expect.stringContaining("light"));
+  expect(result.current.actions.lightPending).toBe(false);
 });

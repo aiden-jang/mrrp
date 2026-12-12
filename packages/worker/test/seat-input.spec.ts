@@ -33,6 +33,7 @@ it("rejects null JSON at every public room mutation boundary", async () => {
     "act",
     "heract",
     "poke",
+    "play",
     "wait",
     "unsay",
     "settle",

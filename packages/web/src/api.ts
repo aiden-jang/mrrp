@@ -270,6 +270,16 @@ export async function doTidy(id: string): Promise<{ again: boolean }> {
   return (await r.json()) as { again: boolean };
 }
 
+export async function doPlay(id: string, command: Bodies["play"]["command"]) {
+  const r = await send(`/api/room/${id}/play`, { me: myToken(id), command });
+  if (!r.ok)
+    throw new Error(
+      r.status === 409
+        ? "The round changed. Check the room and try again."
+        : "Couldn’t share that move. Try again.",
+    );
+}
+
 export async function doWindowLight(id: string): Promise<RoomView> {
   const r = await send(`/api/room/${id}/window-light`, { me: myToken(id) });
   if (!r.ok) throw new Error("Couldn't reach the window.");

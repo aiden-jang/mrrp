@@ -1,5 +1,5 @@
-import { PROPS, PROP_LABELS, roomTargetAt } from "./roomTargets.js";
-import { paintHidePeek, hideSeekLabel } from "./hideSeekArt.js";
+import { PROPS, PROP_LABELS, roomTargetAt, activateProp } from "./roomTargets.js";
+import { createHidePeek, hideSeekLabel } from "./hideSeekArt.js";
 import { DEFAULT_DECOR, decorateScene, mugColors, ROOM_ART, rugColors, rugPattern } from "./roomDecor.js";
 import { useEffect, useMemo, useRef } from "react";
 import { useCanvasCapture } from "./useCanvasCapture.js";
@@ -244,6 +244,7 @@ export function Cat({
   onFound,
   onCapture,
   onProps,
+  sharedGame,
   windowArt,
   bothCalledHer = false,
   dreamContext,
@@ -303,10 +304,12 @@ export function Cat({
   onFound?: (key: DiscoveryKey) => void;
   onCapture?: (capture: () => Promise<Blob | null>) => void;
   windowArt?: RoomView["windowDrawing"];
+  sharedGame?: NonNullable<RoomView["play"]>["kind"];
   onProps?: (
     props: { key: string; label: string }[],
     poke: (key: string) => void,
     highlight: (key: string | null) => void,
+    call: () => void,
   ) => void;
   bothCalledHer?: boolean;
   dreamContext?: DreamContext;
@@ -530,47 +533,41 @@ export function Cat({
   const catX = useRef<number | null>(null);
   const bounce = useRef(0);
   const lastNudge = useRef(nudge);
+  const speakUntil = useRef(0);
+  const shared = useRef(sharedGame);
+  shared.current = sharedGame;
+  const callCat = useRef(() => {
+    if (hideSeekRef.current || shared.current) return;
+    const now = performance.now();
+    nameCall.current = startNameCall(
+      now,
+      catX.current ?? GW / 2,
+      sceneFor(clockRef.current, Date.now(), moodRef.current),
+      dreamCtxRef.current?.trait,
+    );
+    onFoundRef.current?.("herName");
+    speakUntil.current = now + 1200;
+    play("purr");
+    // Both of them having called her is what earns this, so it stays rare once earned.
+    if (bothCalledRef.current && Math.random() < 1 / 3) {
+      summonUntil.current = now + SUMMON_MS;
+    }
+  });
 
   useEffect(() => {
     if (!onProps) return;
     const cv = ref.current;
     if (!cv) return;
 
-    const poke = (key: string): void => {
-      const prop = PROPS.find((p) => p.key === key);
-      if (!prop) return;
-      const rect = cv.getBoundingClientRect();
-      const bounds = geometry.propBounds(prop.key, prop.x, prop.y, prop.sp.w, prop.sp.h);
-      const point = geometry.propPointer(bounds, rect, camRef.current, viewportRef.current);
-      const init: PointerEventInit = {
-        ...point,
-        bubbles: true,
-        cancelable: true,
-        pointerId: 1,
-        pointerType: "mouse",
-        isPrimary: true,
-      };
-      const before = document.activeElement as HTMLElement | null;
-      propIntent.current = key;
-      try {
-        cv.dispatchEvent(new PointerEvent("pointerdown", init));
-        cv.dispatchEvent(new PointerEvent("pointerup", init));
-      } finally {
-        propIntent.current = null;
-      }
-      if (before && before !== cv && document.activeElement === cv) before.focus({ preventScroll: true });
-    };
-
     onProps(
       PROPS.map((p) => ({ key: p.key, label: PROP_LABELS[p.key] ?? p.key })),
-      poke,
+      (key) => activateProp(cv, key, camRef.current, viewportRef.current, propIntent),
       (key) => {
         highlight.current = key;
       },
+      callCat.current,
     );
   }, [onProps]);
-
-  const speakUntil = useRef(0);
 
   useEffect(() => {
     if (nudge !== lastNudge.current) {
@@ -659,6 +656,7 @@ export function Cat({
     let viewport = VW;
     const raster: RasterView = { scale: 6, camera: cam, width: viewport, layer: null };
     const { px, rect, dither, blit } = roomPainter(g, raster, roomArt);
+    const paintHidePeek = createHidePeek();
 
     const box = cv.parentElement;
     let refit = 0;
@@ -678,6 +676,9 @@ export function Cat({
       cv.height = fitted.height;
       cv.style.width = `${cv.width / fitted.ratio}px`;
       cv.style.height = `${cv.height / fitted.ratio}px`;
+      box?.style.setProperty("--room-width", cv.style.width);
+      box?.style.setProperty("--room-height", cv.style.height);
+      box?.style.setProperty("--room-viewport", String(viewport));
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -1095,7 +1096,7 @@ export function Cat({
       if (pointer === (e.pointerId ?? 0)) onLeave();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (hideSeekRef.current) return;
+      if (hideSeekRef.current || shared.current) return;
       if (e.key === "Enter" && roleRef.current === "him") {
         e.preventDefault();
         if (brushingRef.current) {
@@ -1134,19 +1135,7 @@ export function Cat({
         const now = performance.now();
         switch (typed.fired) {
           case "herName":
-            nameCall.current = startNameCall(
-              now,
-              catX.current ?? GW / 2,
-              sceneFor(clockRef.current, Date.now(), moodRef.current),
-              dreamCtxRef.current?.trait,
-            );
-            onFoundRef.current?.("herName");
-            speakUntil.current = now + 1200;
-            play("purr");
-            // Both of them having called her is what earns this, so it stays rare once earned.
-            if (bothCalledRef.current && Math.random() < 1 / 3) {
-              summonUntil.current = now + SUMMON_MS;
-            }
+            callCat.current();
             break;
           case "mrrp":
             catTaps.current.chorusUntil = now + PURR_CHORUS_MS;
@@ -1297,6 +1286,7 @@ export function Cat({
             );
       const pull = doorProg / 3;
       cam = raster.camera = Math.round((camBase * (1 - pull) + Math.min(camBase, 2) * pull) * 2) / 2;
+      if (camRef.current !== cam) box?.style.setProperty("--room-camera", String(cam));
       camRef.current = cam;
       const L = lookRef.current;
       const hourly = decorateScene(
@@ -1504,7 +1494,7 @@ export function Cat({
         }
       }
       if (windowLightRef.current) {
-        const pulse = 0.72 + Math.sin(t / 520) * 0.2;
+        const pulse = reduce ? 0.9 : 0.72 + Math.sin(t / 520) * 0.2;
         const c = `rgba(255,226,139,${pulse})`;
         const lx = wx + 12;
         const ly = wy(5);
@@ -1513,7 +1503,7 @@ export function Cat({
         px(lx + 1, ly, c);
         px(lx, ly - 1, c);
         px(lx, ly + 1, c);
-        if (Math.sin(t / 700) > 0.35) {
+        if (reduce || Math.sin(t / 700) > 0.35) {
           px(lx - 2, ly, `rgba(255,226,139,${pulse * 0.42})`);
           px(lx + 2, ly, `rgba(255,226,139,${pulse * 0.42})`);
         }
@@ -1848,7 +1838,7 @@ export function Cat({
           }
         }
       }
-      const boxHere = boxOutRef.current || boxRef.current || t < secretBoxUntil.current;
+      const boxHere = !shared.current && (boxOutRef.current || boxRef.current || t < secretBoxUntil.current);
       const inBox = (boxRef.current || t < secretBoxUntil.current) && boxHere && !sc.atDoor;
       const peeking = !reduce && boxHere && t < boxPeekUntil.current;
       const boxPlaying = !reduce && boxHere && t < boxTaps.current.playUntil;
@@ -1929,7 +1919,8 @@ export function Cat({
       const pianoKeysNow = pianoPlaying ? pianoKeys(pianoGame.current.center) : [];
       const pianoPawing = pianoPlaying && t - pianoGame.current.lastAt < 520;
       const pianoRewarding = t < pianoGame.current.rewardUntil;
-      if (trip.going || catComfort.isReaction(gesture) || hideSeekRef.current) nameCall.current = null;
+      if (trip.going || catComfort.isReaction(gesture) || hideSeekRef.current || shared.current)
+        nameCall.current = null;
       const call = nameCallAt(nameCall.current, t, GW / 2, reduce);
       const yarnProgress = yarnPlaying ? 1 - (yarnUntil.current - t) / YARN_MS : 0;
       const yarnLap = (yarnProgress * 2) % 2;
@@ -1977,8 +1968,10 @@ export function Cat({
       wantX = hideSeekRef.current
         ? 50
         : catComfort.gestureTarget(boundCatTarget(wantX), catX.current, gesture);
+      if (shared.current && !trip.going)
+        wantX = shared.current === "piano" ? cam + Math.max(12, viewport * 0.13) : 50;
       if (catX.current === null) catX.current = firstEverRef.current ? 19 : wantX;
-      if (call || (reduce && nameCall.current)) catX.current = wantX;
+      if (call || (reduce && (nameCall.current || shared.current))) catX.current = wantX;
       else catX.current = moveCat(catX.current, wantX, elapsed, catnipping || zooming || mouseChasing);
       if (!call) nameCall.current = null;
       // Keep the camera independent of the private spot; the normal cat stays outside the scene.
@@ -2845,7 +2838,7 @@ export function Cat({
         }
       }
 
-      paintHidePeek(rect, hideSeekRef.current, lookRef.current);
+      paintHidePeek(rect, hideSeekRef.current, lookRef.current, t, reduce, roleRef.current);
       // Only a clean frame can satisfy a postcard request. Restore the glass before the browser presents it.
       if (exporting || !drawing.length) captureRef.current.painted();
       if (drawing.length || highlight.current) captureRef.current.invalidate();
@@ -2868,8 +2861,8 @@ export function Cat({
     <canvas
       ref={ref}
       role="img"
-      tabIndex={0}
-      aria-keyshortcuts={role === "him" && !hideSeek ? "Enter" : undefined}
+      tabIndex={sharedGame ? -1 : 0}
+      aria-keyshortcuts={role === "him" && !hideSeek && !sharedGame ? "Enter" : undefined}
       aria-label={`${hideSeekLabel(hideSeek, role) ?? label} The room has quiet interactive details.`}
       style={{
         display: "block",

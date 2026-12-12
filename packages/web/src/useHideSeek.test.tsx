@@ -3,7 +3,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useHideSeek } from "./useHideSeek.js";
 import { sendSeek } from "./hideSeekApi.js";
-import type { RoomView } from "./types.js";
+import type { RoomPlay, RoomView } from "./types.js";
 
 vi.mock("./hideSeekApi.js", () => ({ sendSeek: vi.fn() }));
 afterEach(() => {
@@ -52,5 +52,13 @@ it("ignores unrelated room props and already checked spots", () => {
     result.current.searchProp("floor");
     result.current.searchProp("window");
   });
+  expect(sendSeek).not.toHaveBeenCalled();
+});
+
+it("ignores a hide command during shared play", async () => {
+  const play: RoomPlay = { id: "pair", remainingMs: 1000, kind: "bubbles", popped: [] };
+  const view = { youAreHer: true, play };
+  const { result } = renderHook(() => useHideSeek("room", view, vi.fn()));
+  await act(() => result.current.seek("hide", "curtain"));
   expect(sendSeek).not.toHaveBeenCalled();
 });
