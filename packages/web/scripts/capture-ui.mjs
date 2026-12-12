@@ -245,17 +245,15 @@ try {
       await page.getByRole("button", { name: "Save", exact: true }).click();
       await page.getByRole("status").filter({ hasText: "Saved." }).waitFor();
       await page.getByRole("button", { name: "Write her notes", exact: true }).click();
-      const noteFields = page.getByRole("textbox", { name: /^Note for day / });
-      for (let index = 0; index < (await noteFields.count()); index++)
-        await noteFields
-          .nth(index)
-          .fill(
-            index === 0
-              ? "A quiet room, with space for whatever today feels like."
-              : index === 1
-                ? "괜찮아 🌱"
-                : "",
-          );
+      const days = page.getByRole("combobox", { name: "Jump to day" });
+      const samples = ["A quiet room, with space for whatever today feels like.", "괜찮아 🌱"];
+      await days.waitFor();
+      const total = await days.locator("option").count();
+      for (let day = 1; day <= total; day++) {
+        await days.selectOption(String(day));
+        await page.getByLabel(`Note for day ${day}`, { exact: true }).fill(samples[day - 1] ?? "");
+      }
+      await days.selectOption("1");
       await capture(page, "notes", width, errors);
       await page.route("**/api/room/*/notes", (route) => route.fulfill({ status: 503, body: "unavailable" }));
       await page.getByRole("button", { name: "Save notes", exact: true }).click();

@@ -110,12 +110,8 @@ export function RoomActionDock({
           })
         )}
       </fieldset>
-      <HideSeekControls view={view} actions={actions} />
-      <WindowDrawingPanel actions={actions} />
-      <CatAffectionControls view={view} actions={actions} />
-      <CatReactionControls view={view} actions={actions} />
       {strokes !== null && !view.youAreHer && !view.hideSeek && (
-        <p className={s.hint} aria-live="polite">
+        <p className={d.feedback} aria-live="polite">
           Brush her: drag across {view.cat.name}, back and forth, or focus the scene and press Enter.
         </p>
       )}
@@ -124,6 +120,12 @@ export function RoomActionDock({
           {did && did !== "saved" ? `She'll see that you ${did}.` : null}
         </p>
       )}
+      <div className={d.secondary}>
+        <CatAffectionControls view={view} actions={actions} />
+        <CatReactionControls view={view} actions={actions} />
+        <HideSeekControls view={view} actions={actions} />
+        <WindowDrawingPanel actions={actions} />
+      </div>
     </section>
   );
 }

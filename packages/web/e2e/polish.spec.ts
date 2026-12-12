@@ -36,7 +36,13 @@ for (const width of [1440, 390, 320]) {
     await expect(panel).toBeFocused();
     await page.getByLabel("Her name", { exact: true }).fill("Bean");
     await page.getByRole("button", { name: "Her day", exact: true }).click();
-    await expect(page.getByLabel("Her timezone", { exact: true })).toBeVisible();
+    const timezone = page.getByLabel("Her timezone", { exact: true });
+    await timezone.selectOption(
+      (await timezone.inputValue()) === "Asia/Tokyo" ? "Europe/London" : "Asia/Tokyo",
+    );
+    const clocks = page.locator('time[aria-label^="Room time"]');
+    await expect(clocks).toHaveCount(2);
+    await expect.poll(async () => new Set(await clocks.allTextContents()).size).toBe(1);
     await noOverflow(page);
     await accessible(page);
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -45,7 +51,13 @@ for (const width of [1440, 390, 320]) {
     await notes.click();
     await expect(page.getByRole("region", { name: "Notes for Bean" })).toBeFocused();
     await page.getByLabel("Note for day 1", { exact: true }).fill("a".repeat(300));
+    await page.getByRole("button", { name: "Next day" }).click();
+    await page.getByLabel("Note for day 2", { exact: true }).fill("Tomorrow");
+    await page.getByRole("combobox", { name: "Jump to day" }).selectOption("1");
     await expect(page.getByLabel("Note for day 1", { exact: true })).toHaveValue("a".repeat(280));
+    await page.getByRole("button", { name: "Next day" }).click();
+    await expect(page.getByLabel("Note for day 2", { exact: true })).toHaveValue("Tomorrow");
+    await page.getByRole("button", { name: "Previous day" }).click();
     await noOverflow(page);
     await accessible(page);
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -147,7 +159,8 @@ test("occupied rooms give the scene space while keeping both seats' controls rea
         const dock = surface.getByRole("region", { name, exact: true });
         const scene = (await canvas.boundingBox())!;
         expect((await dock.boundingBox())!.y).toBeGreaterThanOrEqual(scene.y + scene.height);
-        for (const action of await dock.locator("button, a").all()) {
+        await expect(dock.locator("fieldset > :is(button, a):visible")).toHaveCount(4);
+        for (const action of await dock.locator("button:visible, a:visible, summary:visible").all()) {
           expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         }
         await noOverflow(surface);

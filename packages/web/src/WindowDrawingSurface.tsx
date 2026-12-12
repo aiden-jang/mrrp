@@ -9,7 +9,53 @@ import {
 import s from "./App.module.css";
 import d from "./WindowDrawing.module.css";
 
-export const WINDOW_INK_COLORS = { ink: "#4a3520", rose: "#995569", leaf: "#4e6b46" };
+export const WINDOW_PALETTES = {
+  day: { glass: "#dbe3dc", ink: "#4a3520", rose: "#995569", leaf: "#4e6b46" },
+  night: { glass: "#263a42", ink: "#edbf91", rose: "#efa0b4", leaf: "#bdd79c" },
+};
+
+export function windowColor(color: keyof typeof WINDOW_PALETTES.day) {
+  return `light-dark(${WINDOW_PALETTES.day[color]}, ${WINDOW_PALETTES.night[color]})`;
+}
+
+function stroke(entry: Pick<WindowStroke, "ink" | "points">, key: string, miniature = false) {
+  const width = miniature ? 3.5 : 1;
+  const color = windowColor(entry.ink);
+  return entry.points.length === 1 ? (
+    <circle key={key} cx={entry.points[0]![0]} cy={entry.points[0]![1]} r={width / 2} fill={color} />
+  ) : (
+    <polyline
+      key={key}
+      points={entry.points.map((p) => p.join(",")).join(" ")}
+      fill="none"
+      stroke={color}
+      strokeWidth={width}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  );
+}
+
+export function WindowPreview({ strokes }: { strokes: WindowStroke[] }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 22 22" width="22" height="22" className={d.preview}>
+      <g shapeRendering="crispEdges">
+        <path fill="currentColor" d="M1 2h20v16h1v2H0v-2h1z" />
+        <path fill="#c99a69" d="M2 3h18v14H2zM1 18h20v1H1z" />
+        <path fill={windowColor("glass")} d="M3 4h16v12H3z" />
+        {!strokes.length && (
+          <>
+            <path fill="#fff9" d="M4 5h2v2H4zM6 7h1v1H6zM14 12h2v1h-2z" />
+            <path fill="#a77a53" d="M10 4h2v12h-2zM3 9h16v2H3z" />
+          </>
+        )}
+      </g>
+      <g transform={`translate(3 5) scale(${16 / WINDOW_WIDTH} ${10 / WINDOW_HEIGHT})`}>
+        {strokes.map((entry) => stroke(entry, entry.id, true))}
+      </g>
+    </svg>
+  );
+}
 
 export function WindowDrawingSurface({
   strokes,
@@ -73,37 +119,19 @@ export function WindowDrawingSurface({
       ),
     ];
   };
-  const stroke = (entry: Pick<WindowStroke, "ink" | "points">, key: string) =>
-    entry.points.length === 1 ? (
-      <circle
-        key={key}
-        cx={entry.points[0]![0]}
-        cy={entry.points[0]![1]}
-        r="0.5"
-        fill={WINDOW_INK_COLORS[entry.ink]}
-      />
-    ) : (
-      <polyline
-        key={key}
-        points={entry.points.map((p) => p.join(",")).join(" ")}
-        fill="none"
-        stroke={WINDOW_INK_COLORS[entry.ink]}
-        strokeWidth="1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    );
   return (
     <>
       <svg
         viewBox={`-1 -1 ${WINDOW_WIDTH + 2} ${WINDOW_HEIGHT + 2}`}
         className={d.surface}
+        style={{ backgroundColor: windowColor("glass") }}
         role="application"
         tabIndex={0}
         aria-label="Shared window drawing"
         aria-describedby={helpId}
         aria-disabled={disabled}
         onBlur={() => {
+          setKeyboard(false);
           pointer.current = null;
           finish();
         }}
@@ -163,7 +191,14 @@ export function WindowDrawingSurface({
         {strokes.map((entry) => stroke(entry, entry.id))}
         {active.length > 0 && stroke({ ink: activeInk.current, points: active }, "draft")}
         {keyboard && (
-          <circle cx={cursor[0]} cy={cursor[1]} r="1.3" fill="none" stroke="#4a3520" strokeWidth="0.25" />
+          <circle
+            cx={cursor[0]}
+            cy={cursor[1]}
+            r="1.3"
+            fill="none"
+            stroke={windowColor("ink")}
+            strokeWidth="0.32"
+          />
         )}
       </svg>
       {keyboard && (

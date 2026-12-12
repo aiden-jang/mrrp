@@ -156,7 +156,8 @@ function RoomPage({ id }: { id: string }) {
   }
 
   const mood = actions.pendingMood ?? view.catMood;
-  const scene = roomScene(view, mood, Date.now());
+  const clock = setup && draft ? { ...view.clock, tz: draft.tz, homeHour: draft.homeHour } : view.clock;
+  const scene = roomScene({ ...view, clock }, mood, Date.now());
 
   const chrome = chromeFor(scene);
   const nightChrome = isNightChrome(scene.sun);
@@ -209,9 +210,7 @@ function RoomPage({ id }: { id: string }) {
                 label={`${previewLook.name} is ${scene.doing}.`}
                 look={previewLook}
                 decor={setup && draft ? draft.decor : view.decor}
-                clock={
-                  setup && draft ? { ...view.clock, tz: draft.tz, homeHour: draft.homeHour } : view.clock
-                }
+                clock={clock}
                 mood={mood}
                 nudge={nudge}
                 eyesOpen={setup}

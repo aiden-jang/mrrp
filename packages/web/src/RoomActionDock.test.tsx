@@ -20,6 +20,7 @@ function dock(override: Partial<RoomView> = {}) {
     settleIn: vi.fn(),
     catAct: vi.fn(),
     catGesture: vi.fn(),
+    seek: vi.fn(),
   } as unknown as ReturnType<typeof useRoomActions>;
   const ui = () => <RoomActionDock view={view} actions={actions} did={null} />;
   const rendered = render(ui());
@@ -55,12 +56,17 @@ it("explains why she cannot ask when the companion is away", () => {
 it("keeps reactions in a secondary group and sends only her selected reaction", () => {
   const { actions, update } = dock({ youAreHer: true, bothHereNow: true });
   fireEvent.click(screen.getByText("React", { exact: true }));
-  fireEvent.click(screen.getByRole("button", { name: "Hide your face" }));
+  const choice = screen.getByRole("button", { name: "Hide your face" });
+  choice.focus();
+  fireEvent.click(choice);
   expect(actions.catGesture).toHaveBeenLastCalledWith("hide-face");
   actions.reaction = { kind: "hide-face", at: 1, until: 3600 };
   update();
+  expect(document.activeElement).toBe(choice);
   for (const name of ["Dramatic flop", "Hide your face", "Look innocent"]) {
-    expect(screen.getByRole("button", { name }).getAttribute("aria-disabled")).toBe("true");
+    const button = screen.getByRole("button", { name });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.querySelector('svg[aria-hidden="true"] path')).toBeTruthy();
   }
   expect((screen.getByRole("button", { name: "Ask for pets" }) as HTMLButtonElement).disabled).toBe(true);
   vi.mocked(actions.catGesture).mockClear();
@@ -116,4 +122,50 @@ it("requires a box to be out and offers a way out once she is inside", () => {
   update({ boxOut: true, box: true });
   fireEvent.click(screen.getByRole("button", { name: "Get out of the box" }));
   expect(actions.catAct).toHaveBeenCalledWith("box");
+});
+
+it("keeps the four illustrated actions separate from her hiding spots through a round", () => {
+  const { actions, update } = dock({ youAreHer: true, bothHereNow: true });
+  const primary = screen.getByRole("button", { name: "Wait by the door" }).closest("fieldset")!;
+  expect(primary.querySelectorAll(':is(button, a) > svg[aria-hidden="true"]')).toHaveLength(4);
+  fireEvent.click(screen.getByText("Hide-and-seek"));
+  const choices = screen.getByRole("group", { name: "Choose a hiding spot" });
+  expect(choices.querySelectorAll('button > svg[aria-hidden="true"]')).toHaveLength(3);
+  const cushion = screen.getByRole("button", { name: "Hide behind the cushion" });
+  cushion.focus();
+  fireEvent.click(cushion);
+  expect(actions.seek).toHaveBeenCalledWith("hide", "cushion");
+  actions.hideSeekPending = true;
+  update();
+  expect(primary.disabled).toBe(true);
+  expect(document.activeElement).toBe(cushion);
+  fireEvent.click(cushion);
+  expect(actions.seek).toHaveBeenCalledTimes(1);
+  actions.hideSeekPending = false;
+  update({ hideSeek: { id: "one", phase: "hiding", spot: "cushion", checked: [] } });
+  expect(cushion.getAttribute("aria-pressed")).toBe("true");
+  expect(document.activeElement).toBe(cushion);
+  fireEvent.click(screen.getByRole("button", { name: "Come out" }));
+  expect(actions.seek).toHaveBeenLastCalledWith("end");
+  update({ hideSeek: null });
+  expect(primary.disabled).toBe(false);
+  expect(screen.getByRole("button", { name: "Hide behind the cushion" })).toBe(cushion);
+});
+
+it("opens the search on his side and keeps focus on a checked spot", () => {
+  const { update, actions } = dock();
+  actions.strokes = 1;
+  const hiding = { id: "one", phase: "hiding" as const, checked: [] };
+  update({ hideSeek: hiding });
+  expect(screen.queryByText(/Brush her: drag/)).toBeNull();
+  const curtain = screen.getByRole("button", { name: "Look behind the curtain" });
+  curtain.focus();
+  fireEvent.click(curtain);
+  expect(actions.seek).toHaveBeenCalledWith("search", "curtain");
+  update({ hideSeek: { ...hiding, checked: ["curtain"] } });
+  expect(screen.getByRole("button", { name: "Look behind the curtain · checked" })).toBe(curtain);
+  expect(document.activeElement).toBe(curtain);
+  expect(curtain.getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(curtain);
+  expect(actions.seek).toHaveBeenCalledTimes(1);
 });

@@ -178,6 +178,8 @@ illustrated buttons depth. Use line icons for utilities.
 
 - **Action dock.** Pair each full-color pixel illustration with a text label. Fill the main
   action, use a lighter surface for the others and outline pressed states. Let long labels wrap.
+  Keep the four main actions together, with contextual controls underneath. Show a miniature
+  of the window with an unsaved count or save error when the drawing tools are folded away.
 - **Letters.** Use a sealed envelope, sender name and day or time when available. Put the
   message on warm paper with a taped top and folded corner. Keep the reply action with the note.
 - **Companion.** Show her latest reply and mood. Keep note progress beside “Write her notes”.
@@ -185,9 +187,14 @@ illustrated buttons depth. Use line icons for utilities.
 - **Cat.** Keep replies and history near the note. Present moods in three columns with the
   same surface for every mood. Use a face and label for each, a pressed state and outline for
   selection, and feedback just below. Follow with gifts and the blanket.
-- **Editors.** Give each day a separate note field. Separate appearance into the cat, room
-  and her day. Preview the actual furniture. Give drawing one Undo step per stroke and an
-  undoable Clear. Keep Save and Cancel close and preserve drafts on failure.
+- **Editors.** Show one ruled letter at a time with adjacent-day buttons and a day picker.
+  Keep each day's draft while navigating. Preview the cat, furniture and room time as they
+  change. Allow one Undo per unsaved window stroke. Keep Save and Cancel close and preserve
+  drafts on failure.
+- **Keepsakes.** Use the same pixel art for gifts in the picker and on the shelf. Keep each
+  reply and drawing with the note it belongs to. Leave standalone messages separate.
+- **Room & account.** Keep account access and room actions in separate sections. Close the
+  recovery code and reset pending confirmations when the settings panel closes.
 - **Postcards.** Prepare an inline preview before offering Save and native Share. Preserve
   scene proportions, room light, name and date.
 - **Access.** Keep touch targets at least 44px high, keyboard focus visible and disabled

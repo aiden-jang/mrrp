@@ -1,5 +1,6 @@
 import s from "./App.module.css";
-import d from "./RoomSides.module.css";
+import k from "./KeptGifts.module.css";
+import { GiftMark } from "./GiftMark.js";
 import { GIFTS, type RoomView } from "./types.js";
 
 export function GiftExchange({
@@ -17,9 +18,12 @@ export function GiftExchange({
   const kept = GIFTS.find((g) => g.id === view.keptGift?.gift);
   if (view.youAreHer)
     return kept && !gift ? (
-      <p className={s.small} role="status">
-        {view.them ?? "He"} kept your {kept.name}.
-      </p>
+      <div className={k.receipt} role="status">
+        <GiftMark gift={kept.id} size={24} />
+        <span>
+          {view.them ?? "He"} kept your {kept.name}.
+        </span>
+      </div>
     ) : null;
   if (!gift && !kept)
     return error ? (
@@ -29,8 +33,11 @@ export function GiftExchange({
     ) : null;
   const disabled = pending || !gift || !view.giftId;
   return (
-    <section className={d.options} aria-label="Something she left you">
-      <p className={s.small} role="status">
+    <section className={k.exchange} aria-label="Something she left you">
+      <span className={k.stamp}>
+        <GiftMark gift={(gift ?? kept!).id} />
+      </span>
+      <p role="status">
         {gift ? `${view.them ?? view.cat.name} left you ${gift.label}.` : `You kept her ${kept!.name}.`}
       </p>
       <button

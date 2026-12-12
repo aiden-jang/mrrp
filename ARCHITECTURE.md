@@ -131,7 +131,9 @@ it sits below the dock on desktop. On phones the active role component places it
 incoming message if present. This keeps the object controls, postcard preview and memories
 together and avoids duplicate controls.
 
-Notes and appearance have separate editors and writes. Appearance saves omit notes.
+Notes and appearance have separate editors and writes. `useRoomNotes` keeps the complete
+draft while `RoomNotesPanel` selects one day for editing. Appearance saves omit notes.
+The appearance draft supplies the same preview clock to the canvas and scene caption.
 The header's Room & account link opens and focuses the existing settings details.
 See [DESIGN](DESIGN.md) for the interface tokens and responsive rules.
 

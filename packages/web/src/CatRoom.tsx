@@ -4,6 +4,8 @@ import { BLANKET_KEYS, BLANKETS, type BlanketKey } from "./blanket.js";
 import { MoodFace } from "./faces.js";
 import { fadeNote, listOf } from "./fades.js";
 import { FrameSheet } from "./FrameSheet.js";
+import { GiftMark } from "./GiftMark.js";
+import k from "./KeptGifts.module.css";
 import { GiftExchange } from "./GiftExchange.js";
 import { KeptGifts } from "./KeptGifts.js";
 import { NoteLetter } from "./NoteLetter.js";
@@ -138,7 +140,7 @@ export function CatRoom({
           className={s.input}
           aria-label="Something to say with the thing you leave him"
         />
-        <div className={d.choices}>
+        <div className={`${d.treats} ${k.choices}`}>
           {GIFTS.map((g) => (
             <button
               key={g.id}
@@ -146,6 +148,7 @@ export function CatRoom({
               aria-pressed={view.gift === g.id}
               onClick={() => void leaveGift(g.id)}
             >
+              <GiftMark gift={g.id} />
               {g.label[0]!.toUpperCase() + g.label.slice(1)}
             </button>
           ))}

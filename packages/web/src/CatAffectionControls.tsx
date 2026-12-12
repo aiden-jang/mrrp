@@ -1,4 +1,6 @@
+import { useId } from "react";
 import s from "./App.module.css";
+import { Pixel } from "./Pixels.js";
 import d from "./RoomActionDock.module.css";
 import type { RoomView } from "./types.js";
 import type { useRoomActions } from "./useRoomActions.js";
@@ -10,21 +12,23 @@ export function CatAffectionControls({
   view: RoomView;
   actions: ReturnType<typeof useRoomActions>;
 }) {
+  const statusId = useId();
   const asking = actions.affection?.kind === "ask";
   const nuzzling = actions.affection?.kind === "nuzzle";
   if (view.hideSeek || actions.hideSeekPending) return null;
   if (!view.youAreHer)
     return actions.affection ? (
-      <p className={s.hint} role="status">
+      <p className={d.feedback} role="status">
         {view.cat.name}
         {asking ? " is asking for pets." : " nuzzles into your hand."}
       </p>
     ) : null;
   return (
-    <div className={d.affection}>
+    <>
       <button
         type="button"
-        className={s.btn}
+        className={d.affection}
+        aria-describedby={statusId}
         aria-pressed={asking ? true : undefined}
         disabled={
           actions.affectionPending ||
@@ -36,6 +40,7 @@ export function CatAffectionControls({
           void actions.catGesture(asking ? "cancel-pets" : view.heldByThem ? "nuzzle" : "ask-pets")
         }
       >
+        <Pixel kind="pet" size={22} />
         {actions.affectionPending && !actions.reactionPending
           ? "Sharing…"
           : asking
@@ -46,7 +51,11 @@ export function CatAffectionControls({
                 ? "Nuzzle"
                 : "Ask for pets"}
       </button>
-      <p className={s.hint} role="status">
+      <p
+        id={statusId}
+        className={asking || nuzzling || view.heldByThem || !view.bothHereNow ? d.feedback : s.srOnly}
+        role="status"
+      >
         {asking
           ? "Paw up. He can pet you."
           : nuzzling
@@ -57,6 +66,6 @@ export function CatAffectionControls({
                 ? "You can ask when you’re both here."
                 : "A little attention?"}
       </p>
-    </div>
+    </>
   );
 }

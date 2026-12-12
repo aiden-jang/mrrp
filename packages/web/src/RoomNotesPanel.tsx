@@ -1,6 +1,9 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import s from "./App.module.css";
 import editor from "./CatSetupPanel.module.css";
+import { Pixel } from "./Pixels.js";
+import { Icon } from "./RoomMarks.js";
+import paper from "./RoomNotesPanel.module.css";
 import { NOTE_MAX, NOTES_KEPT, type RoomView } from "./types.js";
 import type { useRoomNotes } from "./useRoomNotes.js";
 
@@ -15,16 +18,19 @@ export function RoomNotesPanel({
   panelRef: RefObject<HTMLDivElement>;
   onSaved: () => void;
 }) {
-  const fields = useRef<(HTMLTextAreaElement | null)[]>([]);
-  const added = useRef<number | null>(null);
+  const [day, setDay] = useState(view.noteDay ?? 1);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const added = useRef(false);
   useEffect(() => {
-    if (added.current === null) return;
-    fields.current[added.current]?.focus();
-    added.current = null;
+    if (added.current) field.current?.focus();
+    added.current = false;
   }, [notes.draft?.length]);
-  if (!notes.draft) return null;
-  const draft = notes.draft;
-  const count = draft.filter((note) => note.trim()).length;
+  const { draft, saving } = notes;
+  if (!draft) return null;
+  const total = draft.length;
+  const current = Math.min(day, total);
+  const note = draft[current - 1] ?? "";
+  const count = draft.filter((line) => line.trim()).length;
   return (
     <div
       ref={panelRef}
@@ -34,56 +40,89 @@ export function RoomNotesPanel({
       tabIndex={-1}
       className={editor.panel}
     >
-      <div className={editor.heading}>
-        <div>
-          <h2 className={editor.title}>Notes for {view.cat.name}</h2>
-          <p className={s.small}>A new note each day. The last one stays until you add more.</p>
-        </div>
+      <h2 className={editor.title}>
+        <Pixel kind="letter" size={36} />
+        <span>Notes for {view.cat.name}</span>
+      </h2>
+      <p className={s.small}>One note a day. The last one stays until you add more.</p>
+      {total > 0 && (
+        <fieldset className={paper.sheet} disabled={saving}>
+          <legend className={s.srOnly}>Her notes</legend>
+          <div className={paper.navigation}>
+            <button
+              type="button"
+              aria-label="Previous day"
+              aria-disabled={current === 1}
+              onClick={() => setDay(Math.max(1, current - 1))}
+            >
+              <Icon id="chevron" size={20} />
+            </button>
+            <label className={paper.jump}>
+              <span className={s.srOnly}>Jump to day</span>
+              <select value={current} onChange={(event) => setDay(Number(event.target.value))}>
+                {draft.map((_, index) => (
+                  <option key={index} value={index + 1}>
+                    Day {index + 1} of {total}
+                  </option>
+                ))}
+              </select>
+              <Icon id="down" size={16} />
+            </label>
+            <button
+              type="button"
+              aria-label="Next day"
+              aria-disabled={current === total}
+              onClick={() => setDay(Math.min(total, current + 1))}
+            >
+              <Icon id="chevron" size={20} />
+            </button>
+          </div>
+          <span aria-live="polite" className={s.srOnly}>
+            Day {current} of {total}
+          </span>
+          <textarea
+            key={current}
+            ref={field}
+            id={`room-note-${current - 1}`}
+            className={paper.words}
+            rows={5}
+            value={note}
+            maxLength={NOTE_MAX}
+            aria-label={`Note for day ${current}`}
+            aria-describedby="room-note-count"
+            placeholder="Write her a note…"
+            onChange={(event) =>
+              notes.setDraft(draft.map((line, index) => (index === current - 1 ? event.target.value : line)))
+            }
+          />
+          <div className={paper.caption}>
+            {view.noteDay && current <= view.noteDay ? (
+              <span>{current === view.noteDay ? "On her side now" : "Already reached her"}</span>
+            ) : null}
+            <span id="room-note-count">{NOTE_MAX - note.length} characters left</span>
+          </div>
+        </fieldset>
+      )}
+      <div className={paper.manage}>
+        <span>
+          {count} {count === 1 ? "note" : "notes"}
+        </span>
         <button
           type="button"
           className={s.btn}
-          disabled={notes.saving || draft.length >= NOTES_KEPT}
+          disabled={saving || total >= NOTES_KEPT}
           onClick={() => {
-            added.current = draft.length;
+            added.current = true;
             notes.setDraft([...draft, ""]);
+            setDay(total + 1);
           }}
         >
-          Add a note
+          <span aria-hidden="true">+</span> Add a note
         </button>
       </div>
-      <fieldset className={editor.noteList} disabled={notes.saving}>
-        <legend className={s.srOnly}>Her notes</legend>
-        {draft.map((note, index) => (
-          <div className={editor.noteEdit} key={index}>
-            <div className={editor.noteDayRow}>
-              <label htmlFor={`room-note-${index}`}>Day {index + 1}</label>
-              {view.noteDay && index < view.noteDay && (
-                <span className={s.small}>Reached note {index + 1}</span>
-              )}
-            </div>
-            <textarea
-              ref={(element) => {
-                fields.current[index] = element;
-              }}
-              id={`room-note-${index}`}
-              className={s.sayInput}
-              rows={3}
-              value={note}
-              maxLength={NOTE_MAX}
-              aria-label={`Note for day ${index + 1}`}
-              onChange={(e) =>
-                notes.setDraft(draft.map((line, at) => (at === index ? e.target.value : line)))
-              }
-            />
-            {NOTE_MAX - note.length <= 20 && (
-              <p className={s.small}>{NOTE_MAX - note.length} characters left</p>
-            )}
-          </div>
-        ))}
-      </fieldset>
       <p className={s.small}>
-        {count} {count === 1 ? "note" : "notes"}. Leave a note empty to remove it. An empty list restores the
-        original notes.
+        {total >= NOTES_KEPT && `You can keep up to ${NOTES_KEPT} notes. `}
+        Leave a day blank to remove it when you save. Clear every day to restore the original notes.
       </p>
       <div className={editor.actions}>
         {notes.error && (
@@ -91,18 +130,18 @@ export function RoomNotesPanel({
             {notes.error}
           </p>
         )}
-        <button type="button" className={s.btn} disabled={notes.saving} onClick={notes.close}>
+        <button type="button" className={s.btn} disabled={saving} onClick={notes.close}>
           Cancel
         </button>
         <button
           type="button"
           className={`${s.btn} ${s.btnGo}`}
-          disabled={notes.saving}
+          disabled={saving}
           onClick={async () => {
             if (await notes.save()) onSaved();
           }}
         >
-          {notes.saving ? "Saving…" : "Save notes"}
+          {saving ? "Saving…" : "Save notes"}
         </button>
       </div>
     </div>

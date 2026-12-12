@@ -1,37 +1,12 @@
 import { useEffect, useId, useRef } from "react";
 import { roomFromPath } from "./api.js";
 import { useKeepsakes } from "./useKeepsakes.js";
-import { GIFTS, type Gift, type RoomView } from "./types.js";
-import { GIFT_LEAF, GIFT_CAP, GIFT_MOTH } from "./sprites.js";
+import { GIFTS, type RoomView } from "./types.js";
+import { GiftMark } from "./GiftMark.js";
+import { Icon } from "./RoomMarks.js";
+import d from "./RoomSides.module.css";
 import s from "./App.module.css";
 import k from "./KeptGifts.module.css";
-
-function GiftMark({ gift }: { gift: Gift }) {
-  const sprite = gift === "leaf" ? GIFT_LEAF : gift === "cap" ? GIFT_CAP : GIFT_MOTH;
-  const palette: Record<string, string> = {
-    w: "#4a3520",
-    g: "#7d9e63",
-    r: "#5d7a46",
-    m: "#b9b3a4",
-    n: "#cbbfa6",
-  };
-  return (
-    <svg
-      viewBox={`0 0 ${sprite.w} ${sprite.h}`}
-      aria-hidden="true"
-      className={k.mark}
-      shapeRendering="crispEdges"
-    >
-      {sprite.rows.flatMap((row, y) =>
-        [...row].flatMap((cell, x) =>
-          cell === "."
-            ? []
-            : [<rect key={`${x},${y}`} x={x} y={y} width={1} height={1} fill={palette[cell]} />],
-        ),
-      )}
-    </svg>
-  );
-}
 
 export function KeptGifts({ view }: { view: RoomView }) {
   const saved = useKeepsakes(roomFromPath(), view.keptGift?.at);
@@ -49,12 +24,14 @@ export function KeptGifts({ view }: { view: RoomView }) {
     <>
       <button
         ref={trigger}
-        className={s.quiet}
+        className={d.tool}
         aria-expanded={saved.open}
         aria-controls={panelId}
-        onClick={saved.show}
+        onClick={saved.open ? saved.close : saved.show}
       >
-        Kept gifts
+        <Icon id="things" size={19} />
+        <span>Kept gifts</span>
+        <Icon id={saved.open ? "down" : "chevron"} size={15} />
       </button>
       {saved.open && (
         <section
@@ -67,8 +44,13 @@ export function KeptGifts({ view }: { view: RoomView }) {
         >
           <div className={k.heading}>
             <h2>Kept gifts</h2>
-            <button className={s.btn} onClick={saved.close} aria-label="Close kept gifts">
-              Close
+            <button
+              type="button"
+              className={s.arrivalClose}
+              onClick={saved.close}
+              aria-label="Close kept gifts"
+            >
+              ×
             </button>
           </div>
           {saved.loading && (
@@ -92,9 +74,11 @@ export function KeptGifts({ view }: { view: RoomView }) {
                 <ol className={k.list}>
                   {saved.page.items.map((item) => (
                     <li key={item.id}>
-                      <GiftMark gift={item.gift} />
+                      <span className={k.stamp}>
+                        <GiftMark gift={item.gift} />
+                      </span>
                       <div>
-                        <h3>{GIFTS.find((g) => g.id === item.gift)?.name}</h3>
+                        <h3>{GIFTS.find((g) => g.id === item.gift)?.label}</h3>
                         {item.text && <p className={k.words}>{item.text}</p>}
                         <time className={k.date} dateTime={new Date(item.at).toISOString()}>
                           Kept {date.format(item.at)}
@@ -112,7 +96,7 @@ export function KeptGifts({ view }: { view: RoomView }) {
               )}
               {saved.page.items.length > 0 && (
                 <button
-                  className={s.btn}
+                  className={`${s.btn} ${k.earlier}`}
                   aria-disabled={saved.loading || !saved.page.next}
                   onClick={saved.earlier}
                 >

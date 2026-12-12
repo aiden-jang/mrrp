@@ -1,5 +1,9 @@
 import { FrameSheet } from "./FrameSheet.js";
+import { GiftMark } from "./GiftMark.js";
 import { ReplyDrawing } from "./ReplyDrawing.js";
+import { Icon } from "./RoomMarks.js";
+import k from "./KeptGifts.module.css";
+import h from "./RoomHistory.module.css";
 import { isBlank } from "./doodle.js";
 import type { SaidSoFar } from "./types.js";
 import { GIFTS } from "./types.js";
@@ -178,63 +182,74 @@ export function SaidPanel({
   takingBack?: number | null;
   panelRef?: React.Ref<HTMLElement>;
 }) {
-  /*
-   * Don't print his name on her side: it is a placeholder until he picks one. Don't say "wrote" on his:
-   * this stops at the note she has been handed, and he may have written a hundred more.
-   */
   const wrote = youAreHer ? "notes left for you" : "notes on her side of the room";
   const back = youAreHer ? "you said back" : `${them} said back`;
+  const message = (line: SaidSoFar["lines"][number], reply: boolean, showDate = true) => (
+    <div className={h.message}>
+      <div className={h.meta}>
+        {reply && (
+          <span>
+            <Icon id="reply" size={15} />
+            {back}
+          </span>
+        )}
+        {line.gift && (
+          <span>
+            <GiftMark gift={line.gift} size={20} />
+            with {GIFTS.find((g) => g.id === line.gift)?.label ?? "something"}
+          </span>
+        )}
+        {showDate && <time dateTime={new Date(line.at).toISOString()}>{dayOf(line.at)}</time>}
+      </div>
+      {line.about && <p className={h.about}>answering &ldquo;{line.about}&rdquo;</p>}
+      {line.text && <p className={h.words}>&ldquo;{line.text}&rdquo;</p>}
+      <ReplyDrawing cells={line.drawing} />
+      {youAreHer && onUnsay && (
+        <button
+          type="button"
+          className={h.takeBack}
+          disabled={takingBack !== null}
+          onClick={() => onUnsay(line.at)}
+        >
+          {takingBack === line.at ? "Taking it back…" : "take it back"}
+        </button>
+      )}
+    </div>
+  );
 
   return (
-    <section
-      ref={panelRef}
-      className={`${s.panel} ${s.saidPanel}`}
-      aria-label="Your notes & replies"
-      tabIndex={-1}
-    >
-      <div className={s.saidTop}>
-        <p className={s.panelTitle}>
-          <PawMark /> {wrote}
-        </p>
+    <section ref={panelRef} className={k.panel} aria-label="Your notes & replies" tabIndex={-1}>
+      <div className={k.heading}>
+        <h2>{wrote}</h2>
         <button type="button" onClick={onClose} className={s.arrivalClose} aria-label="Close">
           ×
         </button>
       </div>
 
-      <ol className={s.saidList}>
+      <ol className={h.letters}>
         {said.notes.map((note) => (
-          <li key={note.day} className={s.saidNote}>
-            <p className={s.saidDay}>day {note.day}</p>
-            <p className={s.saidText}>{note.text}</p>
+          <li key={note.day}>
+            <div className={h.paper}>
+              <h3>day {note.day}</h3>
+              <p>{note.text}</p>
+            </div>
             {note.answers.map((answer) => (
-              <p key={answer.at} className={s.saidBack}>
-                <span className={s.saidWho}>{back}</span>
-                {answer.text && <span>&ldquo;{answer.text}&rdquo;</span>}
-                <ReplyDrawing cells={answer.drawing} />
-                <small className={s.saidWhen}>{dayOf(answer.at)}</small>
-                {onUnsay && (
-                  <button
-                    className={s.takeBack}
-                    disabled={takingBack !== null}
-                    onClick={() => onUnsay(answer.at)}
-                  >
-                    {takingBack === answer.at ? "Taking it back…" : "take it back"}
-                  </button>
-                )}
-              </p>
+              <div key={answer.at} className={h.answer}>
+                {message(answer, true)}
+              </div>
             ))}
           </li>
         ))}
       </ol>
 
       {said.total > said.notes.length ? (
-        <p className={s.saidMore}>
+        <p className={h.progress}>
           {youAreHer
             ? `${said.total} notes in this room.`
             : `${said.total} notes. Her current note is ${said.notes.length}.`}
         </p>
       ) : (
-        <p className={s.saidEnd}>
+        <p className={h.progress}>
           <PawMark />{" "}
           {youAreHer
             ? `That is all of them.${said.total > 1 ? ` ${said.total} notes.` : ""}`
@@ -244,32 +259,11 @@ export function SaidPanel({
 
       {said.lines.length > 0 && (
         <>
-          <p className={s.fieldLabel}>
-            {youAreHer ? "and the rest of what you said" : `and the rest of what ${them} said`}
-          </p>
-          <ul className={s.saidList}>
+          <h3 className={h.other}>{youAreHer ? "Your other messages" : `${them}’s other messages`}</h3>
+          <ul className={h.lines}>
             {said.lines.map((line, i) => (
-              <li key={line.at} className={s.saidLine}>
-                {line.about && <span className={s.saidWho}>answering &ldquo;{line.about}&rdquo;</span>}
-                {line.gift && (
-                  <span className={s.saidWho}>
-                    with {GIFTS.find((g) => g.id === line.gift)?.label ?? "something"}
-                  </span>
-                )}
-                {line.text && <span>&ldquo;{line.text}&rdquo;</span>}
-                <ReplyDrawing cells={line.drawing} />
-                {dayOf(line.at) !== dayOf(said.lines[i - 1]?.at ?? 0) && (
-                  <small className={s.saidWhen}>{dayOf(line.at)}</small>
-                )}
-                {onUnsay && (
-                  <button
-                    className={s.takeBack}
-                    disabled={takingBack !== null}
-                    onClick={() => onUnsay(line.at)}
-                  >
-                    {takingBack === line.at ? "Taking it back…" : "take it back"}
-                  </button>
-                )}
+              <li key={line.at}>
+                {message(line, false, i === 0 || dayOf(line.at) !== dayOf(said.lines[i - 1]!.at))}
               </li>
             ))}
           </ul>

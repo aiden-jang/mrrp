@@ -1,6 +1,14 @@
-import type { RoomDecor } from "./types.js";
-import { mugColors, ROOM_ART, ROOM_PALETTES } from "./roomDecor.js";
+import type { ReactElement } from "react";
 import s from "./App.module.css";
+import editor from "./CatSetupPanel.module.css";
+import { EditorSprite } from "./EditorSprite.js";
+import { sceneFor, type Scene } from "./hours.js";
+import { roomArt } from "./roomArt.js";
+import { decorateScene, mugColors, ROOM_ART, ROOM_PALETTES, rugColors, rugPattern } from "./roomDecor.js";
+import d from "./RoomDecorPicker.module.css";
+import { mugPalette, rugSurface } from "./roomPolish.js";
+import { MUG } from "./sprites.js";
+import type { Clock, RoomDecor } from "./types.js";
 
 const choices = {
   rug: [
@@ -20,87 +28,91 @@ const choices = {
   ],
 } as const;
 const labels = { rug: "Rug", art: "Wall print", mug: "Mug" };
+const frameColors = { w: "#4a3520", f: "#c69a63", h: "#cfe0e4", g: "#e2926f" };
 
-function PrintPreview({ art }: { art: RoomDecor["art"] }) {
-  const sprite = ROOM_ART[art];
-  const palette: Record<string, string> = { w: "#4a3520", f: "#c69a63", h: "#cfe0e4", g: "#e2926f" };
+function RugPreview({ scene, decor }: { scene: Scene; decor: RoomDecor }) {
+  const { body, edge } = rugColors(scene, decor);
+  const pixels: ReactElement[] = [];
+  function paint(x: number, y: number, width: number, height: number, fill: string) {
+    pixels.push(<rect key={pixels.length} x={x} y={y} width={width} height={height} fill={fill} />);
+  }
+  rugSurface(paint, scene, body, edge);
+  rugPattern(paint, decor, body);
   return (
-    <svg
-      width="63"
-      height="45"
-      viewBox={`0 0 ${sprite.w} ${sprite.h}`}
-      aria-hidden="true"
-      style={{ shapeRendering: "crispEdges" }}
-    >
-      {sprite.rows.flatMap((row, y) =>
-        [...row].map((cell, x) =>
-          palette[cell] ? (
-            <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={palette[cell]} />
-          ) : null,
-        ),
-      )}
+    <svg aria-hidden="true" viewBox="32 60 46 16">
+      {pixels}
     </svg>
   );
 }
 
 export function RoomDecorPicker({
   value,
+  clock,
   onChange,
   disabled = false,
 }: {
   value: RoomDecor;
+  clock: Clock;
   onChange: (decor: RoomDecor) => void;
   disabled?: boolean;
 }) {
+  const light = sceneFor(clock);
+  const scene = decorateScene(light, value);
   return (
-    <fieldset className={s.decorPicker} disabled={disabled}>
-      <legend>The room</legend>
-      <p className={s.small}>A little interior design. The cat has not been consulted.</p>
-      <div className={s.decorPalettes} role="group" aria-label="Room palette">
-        {Object.entries(ROOM_PALETTES).map(([key, palette]) => (
-          <button
-            type="button"
-            key={key}
-            aria-pressed={value.palette === key}
-            onClick={() => onChange({ ...value, palette: key as RoomDecor["palette"] })}
-          >
-            <span aria-hidden style={{ background: palette.wall, borderColor: palette.floor }} />
-            {palette.label}
-          </button>
-        ))}
-      </div>
-      <div className={s.decorObjects}>
-        {(Object.keys(choices) as (keyof typeof choices)[]).map((kind) => (
-          <fieldset className={s.decorObject} key={kind}>
-            <legend>{labels[kind]}</legend>
-            <div className={s.decorChoices}>
-              {choices[kind].map(([key, label]) => (
+    <fieldset className={editor.section} disabled={disabled}>
+      <legend className={s.srOnly}>The room</legend>
+      <fieldset className={d.group}>
+        <legend>Room palette</legend>
+        <div className={d.palettes}>
+          {(Object.keys(ROOM_PALETTES) as RoomDecor["palette"][]).map((palette) => {
+            const next = { ...value, palette };
+            const { wallTop, wallBottom, floorNear } = decorateScene(light, next);
+            return (
+              <button
+                type="button"
+                key={palette}
+                aria-pressed={value.palette === palette}
+                onClick={() => onChange(next)}
+              >
+                <svg aria-hidden="true" viewBox="0 0 36 26">
+                  <rect width="36" height="15" fill={wallTop} />
+                  <rect y="15" width="36" height="2" fill={wallBottom} />
+                  <rect y="17" width="36" height="9" fill={floorNear} />
+                </svg>
+                {ROOM_PALETTES[palette].label}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+      {(Object.keys(choices) as (keyof typeof choices)[]).map((kind) => (
+        <fieldset className={d.group} key={kind}>
+          <legend>{labels[kind]}</legend>
+          <div className={d.objects}>
+            {choices[kind].map(([key, label]) => {
+              const next = { ...value, [kind]: key };
+              return (
                 <button
                   type="button"
-                  className={`${s.btn} ${s.decorChoice}`}
                   key={key}
                   aria-pressed={value[kind] === key}
-                  onClick={() => onChange({ ...value, [kind]: key })}
+                  onClick={() => onChange(next)}
                 >
                   {kind === "art" ? (
-                    <PrintPreview art={key as RoomDecor["art"]} />
+                    <EditorSprite rows={roomArt(ROOM_ART[next.art]).rows} colors={frameColors} />
                   ) : kind === "rug" ? (
-                    <span className={s.decorRug} data-pattern={key} aria-hidden="true" />
+                    <RugPreview scene={scene} decor={next} />
                   ) : (
-                    <span
-                      className={s.decorMug}
-                      style={{ background: mugColors({ ...value, mug: key as RoomDecor["mug"] }).c }}
-                      aria-hidden="true"
-                    />
+                    <EditorSprite rows={roomArt(MUG).rows} colors={mugPalette(mugColors(next))} />
                   )}
-                  <span>{label}</span>
+                  {label}
                 </button>
-              ))}
-            </div>
-          </fieldset>
-        ))}
-      </div>
-      <p className={s.small}>Your drawing or cat photo gets the frame first.</p>
+              );
+            })}
+          </div>
+          {kind === "art" && <p className={d.hint}>Your drawing or cat photo gets the frame first.</p>}
+        </fieldset>
+      ))}
     </fieldset>
   );
 }

@@ -1,4 +1,5 @@
 import s from "./App.module.css";
+import d from "./RoomSettings.module.css";
 import { useId } from "react";
 import type { SeatAccount } from "./useSeatAccount.js";
 
@@ -7,33 +8,23 @@ export function SeatRecovery({ account }: { account: SeatAccount }) {
   const errorId = `${fieldId}-error`;
   const { code: claimCode, setCode: setClaimCode, claiming, claimError: claimErr } = account;
   return (
-    <>
-      <h2 className={s.newsMain}>Both seats are taken.</h2>
-      <p className={s.small}>This room belongs to two people. You can watch the cat.</p>
-      <p className={s.small} style={{ marginTop: 10 }}>
-        If you have been here before, use your recovery code below. Without a code, ask whoever sent you the
-        link to free your seat.
-      </p>
+    <section className={d.recover}>
+      <h2>Both seats are taken.</h2>
+      <p className={d.copy}>This room belongs to two people. You can still watch the cat.</p>
       <form
         aria-label="Recover your seat"
-        className={s.panel}
-        style={{ marginTop: 14 }}
+        className={d.fields}
         onSubmit={(e) => {
           e.preventDefault();
           if (!claiming && claimCode.trim().length >= 8) void account.claim();
         }}
       >
-        <h3 className={s.panelTitle}>Is one of these seats yours?</h3>
-        <p className={s.small} style={{ marginBottom: 9 }}>
-          Your code brings back your seat, even on a new phone.
-        </p>
-        <label className={s.fieldLabel} htmlFor={fieldId}>
-          Recovery code
-        </label>
+        <h3>Is one of these seats yours?</h3>
+        <p className={d.copy}>Enter your code to get back in, even on a new phone.</p>
+        <label htmlFor={fieldId}>Recovery code</label>
         <input
           id={fieldId}
           className={s.input}
-          aria-label="Recovery code"
           name="recovery-code"
           autoComplete="off"
           aria-invalid={!!claimErr}
@@ -46,19 +37,19 @@ export function SeatRecovery({ account }: { account: SeatAccount }) {
           onChange={(e) => setClaimCode(e.target.value)}
         />
         {claimErr && (
-          <p id={errorId} role="alert" className={`${s.small} ${s.fieldError}`}>
+          <p id={errorId} role="alert" className={d.error}>
             {claimErr}
           </p>
         )}
         <button
           className={`${s.btn} ${s.btnGo}`}
-          style={{ width: "100%", marginTop: 10 }}
           disabled={claiming || claimCode.trim().length < 8}
           type="submit"
         >
           {claiming ? "Checking…" : "This is my room"}
         </button>
       </form>
-    </>
+      <p className={d.copy}>No code? Ask the person who sent you the link to free your seat.</p>
+    </section>
   );
 }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { WindowDrawingSurface, WINDOW_INK_COLORS } from "./WindowDrawingSurface.js";
+import { WindowDrawingSurface, WINDOW_PALETTES } from "./WindowDrawingSurface.js";
 import { contrast } from "./legible.js";
 
 afterEach(cleanup);
@@ -45,7 +45,8 @@ it("keeps a stroke when the editor cannot accept it yet and blocks new input dur
   expect(surface.querySelector("polyline")?.getAttribute("points")).toBe("32,20 33,20");
 });
 
-it("keeps every ink visible against the editor surface", () => {
-  for (const color of Object.values(WINDOW_INK_COLORS))
-    expect(contrast(color, "#dbe3dc")).toBeGreaterThanOrEqual(3);
+it("keeps every ink visible against the editor surface by day and night", () => {
+  for (const { glass, ...inks } of Object.values(WINDOW_PALETTES)) {
+    for (const color of Object.values(inks)) expect(contrast(color, glass)).toBeGreaterThanOrEqual(3);
+  }
 });

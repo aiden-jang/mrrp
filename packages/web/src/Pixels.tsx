@@ -1,3 +1,5 @@
+import { dockPixels } from "./dockPixels.js";
+
 const palette: Record<string, string> = {
   x: "#543735",
   w: "#93553c",
@@ -21,6 +23,7 @@ const palette: Record<string, string> = {
 
 // prettier-ignore
 const sprites = {
+  ...dockPixels,
   box: [
     "................",
     "................",
