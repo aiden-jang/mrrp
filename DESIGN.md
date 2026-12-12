@@ -125,7 +125,9 @@ The room spans up to 1188px. The ginger cat and wordmark share the header with t
 name, presence, sound and Room & account. The settings link opens the existing details
 section. Keep recovery, access and lifecycle controls there.
 
-On desktop, the scene sits on the left. Put the four actions directly below its caption,
+On desktop, keep the scene in view as the right column scrolls. When the left column is
+taller than the screen, let its bottom controls come into view before it sticks.
+Put the four actions directly below the scene caption,
 then “Things in the room”, “Make a postcard” and memories. The right column holds the incoming
 letter and controls for each seat. While waiting for company, lead with the invitation and
 keep the links to notes and appearance nearby.
@@ -140,7 +142,8 @@ after the dock if there is no letter. Show each tool once.
 Keep the 100 by 80 interaction world centered inside a viewport that can widen to 160 logical
 units. Compact scenes can reach 480 CSS pixels tall when at least 600px wide in a window
 at least 800px tall. Otherwise the cap is 320px from 440px wide. Standard scenes use the
-480px cap from 700px wide. Preserve the height reserved for controls on short screens.
+480px cap from 700px wide. On portrait phones, fit the door and window together in the compact
+scene. Preserve the height reserved for controls on short screens.
 
 `roomGeometry.ts` and `roomPainter.ts` align half-cell art to whole device pixels. A short
 landscape window can use the coarse grid. Keep furniture and its hit area together. Always
@@ -189,14 +192,20 @@ illustrated buttons depth. Use line icons for utilities.
   selection, and feedback just below. Follow with gifts and the blanket.
 - **Editors.** Show one ruled letter at a time with adjacent-day buttons and a day picker.
   Keep each day's draft while navigating. Preview the cat, furniture and room time as they
-  change. Allow one Undo per unsaved window stroke. Keep Save and Cancel close and preserve
-  drafts on failure.
+  change. Allow one Undo per unsaved window stroke. Show saved strokes on the glass in both
+  seats. Give frame and reply drawings a live preview and group Undo and Redo by stroke.
+  Keep Save and Cancel close and preserve drafts on failure.
+- **Furniture.** Match each illustration to the room. Pointing, focusing or tapping an object
+  highlights its location. Keep the corners still when reduced motion is on.
+- **Homecoming.** Show events in room time. Let either seat enlarge drawings and put away
+  or reopen the recap during the visit.
 - **Keepsakes.** Use the same pixel art for gifts in the picker and on the shelf. Keep each
   reply and drawing with the note it belongs to. Leave standalone messages separate.
 - **Room & account.** Keep account access and room actions in separate sections. Close the
   recovery code and reset pending confirmations when the settings panel closes.
 - **Postcards.** Prepare an inline preview before offering Save and native Share. Preserve
-  scene proportions, room light, name and date.
+  scene proportions, room light, name and date when changing stamps. Leave window sketches
+  and furniture highlights out of the image.
 - **Access.** Keep touch targets at least 44px high, keyboard focus visible and disabled
   labels legible. Limit hover effects to devices that can hover. Reduced motion keeps feedback
   and controls available without the movement.

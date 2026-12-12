@@ -3,27 +3,89 @@ import s from "./App.module.css";
 import { Icon } from "./RoomMarks.js";
 import { copyText } from "./clipboard.js";
 import { isMuted, toggleMuted } from "./sound.js";
+import type { Scene } from "./hours.js";
+import { DEFAULT_DECOR, decorateScene } from "./roomDecor.js";
+import tray from "./RoomThings.module.css";
+import { ThingPicture } from "./ThingPicture.js";
+import type { RoomView } from "./types.js";
+
+const names: Record<string, string> = {
+  window: "Window",
+  frame: "Picture",
+  shelf: "Shelf",
+  door: "Door",
+  plant: "Plant",
+  bed: "Bed",
+  box: "Box",
+};
 
 export function RoomThings({
   items,
+  view,
+  scene,
   onPoke,
+  onHighlight,
 }: {
   items: { key: string; label: string }[];
+  view: RoomView;
+  scene: Scene;
   onPoke: (key: string) => void;
+  onHighlight: (key: string | null) => void;
 }) {
+  const [target, setTarget] = useState<{ key: string; tapped?: boolean } | null>(null);
+  const hasBox = view.box || view.boxOut;
+  const visible = items.filter(({ key }) => key !== "box" || hasBox);
+  const room = decorateScene(scene, view.decor ?? DEFAULT_DECOR);
+  useEffect(() => {
+    if (!target) return;
+    if (target.key === "box" && !hasBox) {
+      setTarget(null);
+      return;
+    }
+    onHighlight(target.key);
+    const timeout = target.tapped ? setTimeout(() => setTarget(null), 1200) : undefined;
+    return () => {
+      clearTimeout(timeout);
+      onHighlight(null);
+    };
+  }, [target, hasBox, onHighlight]);
+
   return (
-    <details className={s.roomThings}>
+    <details
+      className={s.roomThings}
+      onToggle={(event) => {
+        if (!event.currentTarget.open) setTarget(null);
+      }}
+    >
       <summary id="room-things">
         <Icon id="things" size={16} />
         Things in the room
         <Icon id="down" size={14} />
       </summary>
-      <nav aria-labelledby="room-things">
-        <ul>
-          {items.map((item) => (
-            <li key={item.key}>
-              <button type="button" className={s.btn} onClick={() => onPoke(item.key)}>
-                {item.label}
+      <nav className={tray.tray} aria-labelledby="room-things">
+        <ul className={`${tray.list} ${hasBox ? tray.withBox : ""}`}>
+          {visible.map(({ key, label }) => (
+            <li key={key}>
+              <button
+                type="button"
+                className={tray.thing}
+                aria-label={label}
+                data-highlighted={target?.key === key || undefined}
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== "touch") setTarget({ key });
+                }}
+                onPointerLeave={(event) => {
+                  if (event.pointerType !== "touch") setTarget(null);
+                }}
+                onFocus={() => setTarget({ key })}
+                onBlur={() => setTarget(null)}
+                onClick={(event) => {
+                  onPoke(key);
+                  if (event.detail) setTarget({ key, tapped: true });
+                }}
+              >
+                <ThingPicture item={key} view={view} scene={room} />
+                {names[key] ?? label}
               </button>
             </li>
           ))}

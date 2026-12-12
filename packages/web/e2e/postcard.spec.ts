@@ -27,6 +27,15 @@ test("a prepared postcard shares from its own click and cancellation does not do
   await page.getByRole("button", { name: "Make a postcard", exact: true }).click();
   await expect(page.getByRole("region", { name: "Your postcard", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Your postcard", exact: true })).toBeFocused();
+  const preview = page.getByRole("region", { name: "Your postcard", exact: true });
+  const photo = preview.getByRole("img", { name: /Your room postcard/ });
+  const original = await photo.getAttribute("src");
+  const nap = preview.getByRole("button", { name: "Nap stamp" });
+  await nap.click();
+  await expect(nap).toHaveAttribute("aria-pressed", "true");
+  await expect(nap).toBeFocused();
+  await expect(photo).not.toHaveAttribute("src", original!);
+  await expect(photo).toHaveAccessibleName(/Nap stamp/);
   expect(downloads).toBe(0);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save postcard", exact: true }).click();

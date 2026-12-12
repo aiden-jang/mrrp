@@ -1,3 +1,6 @@
+import { dockPixels } from "./dockPixels.js";
+import { palette } from "./pixelPalette.js";
+
 export type KeepsakeDetails = {
   catName: string;
   together: boolean;
@@ -9,18 +12,25 @@ export type KeepsakeDetails = {
 };
 
 const CARD = {
-  day: { paper: "#f1f4e8", caption: "#263d35", date: "#596c5e", mark: "#4d6b57" },
-  night: { paper: "#192e29", caption: "#ebf1e2", date: "#bbcbb6", mark: "#c4d2a9" },
+  day: { paper: "#fff9e9", caption: "#374936", date: "#68664e" },
+  night: { paper: "#24302c", caption: "#fff6d6", date: "#dddec0" },
 } as const;
 
-export function keepsakeCaption({ catName, together, youAreHer }: KeepsakeDetails): string {
+export const POSTCARD_STAMPS = [
+  { id: "innocent", ink: "#825036", back: "#f6d499", tint: "#f8e8cb" },
+  { id: "flop", ink: "#645371", back: "#d8c7db", tint: "#f0e9f0" },
+  { id: "peek", ink: "#42644a", back: "#b7cb99", tint: "#ecf0d9" },
+] as const;
+export type PostcardStamp = (typeof POSTCARD_STAMPS)[number];
+
+function captionLines({ catName, together, youAreHer }: KeepsakeDetails) {
   if (together)
-    return youAreHer
-      ? "Both here. Very little accomplished."
-      : `Both here with ${catName}. Very little accomplished.`;
-  return youAreHer
-    ? "Your room. A fairly good place to be."
-    : `${catName}’s room. A fairly good place to be.`;
+    return [youAreHer ? "Both here." : `Both here with ${catName}.`, "Very little accomplished."] as const;
+  return [youAreHer ? "Your room." : `${catName}’s room.`, "A fairly good place to be."] as const;
+}
+
+export function keepsakeCaption(details: KeepsakeDetails): string {
+  return captionLines(details).join(" ");
 }
 
 export function keepsakeDate(date = new Date()): string {
@@ -31,39 +41,9 @@ export function keepsakeDate(date = new Date()): string {
   }).format(date);
 }
 
-function wrappedLines(g: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
-  const words = text.split(/\s+/);
-  const lines: string[] = [];
-  let line = "";
-  for (const word of words) {
-    const next = line ? `${line} ${word}` : word;
-    if (line && g.measureText(next).width > maxWidth) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = next;
-    }
-  }
-  if (line) lines.push(line);
-  return lines.slice(0, 2);
-}
-
-function roundedRect(
-  g: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  radius: number,
-) {
-  const r = Math.min(radius, width / 2, height / 2);
-  g.beginPath();
-  g.moveTo(x + r, y);
-  g.arcTo(x + width, y, x + width, y + height, r);
-  g.arcTo(x + width, y + height, x, y + height, r);
-  g.arcTo(x, y + height, x, y, r);
-  g.arcTo(x, y, x + width, y, r);
-  g.closePath();
+export function keepsakeDateLine({ capturedAt, day }: KeepsakeDetails): string {
+  const date = keepsakeDate(capturedAt);
+  return day ? `${date}  ·  Day ${day}` : date;
 }
 
 async function loadImage(blob: Blob): Promise<HTMLImageElement | ImageBitmap> {
@@ -84,7 +64,8 @@ async function loadImage(blob: Blob): Promise<HTMLImageElement | ImageBitmap> {
   });
 }
 
-const KEEPSAKE_FONT = 'Nunito Sans, ui-rounded, "SF Pro Rounded", system-ui, sans-serif';
+const KEEPSAKE_FONT = '"Nunito Sans", ui-rounded, system-ui, sans-serif';
+const TITLE_FONT = `"Bricolage Grotesque", ${KEEPSAKE_FONT}`;
 
 export function keepsakeImageBounds(width: number, height: number) {
   const scale = Math.min(1056 / width, 1056 / height);
@@ -101,33 +82,70 @@ export function keepsakeImageBounds(width: number, height: number) {
 async function keepsakeFontReady(): Promise<void> {
   try {
     await Promise.all([
-      document.fonts.load("600 42px Nunito Sans"),
-      document.fonts.load("700 32px Nunito Sans"),
+      document.fonts.load('600 42px "Nunito Sans"'),
+      document.fonts.load('700 58px "Bricolage Grotesque"'),
     ]);
   } catch {
     // The card draws in the fallback stack rather than not at all.
   }
 }
 
-function paw(g: CanvasRenderingContext2D, x: number, y: number, color: string): void {
+function drawStamp(g: CanvasRenderingContext2D, stamp: PostcardStamp, paper: string) {
   g.save();
-  g.fillStyle = color;
-  const toe = (cx: number, cy: number, r: number) => {
-    g.beginPath();
-    g.ellipse(x + cx, y + cy, r, r * 1.15, 0, 0, Math.PI * 2);
-    g.fill();
-  };
-  toe(4, 5, 2.6);
-  toe(10, 3, 2.8);
-  toe(16, 5, 2.6);
-  toe(20.5, 10, 2.2);
-  g.beginPath();
-  g.ellipse(x + 11, y + 15, 7.5, 5.8, 0, 0, Math.PI * 2);
-  g.fill();
+  g.translate(1020, 141);
+  g.rotate(0.075);
+  g.fillStyle = stamp.ink;
+  g.fillRect(-93, -105, 186, 210);
+  g.fillStyle = stamp.tint;
+  g.fillRect(-89, -101, 178, 202);
+  g.fillStyle = paper;
+  for (const side of [-1, 1]) {
+    for (let y = -90; y <= 90; y += 18) {
+      g.beginPath();
+      g.arc(92 * side, y, 5.5, 0, Math.PI * 2);
+      g.fill();
+    }
+    for (let x = -81; x <= 81; x += 18) {
+      g.beginPath();
+      g.arc(x, 104 * side, 5.5, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  g.fillStyle = stamp.back;
+  g.fillRect(-75, -86, 150, 139);
+  dockPixels[stamp.id].forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      const color = palette[row.charAt(x)];
+      if (!color) continue;
+      g.fillStyle = color;
+      g.fillRect(-64 + x * 8, -80 + y * 8, 8, 8);
+    }
+  });
+  g.fillStyle = stamp.ink;
+  g.textAlign = "center";
+  g.font = `700 30px ${TITLE_FONT}`;
+  g.fillText("mrrp", 0, 80);
   g.restore();
 }
 
-export async function makeKeepsake(room: Blob, details: KeepsakeDetails): Promise<Blob | null> {
+function drawPostmark(g: CanvasRenderingContext2D, ink: string) {
+  g.strokeStyle = ink;
+  g.lineWidth = 3.2;
+  g.globalAlpha = 0.58;
+  for (let y = 141; y < 206; y += 14) {
+    g.beginPath();
+    g.moveTo(791, y);
+    g.bezierCurveTo(844, y - 24, 862, y + 24, 918, y);
+    g.bezierCurveTo(951, y - 15, 970, y + 10, 996, y);
+    g.stroke();
+  }
+}
+
+export async function makeKeepsake(
+  room: Blob,
+  details: KeepsakeDetails,
+  stamp: PostcardStamp = POSTCARD_STAMPS[0],
+): Promise<Blob | null> {
   const [image] = await Promise.all([loadImage(room), keepsakeFontReady()]);
   const canvas = document.createElement("canvas");
   canvas.width = 1200;
@@ -135,45 +153,33 @@ export async function makeKeepsake(room: Blob, details: KeepsakeDetails): Promis
   const bottom = bounds.y + bounds.height;
   canvas.height = Math.ceil(bottom + 292);
   const g = canvas.getContext("2d");
-  if (!g) return null;
-
   const card = details.night ? CARD.night : CARD.day;
-  g.fillStyle = card.paper;
-  g.fillRect(0, 0, canvas.width, canvas.height);
-  g.fillStyle = card.mark;
-  for (const x of [34, canvas.width - 40]) {
-    for (const y of [34, canvas.height - 40]) {
-      g.fillRect(x, y, 6, 6);
-      g.fillRect(x - 8, y + 1, 3, 3);
-      g.fillRect(x + 11, y + 1, 3, 3);
-    }
+  try {
+    if (!g) return null;
+    g.fillStyle = card.paper;
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.lineWidth = 3;
+    g.strokeStyle = details.night ? stamp.back : stamp.ink;
+    g.strokeRect(19, 19, canvas.width - 38, canvas.height - 38);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(image, bounds.x, bounds.y, bounds.width, bounds.height);
+  } finally {
+    if ("close" in image) image.close();
   }
 
-  g.save();
-  roundedRect(g, bounds.x, bounds.y, bounds.width, bounds.height, 24);
-  g.clip();
-  g.imageSmoothingEnabled = false;
-  g.drawImage(image, bounds.x, bounds.y, bounds.width, bounds.height);
-  g.restore();
-
+  g.translate(0, bottom);
+  const [title, subtitle] = captionLines(details);
   g.fillStyle = card.caption;
+  g.font = `700 58px ${TITLE_FONT}`;
+  const width = g.measureText(title).width;
+  if (width > 810) g.font = `700 ${Math.max(32, Math.floor((58 * 810) / width))}px ${TITLE_FONT}`;
+  g.fillText(title, 72, 78, 810);
   g.font = `600 42px ${KEEPSAKE_FONT}`;
-  wrappedLines(g, keepsakeCaption(details), 1028).forEach((line, index) => {
-    g.fillText(line, 86, bottom + 84 + index * 52);
-  });
-
+  g.fillText(subtitle, 72, 134, 690);
   g.fillStyle = card.date;
-  g.font = `28px ${KEEPSAKE_FONT}`;
-  const stamp = details.day
-    ? `${keepsakeDate(details.capturedAt)}  \u00b7  day ${details.day}`
-    : keepsakeDate(details.capturedAt);
-  g.fillText(stamp, 86, canvas.height - 82);
-
-  g.textAlign = "right";
-  g.fillStyle = card.mark;
-  g.font = `700 32px ${KEEPSAKE_FONT}`;
-  g.fillText("mrrp", 1076, canvas.height - 70);
-  paw(g, 1092, canvas.height - 83, card.mark);
-
+  g.font = `600 35px ${KEEPSAKE_FONT}`;
+  g.fillText(keepsakeDateLine(details), 72, 211, 690);
+  drawStamp(g, stamp, card.paper);
+  drawPostmark(g, card.date);
   return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
 }

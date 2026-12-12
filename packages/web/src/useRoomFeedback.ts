@@ -27,6 +27,18 @@ export function useRoomFeedback(view: RoomView | null, setup: boolean, draftName
   const [arriving, setArriving] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
 
+  const inRoom = !!view;
+  useEffect(() => {
+    const column = stage.current?.parentElement;
+    if (!column || typeof ResizeObserver === "undefined") return;
+    // Let taller columns scroll until their last control is visible.
+    const observer = new ResizeObserver(() =>
+      column.style.setProperty("--scene-height", `${column.offsetHeight}px`),
+    );
+    observer.observe(column);
+    return () => observer.disconnect();
+  }, [inRoom]);
+
   const heardName = useRef<string | null>(null);
   useEffect(() => {
     const called = draftName?.trim() ?? "";

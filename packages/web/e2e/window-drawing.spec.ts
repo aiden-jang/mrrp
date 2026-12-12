@@ -1,5 +1,16 @@
 import { expect, test, type Locator } from "@playwright/test";
 
+async function hasRoseInk(canvas: Locator) {
+  return canvas.evaluate((element: HTMLCanvasElement) => {
+    const pixels = element.getContext("2d")!.getImageData(0, 0, element.width, element.height).data;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const rgb = (pixels[i]! << 16) | (pixels[i + 1]! << 8) | pixels[i + 2]!;
+      if (rgb === 0xae355b || rgb === 0xffadbb) return true;
+    }
+    return false;
+  });
+}
+
 async function keyboardStroke(surface: Locator) {
   await surface.focus();
   await surface.press("Enter");
@@ -46,6 +57,9 @@ test("both draw independently, retry without duplicates, and keep drafts through
     await saveHer.click();
     await expect(her.getByRole("alert")).toContainText("They’re still here. Try again.");
     await expect(herSurface.locator("polyline")).toHaveCount(1);
+    const hisGlass = page.locator("main canvas");
+    const herGlass = her.locator("main canvas");
+    await expect.poll(() => hasRoseInk(herGlass)).toBe(false);
     await saveHim.click();
     await expect(herSurface.locator("polyline")).toHaveCount(2);
     await expect(saveHer).toBeEnabled();
@@ -60,8 +74,10 @@ test("both draw independently, retry without duplicates, and keep drafts through
     await expect(hisSurface.locator("polyline")).toHaveCount(2);
     await expect(her.getByRole("alert")).toHaveCount(0);
     await expect(saveHer).toBeDisabled();
+    for (const canvas of [hisGlass, herGlass]) await expect.poll(() => hasRoseInk(canvas)).toBe(true);
     await page.reload();
     await her.reload();
+    for (const canvas of [hisGlass, herGlass]) await expect.poll(() => hasRoseInk(canvas)).toBe(true);
     await hisSummary.click();
     await herSummary.click();
     await expect(hisSurface.locator("polyline")).toHaveCount(2);

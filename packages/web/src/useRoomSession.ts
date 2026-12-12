@@ -165,7 +165,6 @@ export function useRoomSession(id: string) {
     setAsking,
     awayNote,
     arrivalCard,
-    setArrivalCard,
     covered,
     now,
     load,

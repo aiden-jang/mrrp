@@ -66,6 +66,8 @@ hit areas; `hideSeekArt.ts` draws the ears and found pose.
 The shared editor saves completed strokes; the server appends them transactionally and accepts
 identical retries without duplication. Revisions keep delayed acknowledgements from hiding newer
 marks. Window drawings have their own storage and leave the framed artwork untouched.
+Only a seated viewer's confirmed drawing reaches the room canvas. `windowArt.ts` maps each
+quadrant to a pane and merges adjacent pixels of the same ink before the animation runs.
 
 Mood writes run in order and keep only the latest queued choice. That choice stays visible
 while earlier live snapshots arrive. Setup and drawing controls pause during saves; the private
@@ -106,7 +108,9 @@ controls are part of the renderer's contract.
 `sprites.ts` retains logical pose bounds and facial landmarks. `catArt.ts` supplies the finer
 cat artwork, round eyes and replaceable palette; `roomArt.ts` selects it alongside the prop art.
 The eye painter shares pose landmarks across open eyes, tracking pupils, curved lids and the icon.
-`roomShell.ts` owns the extended surfaces, curtains and material lighting. `roomGeometry.ts`
+`roomShell.ts` owns the extended surfaces, curtains and projected sunlight. `roomLighting.ts`
+paints the skyline, moon and lamp. `nameCall.ts` picks a response when a name is called so later
+mood changes leave a jump or stretch intact. `roomGeometry.ts`
 owns projection, prop bounds and viewport fitting. The wider viewport centers the existing
 interaction world; drawing and pointer coordinates use the same camera.
 
@@ -137,8 +141,9 @@ The appearance draft supplies the same preview clock to the canvas and scene cap
 The header's Room & account link opens and focuses the existing settings details.
 See [DESIGN](DESIGN.md) for the interface tokens and responsive rules.
 
-`useCanvasCapture.ts` waits for a painted frame after initialization or resizing before exporting.
-`useRoomSharing.ts` prepares the postcard for an inline preview. Save and native Share each
+`useCanvasCapture.ts` queues exports during resizing and whenever private window strokes or
+furniture highlights are visible. The canvas encodes a clean frame before restoring those layers.
+`useRoomSharing.ts` reuses that capture and its timestamp for each stamp. Save and native Share each
 require a separate click; the preview URL lives until replacement, closing or room teardown.
 `RoomUpdate.tsx` withholds reload while an editor, unsaved text, postcard or relevant write is active.
 The service worker caches the static shell and local Latin fonts, while API state stays on the network.

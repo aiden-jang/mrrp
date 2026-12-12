@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useRoomSharing } from "./useRoomSharing.js";
+import { PostcardPreview } from "./PostcardPreview.js";
 import { makeKeepsake } from "./keepsake.js";
-vi.mock("./keepsake.js", () => ({
+vi.mock(import("./keepsake.js"), async (original) => ({
+  ...(await original()),
   makeKeepsake: vi.fn(async () => new Blob(["postcard"], { type: "image/png" })),
 }));
 const share = vi.fn();
@@ -74,4 +76,69 @@ it("prepares the postcard before an explicit native-share click", async () => {
     expect(share).toHaveBeenCalledOnce();
   });
   await act(async () => sharing);
+});
+
+it("changes a prepared stamp without recapturing, moving focus or sharing a stale file", async () => {
+  const capture = vi.fn(async () => new Blob(["room"]));
+  const onError = vi.fn();
+  const hook = renderHook(() => useRoomSharing(null, onError));
+  act(() => hook.result.current.handleCaptureReady(capture));
+  await act(() => hook.result.current.saveRoomImage());
+  const original = vi.mocked(makeKeepsake).mock.calls[0]!;
+  expect(original[1].capturedAt).toBeInstanceOf(Date);
+  const preview = () => <PostcardPreview postcard={hook.result.current} onClose={vi.fn()} />;
+  const panel = render(preview());
+  const choices = screen.getByRole("group", { name: "Choose a stamp" });
+  expect(choices.querySelectorAll("button")).toHaveLength(3);
+  const nap = screen.getByRole("button", { name: "Nap stamp", pressed: false });
+  nap.focus();
+  const stamped = new Blob(["new postcard"], { type: "image/png" });
+  vi.mocked(makeKeepsake).mockResolvedValueOnce(stamped);
+  vi.mocked(URL.createObjectURL).mockReturnValueOnce("blob:nap");
+  await act(async () => {
+    fireEvent.click(nap);
+    await hook.result.current.sharePostcard();
+    hook.result.current.savePostcard();
+  });
+  panel.rerender(preview());
+  expect(share).not.toHaveBeenCalled();
+  expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
+  expect(capture).toHaveBeenCalledOnce();
+  expect(makeKeepsake).toHaveBeenLastCalledWith(
+    original[0],
+    original[1],
+    expect.objectContaining({ id: "flop" }),
+  );
+  expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:postcard");
+  expect(screen.getByRole("img").getAttribute("src")).toBe("blob:nap");
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Nap stamp", pressed: true }));
+  await act(() => hook.result.current.sharePostcard());
+  expect(share.mock.calls[0]![0].files[0].size).toBe(stamped.size);
+  expect(onError).not.toHaveBeenCalled();
+  act(() => hook.result.current.closePostcard());
+  expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:nap");
+});
+
+it("retains the previous postcard on stamp failure and lets the same choice retry", async () => {
+  const onError = vi.fn();
+  const hook = renderHook(() => useRoomSharing(null, onError));
+  act(() => hook.result.current.handleCaptureReady(async () => new Blob(["room"])));
+  await act(() => hook.result.current.saveRoomImage());
+  const preview = () => <PostcardPreview postcard={hook.result.current} onClose={vi.fn()} />;
+  const panel = render(preview());
+  const peek = screen.getByRole("button", { name: "Peek stamp" });
+  vi.mocked(makeKeepsake).mockResolvedValueOnce(null);
+  await act(async () => {
+    fireEvent.click(peek);
+  });
+  panel.rerender(preview());
+  expect(onError).toHaveBeenCalledOnce();
+  expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+  expect(peek.getAttribute("aria-pressed")).toBe("false");
+  expect(hook.result.current.postcardHref).toBe("blob:postcard");
+  await act(async () => {
+    fireEvent.click(peek);
+  });
+  panel.rerender(preview());
+  expect(peek.getAttribute("aria-pressed")).toBe("true");
 });

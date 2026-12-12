@@ -1,25 +1,5 @@
 import { dockPixels } from "./dockPixels.js";
-
-const palette: Record<string, string> = {
-  x: "#543735",
-  w: "#93553c",
-  o: "#d88247",
-  a: "#f3ad62",
-  h: "#ffd68c",
-  i: "#fff0c9",
-  e: "#fffcef",
-  b: "#e2bb85",
-  r: "#be535b",
-  p: "#f48583",
-  l: "#ffb3a0",
-  s: "#61774d",
-  g: "#9db568",
-  m: "#d0dc8e",
-  d: "#394447",
-  c: "#7f9b9c",
-  t: "#b7d6c8",
-  v: "#ba845e",
-};
+import { palette } from "./pixelPalette.js";
 
 // prettier-ignore
 const sprites = {

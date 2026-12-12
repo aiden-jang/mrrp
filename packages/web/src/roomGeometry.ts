@@ -63,7 +63,10 @@ export function fitRoom(width: number, height: number, ratio: number, reserve: n
     const viewport = width > 0 ? Math.min(100, Math.floor(width * d)) : 80;
     return { scale: 1, viewport, width: viewport, height: 80, ratio: d };
   }
-  const target = Math.round(((width > 0 ? width : cap) * d) / 160) * 2;
+  const target =
+    compact && width > 0 && width < 440
+      ? Math.floor((width * d) / (2 * 108)) * 2
+      : Math.round(((width > 0 ? width : cap) * d) / 160) * 2;
   const scale = Math.max(2, Math.min(target, Math.floor((cap * d) / 160) * 2));
   const viewport = width > 0 ? Math.min(160, Math.floor((width * d) / (scale / 2)) / 2) : 80;
   return { scale, viewport, width: viewport * scale, height: 80 * scale, ratio: d };

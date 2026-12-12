@@ -2,14 +2,48 @@ import { reportAnalytics } from "../../../analytics/browser.js";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { copyText } from "./clipboard.js";
 import { HER_SPOT, sceneFor } from "./hours.js";
-import { makeKeepsake } from "./keepsake.js";
+import { makeKeepsake, type KeepsakeDetails, POSTCARD_STAMPS, type PostcardStamp } from "./keepsake.js";
 import { isNightChrome } from "./roomTheme.js";
 import type { RoomView } from "./types.js";
+
+type Capture = { room: Blob; details: KeepsakeDetails; fileName: string };
+type Postcard = { capture: Capture; stamp: PostcardStamp; file: File; href: string };
+
+function capturedRoom(room: Blob, view: RoomView | null, capturedAt: Date): Capture {
+  const scene = view
+    ? sceneFor(
+        view.clock,
+        capturedAt.getTime(),
+        view.catMood,
+        view.bothHereNow,
+        view.personality ? HER_SPOT : null,
+        view.sky,
+        view.expectAt,
+      )
+    : null;
+  const slug =
+    view?.cat.name
+      ?.trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-") || "mrrp";
+  return {
+    room,
+    fileName: `${slug}-${capturedAt.toISOString().slice(0, 10)}.png`,
+    details: {
+      catName: view?.cat.name ?? "the cat",
+      youAreHer: view?.youAreHer ?? false,
+      together: view?.bothHereNow ?? false,
+      night: scene ? isNightChrome(scene.sun) : false,
+      day: view?.note?.day ?? view?.noteDay ?? undefined,
+      capturedAt,
+    },
+  };
+}
 
 export function useRoomSharing(view: RoomView | null, onError: (message: string) => void) {
   const [captureRoom, setCaptureRoom] = useState<(() => Promise<Blob | null>) | null>(null);
   const [imageStatus, setImageStatus] = useState<"saving" | "sharing" | "shared" | "saved" | null>(null);
-  const [postcard, setPostcard] = useState<{ file: File; href: string } | null>(null);
+  const [postcard, setPostcard] = useState<Postcard | null>(null);
   const imageBusy = useRef(false);
   const linkBusy = useRef(false);
   const lifetime = useRef(0);
@@ -17,16 +51,18 @@ export function useRoomSharing(view: RoomView | null, onError: (message: string)
     setCaptureRoom(() => capture);
   }, []);
   const [shareResult, setShareResult] = useState<"sharing" | "copied" | "shared" | "failed" | null>(null);
-  const objectUrls = useRef(new Set<string>());
+  const currentHref = useRef<string | null>(null);
+  const releasePostcard = () => {
+    if (currentHref.current) URL.revokeObjectURL(currentHref.current);
+    currentHref.current = null;
+  };
   useLayoutEffect(() => {
-    const urls = objectUrls.current;
     lifetime.current += 1;
     return () => {
       lifetime.current += 1;
       imageBusy.current = false;
       linkBusy.current = false;
-      for (const url of urls) URL.revokeObjectURL(url);
-      urls.clear();
+      releasePostcard();
     };
   }, []);
   useEffect(() => {
@@ -41,48 +77,28 @@ export function useRoomSharing(view: RoomView | null, onError: (message: string)
     const timer = setTimeout(() => setShareResult(null), 2200);
     return () => clearTimeout(timer);
   }, [shareResult]);
-  const saveRoomImage = async (): Promise<void> => {
-    if (!captureRoom || imageBusy.current) return;
+  const preparePostcard = async (stamp: PostcardStamp, capture?: Capture): Promise<void> => {
+    if (imageBusy.current) return;
     imageBusy.current = true;
     const request = lifetime.current;
     const current = () => request === lifetime.current;
     setImageStatus("saving");
     try {
-      const roomBlob = await captureRoom();
-      if (!current()) return;
-      if (!roomBlob) throw new Error("capture unavailable");
-      const currentScene = view
-        ? sceneFor(
-            view.clock,
-            Date.now(),
-            view.catMood,
-            view.bothHereNow,
-            view.personality ? HER_SPOT : null,
-            view.sky,
-            view.expectAt,
-          )
-        : null;
-      const blob = await makeKeepsake(roomBlob, {
-        catName: view?.cat.name ?? "the cat",
-        youAreHer: view?.youAreHer ?? false,
-        together: view?.bothHereNow ?? false,
-        night: currentScene ? isNightChrome(currentScene.sun) : false,
-        day: view?.note?.day ?? view?.noteDay ?? undefined,
-      });
+      if (!capture) {
+        const capturedAt = new Date();
+        const room = await captureRoom?.();
+        if (!current()) return;
+        if (!room) throw new Error("capture unavailable");
+        capture = capturedRoom(room, view, capturedAt);
+      }
+      const blob = await makeKeepsake(capture.room, capture.details, stamp);
       if (!current()) return;
       if (!blob) throw new Error("postcard unavailable");
-      const slug =
-        view?.cat.name
-          ?.trim()
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-") || "mrrp";
-      const fileName = `${slug}-${new Date().toISOString().slice(0, 10)}.png`;
-      const file = new File([blob], fileName, { type: "image/png" });
+      const file = new File([blob], capture.fileName, { type: "image/png" });
       const href = URL.createObjectURL(blob);
-      for (const url of objectUrls.current) URL.revokeObjectURL(url);
-      objectUrls.current.clear();
-      objectUrls.current.add(href);
-      setPostcard({ file, href });
+      releasePostcard();
+      currentHref.current = href;
+      setPostcard({ file, href, capture, stamp });
       setImageStatus(null);
     } catch {
       if (!current()) return;
@@ -91,6 +107,16 @@ export function useRoomSharing(view: RoomView | null, onError: (message: string)
     } finally {
       if (current()) imageBusy.current = false;
     }
+  };
+
+  const saveRoomImage = async () => {
+    if (captureRoom) await preparePostcard(POSTCARD_STAMPS[0]);
+  };
+  // A render may have replaced the file before React commits the new preview.
+  const previewReady = () => !imageBusy.current && postcard?.href === currentHref.current;
+  const choosePostcardStamp = async (stamp: PostcardStamp) => {
+    if (postcard && previewReady() && postcard.stamp.id !== stamp.id)
+      await preparePostcard(stamp, postcard.capture);
   };
 
   let canSharePostcard = false;
@@ -103,16 +129,13 @@ export function useRoomSharing(view: RoomView | null, onError: (message: string)
     // Some browsers expose file sharing but refuse it under their permissions policy.
   }
   const closePostcard = () => {
-    if (imageBusy.current) return;
-    if (postcard) {
-      URL.revokeObjectURL(postcard.href);
-      objectUrls.current.delete(postcard.href);
-    }
+    if (!previewReady()) return;
+    releasePostcard();
     setPostcard(null);
     setImageStatus(null);
   };
   const savePostcard = () => {
-    if (!postcard || imageBusy.current || imageStatus === "saved") return;
+    if (!postcard || !previewReady() || imageStatus === "saved") return;
     const link = document.createElement("a");
     link.href = postcard.href;
     link.download = postcard.file.name;
@@ -123,7 +146,7 @@ export function useRoomSharing(view: RoomView | null, onError: (message: string)
     setImageStatus("saved");
   };
   const sharePostcard = async () => {
-    if (!postcard || !canSharePostcard || imageBusy.current) return;
+    if (!postcard || !canSharePostcard || !previewReady()) return;
     imageBusy.current = true;
     const request = lifetime.current;
     setImageStatus("sharing");
@@ -181,6 +204,9 @@ export function useRoomSharing(view: RoomView | null, onError: (message: string)
   return {
     captureRoom,
     postcardHref: postcard?.href ?? null,
+    postcardDetails: postcard?.capture.details,
+    postcardStamp: postcard?.stamp,
+    choosePostcardStamp,
     savePostcard,
     closePostcard,
     imageStatus,

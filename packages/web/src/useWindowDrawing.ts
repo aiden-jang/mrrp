@@ -74,6 +74,7 @@ export function useWindowDrawing(
     ...new Map([...(current?.strokes ?? []), ...draft].map((stroke) => [stroke.id, stroke])).values(),
   ];
   return {
+    windowArt: saved ? current : null,
     windowDrawingReady: saved !== null && saved !== undefined,
     windowDrawingOpen,
     setWindowDrawingOpen,

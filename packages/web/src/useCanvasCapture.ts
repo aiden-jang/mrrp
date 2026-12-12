@@ -43,5 +43,5 @@ export function useCanvasCapture(
     ready.current = true;
     flush();
   }, [flush]);
-  return { invalidate, painted };
+  return { invalidate, painted, pending: () => waiting.current.length > 0 };
 }

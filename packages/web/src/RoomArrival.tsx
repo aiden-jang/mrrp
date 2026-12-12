@@ -1,46 +1,14 @@
-import { ReplyDrawing } from "./ReplyDrawing.js";
-import type { ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import s from "./App.module.css";
-import { Sheet } from "./FrameSheet.js";
+import { brandFace } from "./iconMark.js";
+import { Pixel } from "./Pixels.js";
+import a from "./RoomArrival.module.css";
+import { ArrivalDrawing, ArrivalMark } from "./RoomArrivalArt.js";
+import { Icon } from "./RoomMarks.js";
 import type { Arrival, LogAction, Visit } from "./types.js";
 import { ACTIONS, CAT_ACTS, GIFTS, MOODS, TREATS } from "./types.js";
 
-function ArrivalMark({ kind }: { kind: string }) {
-  return (
-    <svg
-      viewBox="0 0 10 10"
-      width="10"
-      height="10"
-      aria-hidden
-      focusable="false"
-      style={{ display: "block" }}
-    >
-      {kind === "found" ? (
-        <g stroke="currentColor" strokeWidth="1.3" strokeLinecap="round">
-          <path d="M5 1v2.4M5 6.6V9M1 5h2.4M6.6 5H9" />
-        </g>
-      ) : kind === "drawn" ? (
-        <rect
-          x="1.4"
-          y="2"
-          width="7.2"
-          height="6"
-          rx="1"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.3"
-        />
-      ) : kind === "kept" ? (
-        <path
-          d="M5 1.4c2.4 0 3.6 1.4 3.6 3.4S7.2 8.6 5 8.6 1.4 6.8 1.4 4.8 2.6 1.4 5 1.4z"
-          fill="currentColor"
-        />
-      ) : (
-        <circle cx="5" cy="5" r={kind === "line" ? 2.6 : 1.6} fill="currentColor" />
-      )}
-    </svg>
-  );
-}
+const face = `data:image/svg+xml,${encodeURIComponent(brandFace())}`;
 
 export const FOUND_ANNOUNCEMENTS: Record<string, string> = {
   constellation: "the stars in the window have all come out.",
@@ -122,109 +90,155 @@ const FIRSTS: Record<string, string> = {
   settled: "the first time you settled against somebody who had sat down with you.",
 };
 
+function description(item: Exclude<Arrival, { kind: "line" }>, name: string, youAreHer: boolean) {
+  switch (item.kind) {
+    case "action":
+      return `${name} ${pastTense(item.action)}.`;
+    case "mood":
+      return `${name} said she was ${MOODS.find((m) => m.id === item.mood)?.said ?? item.mood}.`;
+    case "found": {
+      if (!item.what) return `${name} found something in here you haven't seen yet.`;
+      const found = (youAreHer ? FOUND_NAMES_AS_HER[item.what] : undefined) ?? FOUND_NAMES[item.what];
+      return `${name} found ${found ?? "something in here"} too.`;
+    }
+    case "drawn":
+      return `${name} put a drawing in the frame.`;
+    case "undrawn":
+      return `${name} took a photo, so what you drew came down.`;
+    case "kept":
+      return `${name} kept the ${GIFTS.find((g) => g.id === item.gift)?.name ?? "thing"} you left.`;
+    case "first":
+      return FIRSTS[item.what] ?? "Something happened here for the first time.";
+    case "took":
+      return `${name} ${TREATS.find((t) => t.id === item.treat)?.found ?? "found what you left out"}.`;
+    case "brought":
+      return `${name} left ${TREATS.find((t) => t.id === item.treat)?.label ?? "something"} out for you.`;
+  }
+}
+
+function Letter({
+  item,
+  name,
+  time,
+}: {
+  item: Extract<Arrival, { kind: "line" }>;
+  name: string;
+  time: ReactNode;
+}) {
+  const title = item.note
+    ? "replied"
+    : item.gift
+      ? `left you ${GIFTS.find((g) => g.id === item.gift)?.label ?? "something"}`
+      : item.text
+        ? "left a message"
+        : "left a drawing";
+  return (
+    <li className={a.letter}>
+      <div className={a.letterTitle}>
+        <Pixel kind={item.gift ? "gift" : "letter"} size={26} />
+        <span>
+          {name} {title}
+        </span>
+        {time}
+      </div>
+      {item.note && <blockquote className={a.quoted}>{item.note}</blockquote>}
+      {item.text && <p className={a.answer}>{item.text}</p>}
+      {item.drawing && <ArrivalDrawing cells={item.drawing} label={`${name}’s reply drawing`} />}
+    </li>
+  );
+}
+
+function roomTime(tz: string) {
+  const clock = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" });
+  const day = new Intl.DateTimeFormat("en-US", { timeZone: tz, dateStyle: "medium" });
+  return (at: number) => {
+    const date = day.format(at);
+    return (
+      <time dateTime={new Date(at).toISOString()}>
+        {date !== day.format(Date.now()) && `${date} · `}
+        {clock.format(at).toLowerCase()}
+      </time>
+    );
+  };
+}
+
 export function ArrivalCard({
   name,
+  viewer,
+  tz,
   items,
   youAreHer,
-  onClose,
 }: {
   name: string;
+  viewer: string;
+  tz: string;
   items: Arrival[];
   youAreHer: boolean;
-  onClose: () => void;
 }) {
+  const [closedAt, setClosedAt] = useState<number | null>(null);
+  const time = useMemo(() => roomTime(tz), [tz]);
+  const latest = items[0];
+  if (!latest) return null;
+  const open = closedAt !== latest.at;
   return (
-    <section className={s.arrival} aria-label="Things the room kept for you">
-      <div className={s.arrivalTop}>
-        <div>
-          <p className={s.arrivalTitle}>a few things from the room</p>
-          <p className={s.small} style={{ marginTop: 2 }}>
-            Here when you want a look.
-          </p>
+    <section className={a.shell} aria-label="While you were away">
+      <div className={open ? a.recap : undefined}>
+        <div className={a.top}>
+          {open && (
+            <div>
+              <div className={a.greeting}>
+                <img src={face} alt="" /> Welcome back, {viewer}
+              </div>
+              <h2>While you were away</h2>
+            </div>
+          )}
+          <button
+            type="button"
+            className={open ? a.close : a.back}
+            aria-label={open ? "Put away recap" : undefined}
+            aria-expanded={open}
+            onClick={() => setClosedAt(open ? latest.at : null)}
+          >
+            {open ? (
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                <path
+                  d="M5 5l10 10M15 5L5 15"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                />
+              </svg>
+            ) : (
+              <>
+                <Pixel kind="letter" size={26} /> Reopen recap <Icon id="down" size={16} />
+              </>
+            )}
+          </button>
         </div>
-        <button type="button" onClick={onClose} className={s.arrivalClose} aria-label="Put away arrival card">
-          ×
-        </button>
+        {open && (
+          <ul className={a.events}>
+            {items.map((item, index) => {
+              const key = `${item.kind}-${item.at}-${index}`;
+              if (item.kind === "line")
+                return <Letter key={key} item={item} name={name} time={time(item.at)} />;
+              return (
+                <li key={key} className={a.row}>
+                  {item.kind === "drawn" ? (
+                    <ArrivalDrawing cells={item.cells} label={`${name}’s drawing`} />
+                  ) : (
+                    <ArrivalMark item={item} />
+                  )}
+                  <div>
+                    <p>{description(item, name, youAreHer)}</p>
+                    {time(item.at)}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
-      <ul className={s.arrivalList}>
-        {items.map((item, index) => (
-          <li key={`${item.kind}-${item.at}-${index}`} className={s.arrivalItem}>
-            <span className={s.arrivalPaw} aria-hidden>
-              <ArrivalMark kind={item.kind} />
-            </span>
-            <span>
-              {item.kind === "action" ? (
-                <>
-                  <b>{name}</b> {pastTense(item.action)}.
-                </>
-              ) : item.kind === "mood" ? (
-                <>
-                  <b>{name}</b> said she was {MOODS.find((m) => m.id === item.mood)?.said ?? item.mood}.
-                </>
-              ) : item.kind === "found" ? (
-                item.what ? (
-                  <>
-                    <b>{name}</b> found{" "}
-                    {(youAreHer ? FOUND_NAMES_AS_HER[item.what] : undefined) ??
-                      FOUND_NAMES[item.what] ??
-                      "something in here"}{" "}
-                    too.
-                  </>
-                ) : (
-                  <>
-                    <b>{name}</b> found something in here you haven&apos;t seen yet.
-                  </>
-                )
-              ) : item.kind === "drawn" ? (
-                <>
-                  <b>{name}</b> put something in the frame. <Sheet cells={item.cells} />
-                </>
-              ) : item.kind === "undrawn" ? (
-                <>
-                  <b>{name}</b> took a photo, so what you drew came down.
-                </>
-              ) : item.kind === "kept" ? (
-                <>
-                  <b>{name}</b> kept the {GIFTS.find((g) => g.id === item.gift)?.name ?? "thing"} you left.
-                </>
-              ) : item.kind === "first" ? (
-                <>{FIRSTS[item.what] ?? "something happened here for the first time."}</>
-              ) : item.kind === "took" ? (
-                <>
-                  <b>{name}</b> {TREATS.find((t) => t.id === item.treat)?.found ?? "found what you left out"}.
-                </>
-              ) : item.kind === "brought" ? (
-                <>
-                  <b>{name}</b> left {TREATS.find((t) => t.id === item.treat)?.label ?? "something"} out for
-                  you.
-                </>
-              ) : item.note ? (
-                <>
-                  <b>{name}</b> answered you.
-                  <span className={s.answerPair}>
-                    <span className={s.answerMine}>“{item.note}”</span>
-                    <span className={s.answerHers}>
-                      {item.text && <>“{item.text}”</>}
-                      <ReplyDrawing cells={item.drawing} />
-                    </span>
-                  </span>
-                </>
-              ) : item.gift ? (
-                <>
-                  <b>{name}</b> left you {GIFTS.find((g) => g.id === item.gift)?.label ?? "something"}, and
-                  said: “{item.text}”
-                </>
-              ) : (
-                <>
-                  <b>{name}</b> left: {item.text && <>“{item.text}”</>}
-                  <ReplyDrawing cells={item.drawing} />
-                </>
-              )}
-              <small className={s.arrivalWhen}>{whenish(item.at)}</small>
-            </span>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

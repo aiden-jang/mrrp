@@ -152,14 +152,6 @@
 .roomThings[open] summary svg:last-child {
   transform: rotate(180deg);
 }
-.roomThings ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 4px 0;
-  list-style: none;
-}
 .postcardAction {
   margin-left: auto;
 }
@@ -350,9 +342,6 @@
   padding-top: 4px;
   scroll-margin-block: 18px;
 }
-.actionColumn > .arrival {
-  margin: 0 0 20px;
-}
 .roomGrid[data-editing] .actionColumn {
   padding-top: 0;
 }
@@ -371,6 +360,10 @@
   font-weight: 550;
 }
 @media (min-width: 901px) {
+  .sceneColumn {
+    position: sticky;
+    top: min(16px, calc(100dvh - var(--scene-height, 100dvh) - 16px));
+  }
   .roomGrid[data-editing] {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   }
@@ -413,30 +406,6 @@
   margin: 10px 0 0;
 }
 
-.arrival {
-  animation: arrive 0.42s var(--ease-bounce) both;
-  margin: 14px 0 4px;
-  padding: 20px;
-  border-radius: var(--radius-panel);
-  background: linear-gradient(145deg, var(--air-warm), var(--panel));
-  border: 1px solid var(--line);
-  box-shadow: 0 10px 24px -17px rgba(120, 84, 44, 0.55);
-}
-
-.arrivalTop {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.arrivalTitle {
-  font-size: 15px;
-  font-weight: 700;
-  margin: 0;
-  color: var(--ink);
-}
-
 .arrivalClose {
   min-width: 44px;
   min-height: 44px;
@@ -451,37 +420,6 @@
   color: var(--soft);
   font: inherit;
   font-size: 17.5px;
-}
-
-.arrivalList {
-  display: grid;
-  gap: 9px;
-  list-style: none;
-  padding: 11px 0 0;
-  margin: 10px 0 0;
-  border-top: 1px solid var(--line);
-}
-
-.arrivalItem {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
-  gap: 7px;
-  font-size: 15px;
-  line-height: 1.45;
-}
-
-.arrivalPaw {
-  color: var(--honey);
-  display: flex;
-  justify-content: center;
-  padding-top: 4px;
-}
-
-.arrivalWhen {
-  display: block;
-  margin-top: 1px;
-  color: var(--soft);
-  font-size: 12px;
 }
 
 .sayBox {
@@ -712,44 +650,7 @@
   opacity: 1;
 }
 
-.sheetGrid {
-  display: grid;
-  gap: 2px;
-  padding: 6px;
-  border-radius: 12px;
-  background: #cfe0e4;
-  touch-action: none;
-}
-.sheetCell {
-  aspect-ratio: 1;
-  border: 0;
-  border-radius: 3px;
-  padding: 0;
-  cursor: crosshair;
-  box-shadow: inset 0 0 0 1px rgba(74, 53, 32, 0.09);
-}
-.inkRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-.inkDot {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  border: 8px solid transparent;
-  background-clip: padding-box;
-  border-radius: 999px;
-  padding: 0;
-  cursor: pointer;
-}
-
 .sheetMini {
-  /*
-   * inline-grid, not grid. This also sits inside a sentence on the arrival card, and a block-level one
-   * would break the line it belongs to.
-   */
   display: inline-grid;
   vertical-align: -4px;
   gap: 1px;
@@ -803,23 +704,11 @@
   pointer-events: auto;
 }
 
-.answerPair {
-  display: block;
-  margin-top: 5px;
-  border-left: 2px solid var(--line);
-  padding-left: 9px;
-}
-
 .answerMine {
   display: block;
   color: var(--soft);
   font-size: 13px;
   line-height: 1.4;
-}
-
-.answerHers {
-  display: block;
-  margin-top: 3px;
 }
 
 .sayBox {

@@ -1,8 +1,6 @@
 import { mixHex, type Scene } from "./hours.js";
-import { rugLight } from "./roomShell.js";
+import type { Paint } from "./roomLighting.js";
 import type { Mood } from "./types.js";
-
-type Paint = (x: number, y: number, width: number, height: number, color: string) => void;
 
 export function rugSurface(paint: Paint, scene: Scene, body: string, edge: string) {
   const binding = mixHex(body, edge, 0.45);
@@ -12,7 +10,6 @@ export function rugSurface(paint: Paint, scene: Scene, body: string, edge: strin
   paint(34.5, 60.5, 41, 14, inset);
   paint(32.5, 61.5, 45, 12, inset);
   paint(35, 61, 40, 13, body);
-  rugLight(paint, scene, body);
   paint(35.5, 61, 39, 0.5, mixHex(body, scene.beamWarm, 0.08));
   paint(35.5, 73.5, 39, 0.5, mixHex(body, edge, 0.2));
   const thread = mixHex(body, scene.beamWarm, 0.12);

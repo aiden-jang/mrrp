@@ -28,10 +28,12 @@ it("keeps local strokes through remote edits and failed saves, then retries the 
   await act(() => result.current.saveWindowDrawing());
   expect(result.current.windowDraft).toEqual([a]);
   expect(result.current.windowDrawingError).toBe("offline");
+  expect(result.current.windowArt?.strokes).toEqual([b]);
   vi.mocked(saveWindowStrokes).mockResolvedValue({ revision: 2, strokes: [b, a] });
   await act(() => result.current.saveWindowDrawing());
   expect(saveWindowStrokes).toHaveBeenNthCalledWith(2, "room", [a]);
   expect(result.current.windowDraft).toEqual([]);
+  expect(result.current.windowArt?.strokes).toEqual([b, a]);
   expect(result.current.windowStrokes).toEqual([b, a]);
   rerender({ saved: { revision: 3, strokes: [b] } });
   expect(result.current.windowStrokes).toEqual([b]);

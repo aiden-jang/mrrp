@@ -22,7 +22,13 @@ describe("the finer room grid", () => {
       expect(fit.scale % 2).toBe(0);
       expect(fit.viewport).toBeGreaterThanOrEqual(100);
     }
-    expect(fitRoom(390, 844, ratio, 210, true)).toEqual(fitRoom(390, 844, ratio, 210));
+    for (const width of [224, 272, 320, 342, 390, 430]) {
+      const phone = fitRoom(width, 844, ratio, 210, true)!;
+      expect(phone.viewport).toBeGreaterThanOrEqual(108);
+      expect(phone.viewport).toBeLessThanOrEqual(160);
+      expect(phone.scale % 2).toBe(0);
+      expect(phone.width / ratio).toBeLessThanOrEqual(width);
+    }
   });
 
   it.each([1, 1.5, 2, 3])("leaves the controls room in shorter occupied windows at ratio %s", (ratio) => {

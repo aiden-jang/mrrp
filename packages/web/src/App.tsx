@@ -67,7 +67,6 @@ function RoomPage({ id }: { id: string }) {
     setAsking,
     awayNote,
     arrivalCard,
-    setArrivalCard,
     covered,
     now,
     load,
@@ -79,13 +78,12 @@ function RoomPage({ id }: { id: string }) {
   const [roomProps, setRoomProps] = useState<{
     props: { key: string; label: string }[];
     poke: (key: string) => void;
+    highlight: (key: string | null) => void;
   } | null>(null);
   const [found, setFound] = useState("");
   // Keep this stable to avoid remounting the canvas.
-  const handleRoomProps = useCallback(
-    (props: { key: string; label: string }[], poke: (key: string) => void) => {
-      setRoomProps({ props, poke });
-    },
+  const handleRoomProps = useCallback<NonNullable<React.ComponentProps<typeof Cat>["onProps"]>>(
+    (props, poke, highlight) => setRoomProps({ props, poke, highlight }),
     [],
   );
   const cat = useCatSetup(id, view, load);
@@ -207,6 +205,7 @@ function RoomPage({ id }: { id: string }) {
                 compact={!setup && (iAmHim || view.youAreHer)}
                 collectionKey={id}
                 hideSeek={view.hideSeek}
+                windowArt={view.seat ? actions.windowArt : null}
                 label={`${previewLook.name} is ${scene.doing}.`}
                 look={previewLook}
                 decor={setup && draft ? draft.decor : view.decor}
@@ -313,12 +312,13 @@ function RoomPage({ id }: { id: string }) {
                 onSaved={() => onDid("saved")}
               />
             )}
-            {arrivalCard && arrivalCard.length > 0 && view.them && (
+            {arrivalCard && arrivalCard.length > 0 && view.them && view.you && view.seat && (
               <ArrivalCard
                 name={view.them}
                 items={arrivalCard}
                 youAreHer={view.youAreHer}
-                onClose={() => setArrivalCard(null)}
+                viewer={view.you}
+                tz={view.clock.tz}
               />
             )}
             {editing ? null : view.waitingForThem ? (

@@ -44,7 +44,11 @@ export function RoomAnnotations({
   postcard: ReturnType<typeof useRoomSharing>;
   nudge: number;
   awayNote: string | null;
-  roomProps: { props: { key: string; label: string }[]; poke: (key: string) => void } | null;
+  roomProps: {
+    props: { key: string; label: string }[];
+    poke: (key: string) => void;
+    highlight: (key: string | null) => void;
+  } | null;
 }) {
   const postcardTrigger = useRef<HTMLButtonElement>(null);
   const iAmHim = view.you !== null && !view.youAreHer;
@@ -56,7 +60,15 @@ export function RoomAnnotations({
   return (
     <div className={s.annotations}>
       <div className={s.detailsRow}>
-        {roomProps && <RoomThings items={roomProps.props} onPoke={roomProps.poke} />}
+        {roomProps && (
+          <RoomThings
+            items={roomProps.props}
+            view={view}
+            scene={scene}
+            onPoke={roomProps.poke}
+            onHighlight={roomProps.highlight}
+          />
+        )}
         {postcard.captureRoom && (
           <button
             ref={postcardTrigger}
