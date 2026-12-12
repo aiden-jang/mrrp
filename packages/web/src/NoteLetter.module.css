@@ -1,13 +1,5 @@
-.letter {
-  margin: 14px 0 2px;
-  background: var(--panel);
-  border: 1px solid var(--control);
-  border-radius: 3px 15px 3px 3px;
-}
-
 .fold {
   display: block;
-  padding: 18px 20px;
   list-style: none;
   cursor: pointer;
   border-radius: inherit;
@@ -20,14 +12,6 @@
 .fold:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
-}
-
-.from {
-  display: block;
-  color: var(--soft);
-  font-size: 13.5px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
 }
 
 .action {
@@ -58,13 +42,13 @@
   height: 17px;
 }
 
-.letter[open] .fold {
+details[open] > .fold {
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
-  border-radius: 3px 15px 0 0;
+  border-radius: 0;
 }
 
 .words {
-  padding: 18px 20px;
   overflow-wrap: anywhere;
   transform-origin: top;
   animation: unfold 180ms cubic-bezier(0.16, 1, 0.3, 1);

@@ -84,7 +84,7 @@ test("he makes a room, she goes in, and each gets their own half", async ({ page
   await expect(her.getByText("i fed her already")).toBeVisible();
 
   // Opening it again opens it empty. Saving adds a line rather than replacing one.
-  await her.getByRole("button", { name: /the last thing you said to him/ }).click();
+  await her.getByRole("button", { name: /Your last reply/ }).click();
   await expect(her.getByLabel(/Your answer|Something to leave him/)).toHaveValue("");
   await her.getByRole("button", { name: "Never mind" }).click();
 

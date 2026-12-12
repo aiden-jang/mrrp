@@ -2,7 +2,8 @@ import { useState } from "react";
 import { forgetMe, lastCat } from "./api.js";
 import s from "./App.module.css";
 import { Cat } from "./Cat.js";
-import { Invitation, RoomWordmark } from "./RoomChrome.js";
+import { RoomWordmark } from "./RoomChrome.js";
+import { Invitation } from "./Welcome.js";
 import { ChromeSync, DocTitle, FaviconSync } from "./RoomEffects.js";
 import { DOOR_CAT, DOOR_CLOCK, useDoorScene } from "./RoomLanding.js";
 import { chromeFor, isNightChrome } from "./roomTheme.js";
@@ -73,11 +74,7 @@ export function RoomFallback({
     return (
       <main className={s.page} style={chromeFor(door) as React.CSSProperties}>
         <ChromeSync night={isNightChrome(door.sun)} />
-        <Invitation
-          onEnter={() => {
-            onEnter();
-          }}
-        >
+        <Invitation scene={door} onEnter={onEnter}>
           <Cat
             label="A pixel cat in a quiet room, waiting."
             look={DOOR_CAT}

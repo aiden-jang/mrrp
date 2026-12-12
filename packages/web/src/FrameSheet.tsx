@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import s from "./App.module.css";
+import { RoomTool } from "./RoomTool.js";
 import d from "./FrameSheet.module.css";
 import {
   BLANK,
@@ -64,10 +65,10 @@ export function FrameSheet({
 
   if (!open) {
     return (
-      <button
+      <RoomTool
         ref={trigger}
+        icon="draw"
         disabled={saving}
-        className={current ? s.sheetPeek : s.quiet}
         onClick={() => {
           sheetRef.current = current?.cells ?? BLANK;
           setSheet(sheetRef.current);
@@ -80,7 +81,7 @@ export function FrameSheet({
       >
         {current ? (
           <>
-            <span className={s.sheetPeekLabel}>
+            <span>
               {purpose === "reply" ? "your drawing" : current.mine ? "you put this up" : "on the wall"}
             </span>
             <Sheet cells={current.cells} />
@@ -90,7 +91,7 @@ export function FrameSheet({
         ) : (
           "Draw something for the frame"
         )}
-      </button>
+      </RoomTool>
     );
   }
 

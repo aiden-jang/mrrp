@@ -1,8 +1,8 @@
 # Mrrp art direction
 
-The approved Pocket room direction gives Mrrp a wider, quiet room and a newly drawn cat.
-Ivory curtains, timber, muted fabric and window light carry the scene. Sage day chrome and
-forest night chrome let the room lead. [DESIGN.md](DESIGN.md) records the interface system.
+Mrrp gives two people a quiet room and a living pixel cat. Pale sage curtains, timber,
+quilted fabric and window light carry the scene. The surrounding interface shifts from
+sage by day to forest green at night. [DESIGN.md](DESIGN.md) records the interface system.
 
 Image studies guide composition and character; the interactive scene is authored Canvas work.
 The earlier [golden-hour study](docs/art/golden-hour-room-concept-v1.png) remains an atmosphere
@@ -100,25 +100,21 @@ The room renders in this order, and the Canvas renderer remains the source of in
 
 ## Pocket room interface
 
-The landing leads with the scene on wide screens, then places the introduction and room form
-beside each other. Phones put the introduction and first action before the scene. Invitations
-keep the action beside the scene on desktop and before it on phones.
+The ginger cat beside the mrrp wordmark shares its face with the seated cat in the room.
+An armchair, sealed letter and ball of yarn illustrate the steps from making a room to settling
+in. The same letter marks the invitation, the waiting room and messages between the two seats.
 
-Inside a room, the scene leads and a four-action dock sits below it. Notes, mood and objects
-sit in one adjacent column on desktop and follow the scene on phones. The dock becomes
-two-by-two on phones. Notes and appearance use separate editors; appearance has cat, room
-and day sections. Waiting keeps the invitation beside the scene when there is room. The original interaction world stays centered
-inside the wider viewport, with whole device pixels and a restrained scene height on wide screens.
+Keep the live canvas central. The welcome and invitation pair it with the introduction and
+action. Inside the room, a sun or moon sits beside the time under the scene. Use the scene's
+light for the page, clock and controls. The original interaction world stays centered within
+the wider viewport, aligned to whole device pixels.
 
-Bricolage Grotesque headings and Nunito Sans body text are bundled locally with their licenses.
-The primary action uses sage by day and pale sage at night. The legacy `--honey` token names
-that role. Controls use an 8px radius; panels and the scene use 12px. Quiet dividers and tonal
-surfaces group content without turning every section into a card.
+Give the four actions directly below the caption small, full-color pixel illustrations and
+readable labels. Reserve simple line icons for utilities. Keep the dock together when it
+wraps to two rows on phones. Personal messages look like warm paper with a strip of sage tape
+and a folded corner. The sender and message carry the meaning even without the artwork.
 
-The companion's notes status and write/edit action stay together. Room & account is reachable
-from the header and opens the existing details section, where recovery, access and lifecycle
-controls remain. Editors keep save/cancel visible; motion gives brief feedback while the living
-scene carries the atmosphere.
+[DESIGN.md](DESIGN.md) describes the layouts, type, palette and controls.
 
 ## The bar
 
@@ -148,5 +144,8 @@ Sage curtains, a quilted cushion and the mug's small maker's mark carry the room
 Folded note edges and tactile dock controls echo the room without changing touch targets.
 Postcards retain the captured scene, local day/night treatment, actual name and date.
 
-The authored models and recorded day, night and quiet-mood Canvas frames were inspected.
-Full browser review remains blocked by host browser-launch permissions in this environment; the art sheet is not a browser screenshot or UI sign-off.
+### Historical review of the character pass
+
+Review covered the authored models and recorded day, night and quiet-mood Canvas frames.
+Host permissions blocked browser launch during that pass. The pose sheet documents the
+artwork only.

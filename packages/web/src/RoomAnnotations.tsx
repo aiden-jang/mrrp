@@ -1,61 +1,79 @@
-import { roomCaption } from "./roomCopy.js";
+import { useRef, useSyncExternalStore } from "react";
 import s from "./App.module.css";
 import { dayApart, type Scene } from "./hours.js";
 import { moonLine } from "./moon.js";
+import { PostcardPreview } from "./PostcardPreview.js";
 import { homingLine, milestoneLine, personalityLine } from "./remembers.js";
+import { RoomThings } from "./RoomControls.js";
+import { roomCaption } from "./roomCopy.js";
+import { Clock, Icon } from "./RoomMarks.js";
+import { isNightChrome } from "./roomTheme.js";
 import type { RoomView } from "./types.js";
 import type { useRoomSharing } from "./useRoomSharing.js";
-import { PostcardPreview } from "./PostcardPreview.js";
-import { useRef } from "react";
+
+const narrow = typeof matchMedia === "function" ? matchMedia("(max-width: 900px)") : null;
+
+function onLayoutChange(update: () => void) {
+  narrow?.addEventListener("change", update);
+  return () => narrow?.removeEventListener("change", update);
+}
+
+export function useNarrowRoom() {
+  return useSyncExternalStore(onLayoutChange, () => narrow?.matches ?? false);
+}
+
+export function SceneCaption({ view, scene, editing }: { view: RoomView; scene: Scene; editing: boolean }) {
+  return (
+    <div className={s.sceneCaption}>
+      <p className={s.doing}>{roomCaption(view, scene, view.cat.name, editing)}</p>
+      <Clock scene={scene} />
+    </div>
+  );
+}
 
 export function RoomAnnotations({
   view,
   scene,
-  name,
-  setup,
   postcard,
   nudge,
   awayNote,
-  nightChrome,
+  roomProps,
 }: {
   view: RoomView;
   scene: Scene;
-  name: string;
-  setup: boolean;
   postcard: ReturnType<typeof useRoomSharing>;
   nudge: number;
   awayNote: string | null;
-  nightChrome: boolean;
+  roomProps: { props: { key: string; label: string }[]; poke: (key: string) => void } | null;
 }) {
   const postcardTrigger = useRef<HTMLButtonElement>(null);
   const iAmHim = view.you !== null && !view.youAreHer;
+  const seated = iAmHim || view.youAreHer;
   const { imageStatus } = postcard;
   const imagePending = imageStatus === "saving" || imageStatus === "sharing";
   const herDay = iAmHim ? dayApart(view.clock) : null;
-  const moon = nightChrome ? moonLine(new Date(), view.cat.name, view.youAreHer) : null;
+  const moon = isNightChrome(scene.sun) ? moonLine(new Date(), view.cat.name, view.youAreHer) : null;
   return (
-    <>
-      <div className={s.sceneCaption}>
-        <p className={s.doing}>{roomCaption(view, scene, name, setup)}</p>
-        {postcard.captureRoom && !setup && (
-          <div className={s.postcardActions}>
-            <button
-              ref={postcardTrigger}
-              className={s.quiet}
-              onClick={() => void postcard.saveRoomImage()}
-              disabled={imagePending}
-            >
-              {imageStatus === "saving" ? "Making postcard…" : "Make a postcard"}
-            </button>
-          </div>
+    <div className={s.annotations}>
+      <div className={s.detailsRow}>
+        {roomProps && <RoomThings items={roomProps.props} onPoke={roomProps.poke} />}
+        {postcard.captureRoom && (
+          <button
+            ref={postcardTrigger}
+            className={s.postcardAction}
+            onClick={() => void postcard.saveRoomImage()}
+            disabled={imagePending}
+          >
+            <Icon id="picture" size={17} />
+            {imageStatus === "saving" ? "Making postcard…" : "Make a postcard"}
+          </button>
         )}
       </div>
-      {!setup && <PostcardPreview postcard={postcard} onClose={() => postcardTrigger.current?.focus()} />}
-      {!setup && view.noticed >= 2 && (iAmHim || view.youAreHer) && (
+      <PostcardPreview postcard={postcard} onClose={() => postcardTrigger.current?.focus()} />
+      {seated && view.noticed >= 2 && (
         <p className={s.noticed}>Between you, you have noticed {view.noticed} things in here.</p>
       )}
-      {!setup &&
-        (iAmHim || view.youAreHer) &&
+      {seated &&
         [
           view.milestone && milestoneLine(view.milestone, view.cat.name, view.youAreHer),
           awayNote,
@@ -74,9 +92,11 @@ export function RoomAnnotations({
               {line}
             </p>
           ))}
-      {!setup && !view.hideSeek && nudge === 0 && (iAmHim || view.youAreHer) && (
-        <p className={s.hint}>{iAmHim ? `Hold on ${view.cat.name} to pet her` : "Tell him how you are"}</p>
+      {nudge === 0 && seated && !view.waitingForThem && !view.hideSeek && (
+        <p className={s.sceneHint}>
+          {iAmHim ? `Hold on ${view.cat.name} to pet her.` : "Tell him how you are."}
+        </p>
       )}
-    </>
+    </div>
   );
 }

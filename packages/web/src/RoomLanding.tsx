@@ -8,6 +8,7 @@ import { sceneFor, type Scene } from "./hours.js";
 import { EYES, LOOKS } from "./looks.js";
 import { ChromeSync } from "./RoomEffects.js";
 import { chromeFor, isNightChrome } from "./roomTheme.js";
+import { useMinute } from "./useMinute.js";
 import { Welcome } from "./Welcome.js";
 
 const installed = () =>
@@ -21,12 +22,7 @@ export const DOOR_CLOCK = {
 };
 
 export function useDoorScene(): Scene {
-  const [at, setAt] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setAt(Date.now()), 60_000);
-    return () => clearInterval(t);
-  }, []);
-  return sceneFor(DOOR_CLOCK, at, null, false);
+  return sceneFor(DOOR_CLOCK, useMinute(), null, false);
 }
 
 export function Landing() {
@@ -51,7 +47,7 @@ export function Landing() {
     <main className={s.page} style={chromeFor(door) as React.CSSProperties}>
       <ChromeSync night={isNightChrome(door.sun)} />
       <AppUpdate />
-      <Welcome name={name} onName={setName} onMake={make} back={back}>
+      <Welcome scene={door} name={name} onName={setName} onMake={make} back={back}>
         <Cat
           label="A pixel cat in a quiet room."
           look={DOOR_CAT}

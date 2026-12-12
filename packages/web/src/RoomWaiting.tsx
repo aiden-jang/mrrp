@@ -1,11 +1,23 @@
 import type { RefObject } from "react";
 import s from "./App.module.css";
+import { InviteLinkFallback } from "./InviteLinkFallback.js";
+import { Pixel } from "./Pixels.js";
+import { Icon } from "./RoomMarks.js";
+import side from "./RoomSides.module.css";
+import { RoomTool } from "./RoomTool.js";
+import w from "./RoomWaiting.module.css";
 import { TheyLeftNotice } from "./screens.js";
 import type { RoomView } from "./types.js";
 import type { useCatSetup } from "./useCatSetup.js";
 import type { useRoomNotes } from "./useRoomNotes.js";
 import type { useRoomSharing } from "./useRoomSharing.js";
-import { InviteLinkFallback } from "./InviteLinkFallback.js";
+
+const shareLabels = {
+  sharing: "Opening sharing…",
+  failed: "Try sharing again",
+  shared: "Share sheet closed.",
+  copied: "Link copied.",
+};
 
 export function RoomWaiting({
   view,
@@ -24,53 +36,44 @@ export function RoomWaiting({
   shareResult: ReturnType<typeof useRoomSharing>["shareResult"];
   onShare: () => void;
 }) {
-  const setup = cat.open;
+  const inviteLabel = view.theyLeft ? "Send the link to somebody else" : "Send her the link";
   return (
-    <>
+    <section className={w.waiting}>
       {view.theyLeft ? (
         <TheyLeftNotice name={view.theyLeft.name} until={view.theyLeft.until} />
       ) : (
         <>
-          <h2 className={s.newsMain}>Nobody else is here yet.</h2>
-          <p className={s.small}>
-            Send this link to the one person it's for. They can choose to enter as the cat.
+          <Pixel kind="letter" size={48} />
+          <h2 className={w.title}>Ready for company.</h2>
+          <p className={w.intro}>
+            Send the link to the person you made this for. They’ll decide when to come in as the cat.
           </p>
         </>
       )}
       <button
-        className={`${s.btn} ${view.theyLeft ? "" : s.btnGo}`}
-        style={{ width: "100%", marginTop: 8 }}
-        onClick={() => onShare()}
+        className={`${w.share} ${s.btn} ${view.theyLeft ? "" : s.btnGo}`}
+        onClick={onShare}
         disabled={shareResult === "sharing"}
       >
-        {shareResult === "sharing"
-          ? "Opening sharing…"
-          : shareResult === "failed"
-            ? "Try sharing again"
-            : shareResult === "shared"
-              ? "Share sheet closed."
-              : shareResult === "copied"
-                ? "Link copied."
-                : view.theyLeft
-                  ? "Send the link to somebody else"
-                  : "Send her the link"}
+        <Icon id="send" size={18} />
+        <span aria-live="polite">{shareResult ? shareLabels[shareResult] : inviteLabel}</span>
       </button>
       {shareResult === "failed" && <InviteLinkFallback />}
-      {!setup && (
-        <button
-          ref={notesTrigger}
-          className={s.btn}
-          style={{ width: "100%", marginTop: 12 }}
-          disabled={notes.loading}
-          onClick={() => void notes.start()}
-          aria-expanded={setup}
-        >
-          {notes.loading ? "Opening her notes…" : "Write her notes"}
-        </button>
-      )}
-      <button ref={setupTrigger} className={s.quiet} disabled={notes.loading} onClick={cat.start}>
-        Change the cat and room
-      </button>
-    </>
+      <div className={side.tools}>
+        {!cat.open && (
+          <RoomTool
+            ref={notesTrigger}
+            icon="draw"
+            disabled={notes.loading}
+            onClick={() => void notes.start()}
+          >
+            {notes.loading ? "Opening her notes…" : "Write her notes"}
+          </RoomTool>
+        )}
+        <RoomTool ref={setupTrigger} icon="settings" disabled={notes.loading} onClick={cat.start}>
+          Change the cat and room
+        </RoomTool>
+      </div>
+    </section>
   );
 }

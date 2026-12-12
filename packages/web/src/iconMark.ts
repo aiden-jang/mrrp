@@ -15,7 +15,7 @@ paintCatEyes(
 );
 const HEAD = head.slice(0, 22);
 
-export function iconMark(fur = "#e8963f", maskable = false, look?: Omit<Cat, "name">): string {
+function faceMarkup(fur: string, look?: Omit<Cat, "name">) {
   const coat = /^#[\da-f]{6}$/i.test(fur) ? fur : "#e8963f";
   const palette: Record<string, string> = {
     w: "#4a3520",
@@ -29,12 +29,20 @@ export function iconMark(fur = "#e8963f", maskable = false, look?: Omit<Cat, "na
     h: "#fffdf6",
     e: look && /^#[\da-f]{6}$/i.test(look.eyes) ? look.eyes : "#7cb342",
   };
-  const face = HEAD.flatMap((row, y) =>
+  return HEAD.flatMap((row, y) =>
     [...row].flatMap((pixel, x) =>
       palette[pixel]
         ? [`<rect x="${69 + x * 11}" y="${135 + y * 11}" width="11" height="11" fill="${palette[pixel]}"/>`]
         : [],
     ),
   ).join("");
+}
+
+export function brandFace() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="64 130 384 254" shape-rendering="crispEdges">${faceMarkup("#e8963f")}</svg>`;
+}
+
+export function iconMark(fur = "#e8963f", maskable = false, look?: Omit<Cat, "name">): string {
+  const face = faceMarkup(fur, look);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="${maskable ? 0 : 120}" fill="${INK}"/><g shape-rendering="crispEdges"${maskable ? ' transform="translate(64 64) scale(.75)"' : ""}>${face}</g></svg>`;
 }

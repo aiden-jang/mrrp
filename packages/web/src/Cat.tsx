@@ -2922,7 +2922,7 @@ export function Cat({
       aria-label={`${hideSeekLabel(hideSeek, role) ?? label} The room has quiet interactive details.`}
       style={{
         display: "block",
-        borderRadius: 12,
+        borderRadius: "var(--scene-radius, 12px)",
         imageRendering: "pixelated",
         userSelect: "none",
         touchAction: role === "him" ? "none" : "manipulation",

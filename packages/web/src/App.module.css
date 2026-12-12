@@ -9,9 +9,26 @@
   display: grid;
   place-items: start center;
   align-content: start;
-  padding: clamp(18px, 4vmin, 44px) clamp(16px, 4vw, 40px) clamp(24px, 5vmin, 48px);
-  padding-bottom: max(clamp(24px, 5vmin, 48px), env(safe-area-inset-bottom));
-  background: var(--air);
+  --scene-radius: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 30px clamp(18px, 5vw, 76px) max(32px, env(safe-area-inset-bottom));
+  background: var(--page-bg);
+}
+.page canvas {
+  box-shadow:
+    0 2px 0 var(--shade),
+    0 6px 14px -6px var(--shade);
+}
+@media (max-width: 900px) {
+  .page {
+    --scene-radius: 15px;
+    padding: 16px 18px max(28px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 365px) {
+  .page {
+    padding-inline: 14px;
+  }
 }
 
 .roomGuide {
@@ -25,7 +42,7 @@
 
 .updateNotice {
   width: 100%;
-  max-width: 1080px;
+  max-width: 1188px;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -101,44 +118,86 @@
   border: 0;
 }
 
-.roomThings {
-  margin-top: 8px;
-  color: var(--soft);
-  font-size: 13px;
+.annotations {
+  margin-top: 14px;
 }
-.roomThings summary {
-  padding-block: 8px;
+.detailsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 6px;
+}
+.roomThings summary,
+.postcardAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  list-style: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--soft);
+  background: none;
+  border: 0;
+}
+.roomThings summary::-webkit-details-marker {
+  display: none;
+}
+.roomThings[open] {
+  width: 100%;
+}
+.roomThings[open] summary svg:last-child {
+  transform: rotate(180deg);
 }
 .roomThings ul {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  margin: 0;
+  padding: 4px 0;
   list-style: none;
-  padding: 0;
 }
-
-.soundToggle {
-  position: static;
-  flex-shrink: 0;
-  z-index: 20;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-control);
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  font-size: 15px;
-  line-height: 1;
-  background: var(--panel);
-  border: 1px solid transparent;
-  color: var(--soft);
+.postcardAction {
+  margin-left: auto;
 }
-
-.lede {
-  font-size: 15px;
+.postcardAction:disabled {
+  cursor: progress;
+}
+.sceneHint {
   color: var(--soft);
-  max-width: 38ch;
-  line-height: 1.55;
+  text-align: center;
+  line-height: 1.35;
+  font-size: 13px;
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .annotations {
+    margin-top: 10px;
+  }
+  .roomGrid[data-waiting] .annotations {
+    margin-top: 4px;
+  }
+  .roomThings summary,
+  .postcardAction {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .sceneHint {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .roomThings summary,
+  .postcardAction {
+    font-size: 11.5px;
+  }
+  .roomThings summary svg:first-child,
+  .postcardAction svg {
+    display: none;
+  }
 }
 
 .small {
@@ -233,6 +292,8 @@
 }
 
 .stage {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   position: relative;
   width: 100%;
   display: grid;
@@ -271,139 +332,68 @@
 }
 
 .roomCard {
-  max-width: 1080px;
+  max-width: 1188px;
 }
-
-.roomGrid,
-.invitation {
+.roomGrid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(348px, 32.5%);
+  gap: clamp(28px, 3.5vw, 54px);
   align-items: start;
-  gap: clamp(16px, 3vw, 32px);
 }
-
 .sceneColumn,
 .actionColumn {
   min-width: 0;
 }
-
 .actionColumn {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  padding-top: 4px;
   scroll-margin-block: 18px;
 }
-
-.actionColumn > :is(.arrival, .roomTools, .roomBits) {
-  grid-column: 1 / -1;
+.actionColumn > .arrival {
+  margin: 0 0 20px;
 }
-
 .roomGrid[data-editing] .actionColumn {
-  display: block;
+  padding-top: 0;
 }
-
-.actionColumn > :first-child {
-  margin-top: 0;
-}
-
-.actionColumn > .quiet,
-.actionSection > .quiet,
-.roomTools > .quiet,
-.note .quiet {
-  margin-inline: 0;
-  padding-inline: 0;
-  text-align: left;
-}
-
-.actionSection {
-  margin-top: 0;
-  min-width: 0;
-}
-
-.actionSection > :first-child {
-  margin-top: 0;
-}
-
-.actionSection > .moodRow {
-  margin-bottom: 0;
-}
-
-.roomTools {
-  margin-top: 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-
-.roomTools > .small {
-  margin-block: 8px;
-}
-
-.actionHeading {
-  font-size: 19px;
-  line-height: 1.3;
-  margin: 18px 0 8px;
-  letter-spacing: -0.02em;
-}
-
 .sceneCaption {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0 10px;
-  padding-block-start: 10px;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 2px 0;
 }
-
-@media (max-width: 859px) {
-  .actionColumn {
-    grid-template-columns: minmax(0, 1fr);
-    padding-top: 20px;
-    border-top: 1px solid var(--line);
-  }
-  .roomGrid[data-editing] .actionColumn {
-    padding-top: 0;
-    border-top: 0;
-  }
-  .sceneCaption {
-    align-items: center;
-  }
+.doing {
+  margin: 0;
+  font-size: 14px;
+  color: var(--soft);
+  line-height: 1.45;
+  font-weight: 550;
 }
-
-.postcardActions {
-  display: flex;
-  justify-content: center;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0 12px;
-}
-
-@media (min-width: 860px) {
-  .roomGrid {
-    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
-    gap: 28px;
-  }
-  .actionColumn {
-    padding-inline-start: 22px;
-    border-inline-start: 1px solid var(--line);
-  }
+@media (min-width: 901px) {
   .roomGrid[data-editing] {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   }
-  .roomGrid[data-editing] .actionColumn {
-    padding-inline-start: 0;
-    border-inline-start: 0;
-  }
-
-  .invitation {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  .roomGrid[data-waiting]:not([data-editing]) .actionColumn {
+    align-self: center;
+    padding-bottom: 74px;
   }
 }
-
-.doing {
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--soft);
-  text-align: left;
-  margin: 5px 0 0;
+@media (max-width: 900px) {
+  .roomCard {
+    max-width: 560px;
+  }
+  .roomGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .sceneCaption {
+    gap: 6px;
+    padding: 10px 0 0;
+  }
+  .doing {
+    font-size: 12.5px;
+  }
 }
 
 .remembers {
@@ -421,21 +411,6 @@
   color: var(--soft);
   text-align: center;
   margin: 10px 0 0;
-}
-
-.theirsMain {
-  font-size: 18px;
-  line-height: 1.45;
-  margin: 0;
-}
-
-.did {
-  font-size: 13.5px;
-  text-align: center;
-  color: var(--soft);
-  margin: 7px 0 0;
-  transition: opacity 0.25s ease;
-  min-height: 1.2em;
 }
 
 .arrival {
@@ -532,33 +507,6 @@
   color: var(--ink);
 }
 
-.yourLine {
-  font: inherit;
-  text-align: left;
-  width: 100%;
-  cursor: pointer;
-  margin: 16px 0 4px;
-  padding: 12px 15px;
-  border-radius: var(--radius-control);
-  background: var(--panel);
-  border: 1px dashed var(--line);
-  color: var(--ink);
-}
-
-.yourLineLabel {
-  display: block;
-  font-size: 13.5px;
-  color: var(--soft);
-  font-weight: 500;
-  margin-bottom: 5px;
-}
-
-.yourLineText {
-  display: block;
-  font-size: 15px;
-  line-height: 1.5;
-}
-
 .came {
   font-size: 13.5px;
   text-align: center;
@@ -605,34 +553,6 @@
 
 .recentItem + .recentItem {
   font-size: 12.5px;
-}
-
-.moodRow {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.mood {
-  font: inherit;
-  font-size: clamp(13px, 3.9vw, 15px);
-  min-height: 44px;
-  white-space: normal;
-  min-width: 0;
-  color: var(--ink);
-  background: var(--panel);
-  border: 1px solid var(--control);
-  border-radius: var(--radius-control);
-  padding: 10px 12px;
-  cursor: pointer;
-}
-
-.moodOn {
-  background: var(--honey);
-  border-color: var(--honey);
-  color: var(--on-honey);
-  font-weight: 600;
 }
 
 .panel {
@@ -702,55 +622,6 @@
   text-underline-offset: 4px;
 }
 
-.note {
-  position: relative;
-  animation: arrive 0.42s var(--ease-bounce) both;
-  margin: 14px 0 2px;
-  padding: 18px 20px;
-  border-radius: 3px 15px 3px 3px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--panel) 70%, var(--line));
-}
-
-.note::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 14px;
-  height: 14px;
-  border-left: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  border-radius: 0 13px 0 3px;
-  background: var(--air);
-}
-
-.noteFrom {
-  font-size: 13.5px;
-  color: var(--soft);
-  margin: 0 0 8px;
-  font-weight: 500;
-}
-
-.noteText {
-  font-size: 18px;
-  line-height: 1.55;
-  margin: 0;
-}
-
-.noteDay {
-  font-size: 12px;
-  color: var(--soft);
-  margin: 9px 0 0;
-  text-align: right;
-}
-
-.news {
-  margin: 16px 2px 16px;
-  text-align: center;
-}
-
 .newsMain {
   font-size: 21px;
   font-weight: 700;
@@ -770,24 +641,21 @@
   font: inherit;
   min-height: 44px;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink);
-  background: var(--panel);
+  background: var(--surface);
   border: 1px solid var(--control);
   border-radius: var(--radius-control);
   padding: 12px 16px;
   cursor: pointer;
 }
 
-.btnOn {
-  border-color: var(--honey);
-  box-shadow: inset 0 0 0 1px var(--honey);
-}
-
 .btnGo {
-  background: var(--honey);
-  border-color: var(--honey);
+  background: var(--active);
+  border-color: var(--active);
   color: var(--on-honey);
+  font-weight: 750;
+  box-shadow: 0 2px 0 var(--shade);
 }
 
 /*
@@ -891,7 +759,8 @@ details[open] > .recoverySummary::before {
   padding: 12px 14px;
   border: 1px solid var(--control);
   border-radius: var(--radius-control);
-  background: var(--panel);
+  background: var(--surface);
+  min-height: 46px;
   color: var(--ink);
 }
 
@@ -945,25 +814,6 @@ details[open] > .recoverySummary::before {
   cursor: pointer;
 }
 
-.sheetPeek {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 12px;
-  margin-top: 10px;
-  padding: 10px 14px;
-  border: 1px solid var(--control);
-  border-radius: var(--radius-control);
-  background: var(--panel);
-  color: var(--soft);
-  font: inherit;
-  font-size: 13.5px;
-  cursor: pointer;
-}
-.sheetPeekLabel {
-  flex: 1;
-  text-align: left;
-}
 .sheetMini {
   /*
    * inline-grid, not grid. This also sits inside a sentence on the arrival card, and a block-level one
@@ -979,49 +829,6 @@ details[open] > .recoverySummary::before {
 }
 .sheetMini > span {
   aspect-ratio: 1;
-  border-radius: 1px;
-}
-
-.blanketRow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-top: 14px;
-}
-.blanketLabel {
-  font-size: 12px;
-  color: var(--soft);
-  margin: 0;
-}
-.blanketSwatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-/* Same trick as the fur swatches: the box is 44 for your thumb, the paint stays small. */
-.blanketSwatch,
-.blanketStripe {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  border-radius: var(--radius-control);
-  border: 7px solid transparent;
-  background-clip: padding-box;
-  cursor: pointer;
-  padding: 0;
-}
-.blanketStripe {
-  background: var(--panel);
-  display: grid;
-  grid-auto-flow: column;
-  gap: 3px;
-  place-content: center;
-}
-.blanketStripe span {
-  display: block;
-  width: 3px;
-  height: 14px;
   border-radius: 1px;
 }
 
@@ -1139,23 +946,6 @@ details[open] > .recoverySummary::before {
   margin-top: 3px;
 }
 
-.giftWords {
-  font: inherit;
-  /* 16 again, for the same reason: anything smaller and iOS zooms the page on focus. */
-  font-size: 16px;
-  width: 100%;
-  margin-bottom: 8px;
-  padding: 11px 13px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--control);
-  background: var(--panel);
-  color: var(--ink);
-}
-
-.giftWords::placeholder {
-  color: var(--soft);
-}
-
 .saidTop {
   display: flex;
   align-items: flex-start;
@@ -1235,10 +1025,6 @@ details[open] > .recoverySummary::before {
   animation: arrive 0.42s var(--ease-bounce) both;
 }
 
-.btnStaying {
-  border-color: var(--honey);
-}
-
 /* Quiet, and never the thing your eye lands on: it removes something she meant. */
 .takeBack {
   font: inherit;
@@ -1253,83 +1039,50 @@ details[open] > .recoverySummary::before {
   text-decoration: underline;
 }
 
-.roomWordmark {
+.roomWordmark,
+.roomBar,
+.roomHeader,
+.roomUtilities {
   display: flex;
   align-items: center;
+}
+.roomWordmark {
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
   color: var(--soft);
+  font-size: 14px;
+  margin-bottom: 28px;
 }
-
-.brand {
-  font-family: var(--display);
-  color: var(--ink);
-  font-size: 27px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.04em;
+.roomBar {
+  gap: 30px;
+  margin-bottom: 32px;
 }
-
 .roomHeader {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "title" "presence";
-  align-items: center;
-  gap: 4px 12px;
-  padding-block: 20px 18px;
+  padding-left: 30px;
+  border-left: 1px solid var(--edge);
+  gap: 20px;
+  min-width: 0;
 }
-
 .roomName {
   margin: 0;
-  font-size: clamp(27px, 4vw, 32px);
-  letter-spacing: -0.037em;
-  line-height: 1.08;
-  overflow-wrap: anywhere;
+  font: 700 29px/1.2 var(--display);
+  letter-spacing: -0.043em;
 }
-
-.roomHeader .roomName {
-  grid-area: title;
-}
-
 .roomPresence {
-  grid-area: presence;
   margin: 0;
-  font-size: 14px;
   color: var(--soft);
-  line-height: 1.5;
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 1.4;
 }
-
 .presenceDot {
   display: inline-block;
   width: 7px;
   height: 7px;
-  margin-inline-end: 6px;
   border-radius: 50%;
-  background: var(--soft);
+  background: var(--honey);
+  margin-right: 8px;
   vertical-align: 2px;
-}
-
-.invitation {
-  align-items: center;
-  padding-top: clamp(24px, 4vw, 44px);
-}
-
-.invitationCopy {
-  display: grid;
-  justify-items: start;
-  gap: 14px;
-}
-
-.invitationCopy > p {
-  margin: 0;
-}
-
-.invitationCopy > button {
-  min-width: 112px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--honey) 11%, transparent);
 }
 
 .doorNotice {
@@ -1356,24 +1109,6 @@ details[open] > .recoverySummary::before {
   gap: 10px 16px;
 }
 
-.moodChoice > span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  white-space: nowrap;
-}
-.moodChoice svg {
-  flex-shrink: 0;
-}
-.moodChoice {
-  font-size: 13px;
-  padding: 10px 2px;
-}
-.moodChoice[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px var(--ink);
-  font-weight: 700;
-}
 .moodResponse {
   font-size: 13px;
   color: var(--soft);
@@ -1402,10 +1137,6 @@ details[open] > .recoverySummary::before {
 .roomBits > .roomBitsTitle::-webkit-details-marker {
   display: none;
 }
-.noteReply {
-  margin-top: 10px;
-}
-
 .saveFeedback {
   padding: 12px 16px;
   border: 1px solid var(--honey);
@@ -1540,22 +1271,80 @@ details[open] > .recoverySummary::before {
 }
 
 .roomUtilities {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  margin-left: auto;
+  gap: 10px;
 }
+.soundToggle,
 .settingsLink {
   display: flex;
   align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  color: var(--ink);
+  background: var(--light);
+  border-radius: 13px;
+  border: 0;
+  min-width: 44px;
   min-height: 44px;
-  padding: 8px;
-  color: var(--soft);
-  font-size: 12px;
+  padding: 0;
+  font-size: 14px;
   font-weight: 700;
   text-decoration: none;
 }
-@media (max-width: 600px) {
-  .roomUtilities:has(.settingsLink) > span {
-    display: none;
+.settingsLink {
+  padding-inline: 14px;
+}
+@media (max-width: 1000px) {
+  .roomBar {
+    gap: 18px;
+  }
+  .roomHeader {
+    padding-left: 18px;
+    gap: 12px;
+  }
+}
+@media (max-width: 900px) {
+  .roomBar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 13px 8px;
+    margin-bottom: 14px;
+  }
+  .roomHeader {
+    grid-area: 2/1/3/-1;
+    flex-wrap: wrap;
+    gap: 5px 14px;
+    padding: 0;
+    border: 0;
+  }
+  .roomName {
+    font-size: 26px;
+    line-height: 1.1;
+  }
+  .roomPresence {
+    font-size: 13px;
+  }
+  .presenceDot {
+    margin-left: 3px;
+  }
+  .roomUtilities {
+    grid-area: 1/2;
+    gap: 7px;
+  }
+  .settingsLink {
+    padding-inline: 10px;
+    font-size: 12px;
+    gap: 7px;
+  }
+}
+@media (max-width: 365px) {
+  .settingsLink span {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+    white-space: nowrap;
   }
 }

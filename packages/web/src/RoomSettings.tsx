@@ -2,6 +2,7 @@ import { logoutUrl } from "@aidenjang/auth-client";
 import { useEffect, useRef, useState } from "react";
 import { doRelease, myToken, whoAmI, type SignedInAs } from "./api.js";
 import s from "./App.module.css";
+import { Icon } from "./RoomMarks.js";
 import { AUTH_URL } from "./config.js";
 import { RecoveryCode } from "./RoomControls.js";
 import type { RoomView } from "./types.js";
@@ -302,7 +303,8 @@ export function RoomSettingsLink() {
         panel.scrollIntoView({ block: "start" });
       }}
     >
-      Room & account
+      <Icon id="settings" size={21} />
+      <span>Room &amp; account</span>
     </a>
   );
 }

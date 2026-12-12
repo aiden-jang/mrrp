@@ -24,7 +24,13 @@ Neither runtime imports the other to validate its contract.
 | ----------------------------------------------------------- | ----------------------------------------------------------- |
 | Initial load, live updates, visibility and polling fallback | `useRoomSession.ts`                                         |
 | Room actions, optimistic updates and interaction timers     | `useRoomActions.ts`                                         |
+| Scene time and minute updates                               | `hours.ts`, `useMinute.ts`                                  |
+| Header, presence and mood feedback                          | `RoomChrome.tsx`                                            |
+| Wordmark, clock, utility icons and pixel illustrations      | `RoomMarks.tsx`, `iconMark.ts`, `Pixels.tsx`                |
 | Shared scene action dock                                    | `RoomActionDock.tsx`                                        |
+| Scene caption, room tools and memories                      | `RoomAnnotations.tsx`                                       |
+| Received messages and secondary actions                     | `RoomLetter.tsx`, `RoomTool.tsx`                            |
+| Sound toggle and room object controls                       | `RoomControls.tsx`                                          |
 | Arrival and contextual feedback                             | `useRoomFeedback.ts`, `RoomArrival.tsx`                     |
 | Appearance and clock draft                                  | `useCatSetup.ts`, `CatSetupPanel.tsx`                       |
 | Daily notes draft                                           | `useRoomNotes.ts`, `RoomNotesPanel.tsx`                     |
@@ -34,6 +40,8 @@ Neither runtime imports the other to validate its contract.
 | Cat-side controls                                           | `CatRoom.tsx`                                               |
 | Companion-side controls                                     | `CompanionRoom.tsx`                                         |
 | Recovery, settings and room lifecycle                       | `useSeatAccount.ts`, `RoomSettings.tsx`, `SeatRecovery.tsx` |
+| Welcome and invitation layout                               | `Welcome.tsx`                                               |
+| Invitation sharing and editing while waiting                | `RoomWaiting.tsx`                                           |
 | Landing and unavailable-room states                         | `RoomLanding.tsx`, `RoomFallback.tsx`                       |
 | Time-dependent UI palette and document effects              | `roomTheme.ts`, `RoomEffects.tsx`                           |
 
@@ -76,8 +84,7 @@ and no newer read, live snapshot, or action update has superseded them. Live soc
 disposed callbacks and malformed messages, and reuse a connection that is still opening.
 Account-link resumption belongs to `useSeatAccount.ts`, including blocked session-storage feedback.
 
-Sharing coalesces pending requests and ignores work that finishes after cleanup. Postcards
-are generated and downloaded first; a prepared file can then be shared from a fresh click.
+Sharing coalesces pending requests and ignores work that finishes after cleanup.
 Failed link sharing keeps selectable text visible. Replies and gift messages preserve drafts
 on failure, and pending sends cannot be submitted repeatedly.
 
@@ -103,12 +110,30 @@ The eye painter shares pose landmarks across open eyes, tracking pupils, curved 
 owns projection, prop bounds and viewport fitting. The wider viewport centers the existing
 interaction world; drawing and pointer coordinates use the same camera.
 
-`RoomActionDock.tsx` renders each seat's main actions below the scene using `useRoomActions.ts`.
-Role components own notes, moods and objects in the adjacent desktop column. Notes and
-appearance have separate editors and writes; appearance saves omit notes. Phones keep the
-scene first and use a two-by-two action dock. The header's Room & account link opens and focuses the existing settings
-details; it does not introduce another settings state owner. See [DESIGN](DESIGN.md) for the
-interface tokens and responsive rules.
+## Room interface
+
+`RoomLanding.tsx` and `useRoomSession.ts` use `useMinute` to refresh the scene at minute
+boundaries. The timer pauses while the document is hidden and catches up on return. The
+entrance preview uses the visitor's time zone. Inside the room the scene follows the
+configured clock. `Clock` and the palette use the same scene, so the time, sun or moon
+and surrounding light agree.
+
+`RoomMarks.tsx` supplies `Brand` and `Clock`. The wordmark uses the cat face from
+`iconMark.ts`. `Pixel` in `Pixels.tsx` supplies the small illustrations for steps, actions,
+letters and objects.
+
+`RoomActionDock.tsx` renders the seat's actions directly below the caption. The dock switches
+from a single row to a two-by-two grid at 900px. On desktop the role controls sit beside
+the scene. On phones they follow the dock.
+
+`App.tsx` uses `useNarrowRoom` to place one `RoomAnnotations` instance. In an occupied room
+it sits below the dock on desktop. On phones the active role component places it after the
+incoming message if present. This keeps the object controls, postcard preview and memories
+together and avoids duplicate controls.
+
+Notes and appearance have separate editors and writes. Appearance saves omit notes.
+The header's Room & account link opens and focuses the existing settings details.
+See [DESIGN](DESIGN.md) for the interface tokens and responsive rules.
 
 `useCanvasCapture.ts` waits for a painted frame after initialization or resizing before exporting.
 `useRoomSharing.ts` prepares the postcard for an inline preview. Save and native Share each

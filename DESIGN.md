@@ -2,6 +2,11 @@
 name: Mrrp
 description: A quiet pocket room for two, with a living pixel cat.
 colors:
+  page-bg: "#f0f1e7"
+  surface: "#fbfbf5"
+  active: "#43593f"
+  paper: "#fdf7e4"
+  tape: "#9eac7d"
   air: "#e5e9de"
   air-warm: "#ebeee2"
   panel: "#f9f8ef"
@@ -23,31 +28,33 @@ colors:
 typography:
   display:
     fontFamily: '"Bricolage Grotesque", "Nunito Sans", ui-sans-serif, -apple-system, system-ui, sans-serif'
-    fontSize: "clamp(34px, 4vw, 48px)"
+    fontSize: "clamp(38px, 3.46vw, 50px)"
     fontWeight: 700
-    lineHeight: 1.1
-    letterSpacing: "-0.04em"
+    lineHeight: 1.045
+    letterSpacing: "-0.053em"
   headline:
     fontFamily: '"Bricolage Grotesque", "Nunito Sans", ui-sans-serif, -apple-system, system-ui, sans-serif'
-    fontSize: "clamp(27px, 4vw, 32px)"
+    fontSize: "29px"
     fontWeight: 700
-    lineHeight: 1.08
-    letterSpacing: "-0.037em"
+    lineHeight: 1.2
+    letterSpacing: "-0.043em"
   title:
     fontFamily: '"Bricolage Grotesque", "Nunito Sans", ui-sans-serif, -apple-system, system-ui, sans-serif'
-    fontSize: "19px"
+    fontSize: "21px"
     fontWeight: 700
-    lineHeight: 1.3
-    letterSpacing: "-0.02em"
+    lineHeight: 1.2
+    letterSpacing: "-0.032em"
   body:
     fontFamily: '"Nunito Sans", ui-sans-serif, -apple-system, system-ui, sans-serif'
   label:
     fontFamily: '"Nunito Sans", ui-sans-serif, -apple-system, system-ui, sans-serif'
-    fontSize: "13px"
-    fontWeight: 650
+    fontSize: "14px"
+    fontWeight: 750
 rounded:
-  control: "8px"
-  panel: "12px"
+  control: "12px"
+  panel: "16px"
+  dock: "14px"
+  choice: "11px"
 spacing:
   xs: "8px"
   sm: "12px"
@@ -56,12 +63,12 @@ spacing:
   xl: "32px"
 components:
   button-primary:
-    backgroundColor: "{colors.honey}"
+    backgroundColor: "{colors.active}"
     textColor: "{colors.on-honey}"
     rounded: "{rounded.control}"
     padding: "12px 16px"
   button-secondary:
-    backgroundColor: "{colors.panel}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
     padding: "12px 16px"
@@ -69,169 +76,123 @@ components:
     textColor: "{colors.soft}"
     padding: "12px 8px"
   field:
-    backgroundColor: "{colors.panel}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
     padding: "12px 14px"
   mood-choice:
-    backgroundColor: "{colors.panel}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.control}"
-    padding: "10px 2px"
+    rounded: "{rounded.choice}"
+    padding: "8px 3px"
   note:
-    backgroundColor: "{colors.panel}"
+    backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.panel}"
-    padding: "15px 16px"
+    rounded: "4px 4px 21px 4px"
+    padding: "22px 24px 24px"
 ---
 
-# Design System: Mrrp
+# Mrrp design system
 
-## Overview
+## A pocket room for two
 
-**Creative North Star: "Pocket room"**
+The living pixel cat draws the eye first. Timber, pale sage curtains and quilted fabric make the
+room feel lived in. Outside the scene, small pixel illustrations suggest what you can do.
+A message from the other person gets the visual weight of a handwritten letter.
 
-The room feels small, private and lived in. Timber, ivory curtains, muted fabric and a compact
-pixel cat provide the detail; the surrounding interface stays quiet and readable.
-
-Sage day surfaces become forest green at night. Softly rounded controls and friendly, compact
-headings support the authored scene without competing with it. [ART.md](ART.md) owns the
-character and rendering rules; product behavior remains in the existing product and engineering docs.
-
-**Key Characteristics:**
-
-- A living pixel scene with quiet interface chrome.
-- Sage and forest surfaces with cream and pale sage contrast.
-- Friendly headings, clear body text and restrained containers.
-
-## Colors
-
-The frontmatter records the default day seeds and deep-night anchors from `index.css` and
-`roomTheme.ts`. Runtime chrome follows the room's local light: dawn/day and deep-night/dusk
-anchors blend within separate day and night families, then receive a small scene tint.
-The palette changes immediately so background and text stay paired across the day/night switch.
-The sidecar's tonal ramps are preview samples, not additional runtime palettes.
-
-### Primary
-
-- **Sage action:** `honey` is the existing token name for the primary action and selection role.
-  It becomes pale sage at night; `on-honey` supplies its contrasting text.
-
-### Neutral
-
-- **Sage air:** `air` is the page; `air-warm` supports warmer feedback surfaces.
-- **Ivory panel:** `panel` holds fields, notes and controls.
-- **Forest ink:** `ink` is primary text; `soft` is readable secondary text.
-- **Quiet seam:** `line` divides content. Interactive borders use the computed control color.
-- **Forest night:** the `night-` entries anchor dark surfaces and pale text.
-
-Error text uses the clay-colored `error` role. `roomTheme.ts` adjusts secondary and error text
-against the actual surfaces; `legible.ts` derives control edges separately from quiet dividers.
-Mood tints stay tied to their existing mood roles and use pressed state and outlines as well as color.
-
-**The Shared Light Rule.** Use the live room tokens for interface surfaces and feedback. Do not
-freeze a daytime color inside a component that also appears at night.
-
-## Typography
-
-Headings use Bricolage Grotesque; body text and controls use Nunito Sans. Both families and their
-OFL licenses are bundled in `packages/web/public/fonts/`. No font request leaves the app.
-
-The frontmatter captures the landing display, room headline, section title and form-label roles.
-Body size and line height follow context: ordinary controls use 15px, fields use 16px, and short
-helper text uses 12px to 13.5px. Notes receive a larger reading size. Headings balance; prose wraps
-naturally. Mobile landing display type uses `clamp(34px, 9vw, 48px)`.
+The voice is warm, nonchalant and dry. “A room for two. One of you is the cat.” states the
+premise. Address the cat as “you” on her side. Keep errors, recovery, deletion and sharing
+outcomes literal. Time away never causes neglect, decay or attendance pressure.
+See the [copy plan](docs/copy-plan.md) and [art direction](ART.md).
 
 ## Layout
 
-The occupied room container stops at 1080px; the landing stays at 960px. Page gutters grow with
-the viewport. Sections use a small spacing vocabulary rather than nested cards.
+### Welcome and invitation
 
-The landing shows the scene first on desktop, with introduction and form below in two columns.
-At 760px and below, introduction and form precede the scene. Invitations put action before scene
-in source order and use adjacent columns from 860px.
+On desktop, pair the introduction and action on the left with a live room preview on the
+right. Limit the layout to 1224px. The caption and clock sit directly below the canvas.
+On the landing page, “How it works” links to the illustrated steps below. Returning visitors
+can go back to their room or make another. The invitation opens with “You’re the cat.”
+Visitors take the seat when they choose “Go in”.
 
-An occupied room leads with its scene and caption, then a four-action dock. Role sections use
-a narrower adjacent column from 860px, separated by a quiet rule, and follow the scene below it. Setup and waiting use the
-same scene/editor layout from that breakpoint. Notes status and its edit action stay together. Room & account is reachable
-from the header and opens the existing details section.
+At 900px and below, use a single column up to 560px wide. Show the headline, scene, caption
+and action in that order. Short screens bring the action above the scene. Short landscape
+screens with enough width can fit the two alongside each other.
 
-The scene keeps the original 100 by 80 interaction world inside a viewport that can widen to
-160 logical units. Occupied rooms can use up to 480 CSS pixels when the scene has at least 600px of width and the
-window is at least 800px tall. Narrower or shorter occupied layouts retain the 320px cap from 440px
-wide; phone fitting and the height reserved for controls remain intact. Setup and waiting retain
-their existing fitting, capped at 480px on wide displays. `roomGeometry.ts` and
-`roomPainter.ts` fit the camera and align half-cell art to whole device pixels; a short landscape
-window can use the coarse grid. Preserve this fitting rather than stretching a screenshot.
+### Inside the room
 
-## Elevation & Depth
+The room spans up to 1188px. The ginger cat and wordmark share the header with the room
+name, presence, sound and Room & account. The settings link opens the existing details
+section. Keep recovery, access and lifecycle controls there.
 
-Most interface surfaces are flat. Tonal panels, quiet rules and space group content. The room's
-material depth comes from pixel clusters and light, while a small shadow is reserved for arrival
-feedback and floating context. Selected controls use inset outlines rather than lift.
+On desktop, the scene sits on the left. Put the four actions directly below its caption,
+then “Things in the room”, “Make a postcard” and memories. The right column holds the incoming
+letter and controls for each seat. While waiting for company, lead with the invitation and
+keep the links to notes and appearance nearby.
 
-## Shapes
+At 900px and below, limit the room to 560px and move the name and presence below the header
+utilities. Keep the scene first, followed by its caption and a two-by-two dock. Show the
+incoming letter next when one exists. Place the room tools after the letter or directly
+after the dock if there is no letter. Show each tool once.
 
-Controls have gently rounded corners; notes, panels and the scene have the broader panel radius
-in the frontmatter. Control borders remain visible, while dividers can be quieter. Pixel art keeps
-hard, aligned edges inside the scene's rounded outer clip. Color swatches retain their existing
-round form; they are not a replacement shape for ordinary buttons.
+### Canvas fitting
 
-## Components
+Keep the 100 by 80 interaction world centered inside a viewport that can widen to 160 logical
+units. Compact scenes can reach 480 CSS pixels tall when at least 600px wide in a window
+at least 800px tall. Otherwise the cap is 320px from 440px wide. Standard scenes use the
+480px cap from 700px wide. Preserve the height reserved for controls on short screens.
 
-- **Buttons:** solid sage for the main action, ivory for secondary actions, and underlined text
-  for quiet actions. Minimum height is 44px. Selection also uses an inset outline or pressed state.
-  Disabled buttons stay legible. Hover feedback is limited to devices that can hover.
-- **Fields:** panel background, visible control border and 16px text. Replies can grow within a
-  bounded scroll area. Save and cancel stay part of the editor; failed writes keep the draft.
-- **Mood choices:** compact labels in a three-column grid, with pressed state and a
-  visible selected outline. Feedback sits immediately below the choices.
-- **Notes:** a quiet panel with a small source label, larger message and secondary date.
-- **Editors:** notes use one field per day; appearance separates the cat, room and her day.
-  Furniture choices preview the existing pixel art. Drawing uses one Undo step per stroke,
-  an undoable Clear action and a bounded workspace.
-- **Postcards:** prepare an inline preview before offering Save and native Share. The exported
-  image keeps its scene proportions and uses the room's sage or forest palette.
-- **Header utilities:** the wordmark, sound control and Room & account share a quiet ruled header.
-  The tagline yields space on phones before actions do.
-- **Action dock:** four role-specific actions below the scene, with inline line icons and text.
-  Phones use a two-by-two grid with inline icons and text. The main action is filled; secondary
-  actions stay transparent with visible borders, and selection adds an inset outline. Long labels
-  wrap inside their column. Notes receive more reading space; secondary tools stay visually quiet.
-- **Focus and motion:** keyboard focus uses an ink outline with an offset. Brief hover, press and
-  arrival feedback supports the scene. Reduced motion collapses durations without exposing hidden
-  content or removing access to actions.
+`roomGeometry.ts` and `roomPainter.ts` align half-cell art to whole device pixels. A short
+landscape window can use the coarse grid. Keep furniture and its hit area together. Always
+render the live scene and preserve its proportions.
 
-## Do's and Don'ts
+## Color and light
 
-### Do:
+The frontmatter gives representative day colors and deep-night anchors. `roomTheme.ts`
+blends dawn with day or deep night with dusk, then tints surfaces with the scene. Switch
+text and surfaces together. The clock's sun or moon follows the same light as the interface.
 
-- **Do** keep the cat and room interactive, customizable and crisp at every viewport.
-- **Do** use the live palette for text, controls and feedback in both room palettes.
-- **Do** keep role-specific actions, notes and editor ownership clear.
-- **Do** preserve keyboard controls, readable status and reduced-motion access.
+- `--page-bg` is the page. Use `--surface` for raised controls and `--paper` and `--tape`
+  for letters. The room's `--air`, `--air-warm` and `--panel` anchor the lighter and darker mixes.
+- `--active` fills the primary action and selected choices. It deepens `--honey` by day
+  and uses pale sage at night. `--on-honey` supplies the contrasting text.
+- `--ink` carries primary text. `--accent` and `--soft` give supporting text less emphasis.
+  The theme adjusts secondary and clay-colored `--error` text for contrast.
+- `--line2` separates sections, `--edge` outlines illustrated controls and `--control`
+  gives fields a distinct edge. `legible.ts` derives that edge separately from dividers.
 
-### Don't:
+## Type and materials
 
-- **Don't** use generated room images as runtime backgrounds or animation frames.
-- **Don't** stretch pixels or move furniture without moving its interaction geometry.
-- **Don't** turn every room section into a raised card.
-- **Don't** make moods or time away create neglect, decay or attendance pressure.
+Bricolage Grotesque carries the wordmark and headings. Nunito Sans carries messages, body
+text and controls. Both families and their OFL licenses are bundled in `packages/web/public/fonts/`.
+The welcome headline scales down to `clamp(28px, 9.1vw, 45px)` on phones. Use 16px text
+for fields. Set letters at 21px on desktop and 18–19px on phones. Preserve line breaks
+and wrap long words.
 
-The voice is warm, nonchalant and dry. “A room for two. One of you is the cat.” states the premise.
-Supporting observations may be funny; errors, recovery, deletion and sharing outcomes stay literal.
-The cat is addressed as “you” on her side. See the [copy plan](docs/copy-plan.md).
+Default controls use a 12px radius, panels 16px and dock actions 14px. The canvas radius
+changes from 20px on desktop to 15px on phones. Keep the pixels sharp inside the scene.
+Group sections with spacing and quiet rules. Small shadows give the canvas, letters and
+illustrated buttons depth. Use line icons for utilities.
 
-The UI refinement preserves the cat artwork, palette calculations and interaction-world coordinates.
-Room fitting remains aligned to whole device pixels and keeps the controls’ height reserve.
-The updated geometry is covered numerically across pixel ratios and short windows. A deliberate
-return to the smaller wide-room fitting was rejected by the regression check, then restored.
+## Controls and messages
 
-During this UI pass, builds, frontend tests, type checking, lint, formatting and repository checks
-passed. The browser journey for both seats could not start its local runtime because port binding
-was denied; visual review and fresh screenshots remain unverified. Full verification stopped at
-the audit because registry DNS failed. The available Node runtime was outside the declared range,
-so complete validation still needs a supported runtime with network and local-server access.
+- **Action dock.** Pair each full-color pixel illustration with a text label. Fill the main
+  action, use a lighter surface for the others and outline pressed states. Let long labels wrap.
+- **Letters.** Use a sealed envelope, sender name and day or time when available. Put the
+  message on warm paper with a taped top and folded corner. Keep the reply action with the note.
+- **Companion.** Show her latest reply and mood. Keep note progress beside “Write her notes”.
+  Give the box, yarn, treat and catnip distinct illustrations.
+- **Cat.** Keep replies and history near the note. Present moods in three columns with the
+  same surface for every mood. Use a face and label for each, a pressed state and outline for
+  selection, and feedback just below. Follow with gifts and the blanket.
+- **Editors.** Give each day a separate note field. Separate appearance into the cat, room
+  and her day. Preview the actual furniture. Give drawing one Undo step per stroke and an
+  undoable Clear. Keep Save and Cancel close and preserve drafts on failure.
+- **Postcards.** Prepare an inline preview before offering Save and native Share. Preserve
+  scene proportions, room light, name and date.
+- **Access.** Keep touch targets at least 44px high, keyboard focus visible and disabled
+  labels legible. Limit hover effects to devices that can hover. Reduced motion keeps feedback
+  and controls available without the movement.
 
 ## Character and material refinement
 
@@ -250,3 +211,11 @@ a brief choice by the cat's person and leaves her mood and written replies alone
 wait during petting and hold their position in the room. She waits for one reaction to finish
 before choosing another.
 Reduced motion shows the settled pose, covered face or larger pupils without the transition.
+
+## Historical review of the earlier interface
+
+The earlier refinement preserved the cat artwork and interaction coordinates. Geometry checks
+covered pixel ratios and short windows and caught a deliberate return to the smaller wide-room
+fit. Builds, frontend tests, type checking, lint, formatting and repository checks passed during
+that pass. Local port restrictions blocked browser journeys and fresh screenshots. Registry
+DNS blocked the audit, and the available Node runtime was outside the declared range.

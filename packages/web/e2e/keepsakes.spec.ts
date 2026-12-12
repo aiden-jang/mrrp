@@ -14,11 +14,11 @@ test("both revisit kept gifts with their original words and can retry a failed r
     await her.getByRole("button", { name: "Go in", exact: true }).click();
     const words = her.getByLabel("Something to say with the thing you leave him", { exact: true });
     await words.fill("The first leaf was for your desk.");
-    await her.getByRole("button", { name: "a leaf", exact: true }).click();
+    await her.getByRole("button", { name: "A leaf", exact: true }).click();
     await page.getByRole("button", { name: "Keep the leaf", exact: true }).click();
     await expect(page.getByRole("button", { name: "Kept", exact: true })).toBeVisible();
     await words.fill("This one is for your pocket.");
-    await her.getByRole("button", { name: "a leaf", exact: true }).click();
+    await her.getByRole("button", { name: "A leaf", exact: true }).click();
     await page.getByRole("button", { name: "Keep the leaf", exact: true }).click();
     await page.reload();
     await page.route("**/keepsakes?*", (route) => route.abort());

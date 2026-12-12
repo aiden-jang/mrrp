@@ -1,15 +1,18 @@
-import { KeptGifts } from "./KeptGifts.js";
-import { ReplyDrawing } from "./ReplyDrawing.js";
-import { NoteLetter } from "./NoteLetter.js";
+import type { ReactNode } from "react";
 import s from "./App.module.css";
 import { BLANKET_KEYS, BLANKETS, type BlanketKey } from "./blanket.js";
 import { MoodFace } from "./faces.js";
 import { fadeNote, listOf } from "./fades.js";
 import { FrameSheet } from "./FrameSheet.js";
 import { GiftExchange } from "./GiftExchange.js";
+import { KeptGifts } from "./KeptGifts.js";
+import { NoteLetter } from "./NoteLetter.js";
+import { ReplyDrawing } from "./ReplyDrawing.js";
 import { TheirRecent, whenish } from "./RoomArrival.js";
 import { MoodResponse } from "./RoomChrome.js";
-import { moodTint } from "./roomTheme.js";
+import { Icon } from "./RoomMarks.js";
+import d from "./RoomSides.module.css";
+import { RoomTool } from "./RoomTool.js";
 import { SayBox } from "./screens.js";
 import type { RoomView, Visit } from "./types.js";
 import { GIFTS, LINE_MAX, MOODS } from "./types.js";
@@ -24,8 +27,7 @@ export function CatRoom({
   sayBox,
   theirLive,
   now,
-  nightChrome,
-  panel,
+  mobileTools,
 }: {
   view: RoomView;
   actions: ReturnType<typeof useRoomActions>;
@@ -33,91 +35,68 @@ export function CatRoom({
   sayBox: ReturnType<typeof useSayBox>;
   theirLive: Pick<Visit, "at" | "action">[];
   now: number;
-  nightChrome: boolean;
-  panel: string;
+  mobileTools?: ReactNode;
 }) {
   const { drawing, hangUp, bedding, pickBlanket, giftWords, setGiftWords, leaveGift, tell } = actions;
   const herMarks = listOf([view.shelfDown && "the mug on the floor", view.box && "you in the box"]);
   const herFades = fadeNote(view, "her", now);
   return (
     <>
-      <section className={s.actionSection} aria-label="How are you feeling?">
-        <h2 className={s.actionHeading}>How are you feeling?</h2>
-        <div className={s.moodRow}>
-          {MOODS.map((m) => (
-            <button
-              key={m.id}
-              aria-pressed={view.catMood === m.id}
-              className={`${s.mood} ${s.moodChoice} ${view.catMood === m.id ? s.moodOn : ""}`}
-              style={view.catMood === m.id ? undefined : { background: moodTint(m.id, nightChrome, panel) }}
-              onClick={() => void tell(m.id)}
-            >
-              <span>
-                <MoodFace mood={m.id} color="var(--ink)" size={14} />
-                {m.label}
-              </span>
-            </button>
-          ))}
-        </div>
-        {actions.pendingMood ? (
-          <p className={s.moodResponse} role="status">
-            Sharing your mood…
-          </p>
-        ) : (
-          <MoodResponse mood={view.catMood} />
-        )}
-      </section>
-      <section className={s.actionSection} aria-label="Notes and replies">
+      <section className={d.notes} aria-label="Notes and replies">
         {view.note && (
           <NoteLetter note={view.note} from={view.them} replying={sayBox.open} onReply={sayBox.start} />
         )}
-
-        {sayBox.open ? (
-          <SayBox
-            drawing={sayBox.drawing}
-            drawingOpen={sayBox.drawingOpen}
-            onDrawing={sayBox.setDrawing}
-            onDrawingOpen={sayBox.setDrawingOpen}
-            value={sayBox.text}
-            max={LINE_MAX}
-            answering={sayBox.replyTo !== null && view.note ? view.note.text : null}
-            him={view.them ?? "him"}
-            saving={sayBox.saving}
-            canClear={!!view.herLine}
-            clearing={sayBox.clearing}
-            boxRef={sayBox.boxRef}
-            onChange={sayBox.setText}
-            onSave={() => void sayBox.say()}
-            onNeverMind={sayBox.neverMind}
-            onClearTap={() => void sayBox.clearTap()}
-          />
-        ) : view.herLine ? (
-          /* Opens empty. Saving adds a line rather than replacing this one, and a prefilled box says the opposite. */
-          <button className={s.yourLine} onClick={() => sayBox.start(null)}>
-            <span className={s.yourLineLabel}>the last thing you said to him</span>
-            <span className={s.yourLineText}>{view.herLine.text}</span>
-            <ReplyDrawing cells={view.herLine.drawing} />
-          </button>
-        ) : (
-          <button className={s.quiet} onClick={() => sayBox.start(null)}>
-            Leave {view.them ?? "him"} a line
-          </button>
-        )}
-
-        {view.note && (
-          <>
-            <button
-              ref={history.trigger}
-              className={s.quiet}
-              disabled={history.loading}
-              onClick={() => void history.open()}
-            >
-              Everything he's written you
+        {mobileTools}
+        <div className={d.replies}>
+          {sayBox.open ? (
+            <SayBox
+              drawing={sayBox.drawing}
+              drawingOpen={sayBox.drawingOpen}
+              onDrawing={sayBox.setDrawing}
+              onDrawingOpen={sayBox.setDrawingOpen}
+              value={sayBox.text}
+              max={LINE_MAX}
+              answering={sayBox.replyTo !== null && view.note ? view.note.text : null}
+              him={view.them ?? "him"}
+              saving={sayBox.saving}
+              canClear={!!view.herLine}
+              clearing={sayBox.clearing}
+              boxRef={sayBox.boxRef}
+              onChange={sayBox.setText}
+              onSave={() => void sayBox.say()}
+              onNeverMind={sayBox.neverMind}
+              onClearTap={() => void sayBox.clearTap()}
+            />
+          ) : view.herLine ? (
+            /* Opens empty. Saving adds a line rather than replacing this one, and a prefilled box says the opposite. */
+            <button className={d.last} onClick={() => sayBox.start(null)}>
+              <span>Your last reply</span>
+              <span>
+                {view.herLine.text}
+                <ReplyDrawing cells={view.herLine.drawing} />
+              </span>
+              <Icon id="draw" size={18} />
             </button>
-            {history.panel}
-          </>
-        )}
+          ) : (
+            <RoomTool icon="draw" onClick={() => sayBox.start(null)}>
+              Leave {view.them ?? "him"} a line
+            </RoomTool>
+          )}
 
+          {view.note && (
+            <>
+              <RoomTool
+                icon="book"
+                ref={history.trigger}
+                disabled={history.loading}
+                onClick={() => void history.open()}
+              >
+                Everything he's written you
+              </RoomTool>
+              {history.panel}
+            </>
+          )}
+        </div>
         {theirLive.length > 0 ? (
           <TheirRecent subject={<b>{view.them}</b>} items={theirLive} />
         ) : view.themHereNow ? null : view.themLastAt ? (
@@ -129,34 +108,51 @@ export function CatRoom({
         {view.theyCameAfter && !view.themHereNow && <p className={s.came}>He came in after you said that.</p>}
       </section>
 
-      <section className={s.actionSection} aria-label="Leave him something" id="cat-gift" tabIndex={-1}>
-        <h2 className={s.actionHeading}>Leave him something</h2>
+      <section className={d.options} aria-label="How are you feeling?">
+        <h2 className={d.heading}>How are you feeling?</h2>
+        <div className={d.choices}>
+          {MOODS.map((m) => (
+            <button key={m.id} aria-pressed={view.catMood === m.id} onClick={() => void tell(m.id)}>
+              <MoodFace mood={m.id} color="currentColor" size={14} />
+              {m.label}
+            </button>
+          ))}
+        </div>
+        {actions.pendingMood ? (
+          <p className={s.moodResponse} role="status">
+            Sharing your mood…
+          </p>
+        ) : (
+          <MoodResponse mood={view.catMood} />
+        )}
+      </section>
+
+      <section className={d.options} aria-label="Leave him something" id="cat-gift" tabIndex={-1}>
+        <h2 className={d.heading}>Leave him something</h2>
         <GiftExchange view={view} pending={false} onKeep={actions.keepGift} />
         <input
           value={giftWords}
           maxLength={LINE_MAX}
-          placeholder="say something with it, if you want"
+          placeholder="Say something with it, if you want"
           onChange={(e) => setGiftWords(e.target.value)}
-          className={s.giftWords}
+          className={s.input}
           aria-label="Something to say with the thing you leave him"
         />
-        <div className={s.moodRow}>
+        <div className={d.choices}>
           {GIFTS.map((g) => (
             <button
               key={g.id}
               disabled={actions.gifting}
               aria-pressed={view.gift === g.id}
-              className={`${s.mood} ${view.gift === g.id ? s.moodOn : ""}`}
-              style={{ justifyContent: "center", padding: "9px 8px" }}
               onClick={() => void leaveGift(g.id)}
             >
-              {g.label}
+              {g.label[0]!.toUpperCase() + g.label.slice(1)}
             </button>
           ))}
         </div>
       </section>
 
-      <section className={s.roomTools} aria-label="Room details">
+      <section className={d.tools} aria-label="Room details">
         {herMarks && <p className={s.small}>He'll find {herMarks}.</p>}
         {herFades && <p className={s.fades}>{herFades}</p>}
         <KeptGifts view={view} />
@@ -184,36 +180,28 @@ function BlanketRow({
   const key = current?.key ?? "rose";
   const stripe = current?.stripe ?? false;
   return (
-    <div className={s.blanketRow}>
-      <p className={s.blanketLabel}>your blanket</p>
-      <div className={s.blanketSwatches}>
+    <div className={d.blanket}>
+      <p>Your blanket</p>
+      <div role="group" aria-label="Your blanket">
         {BLANKET_KEYS.map((k) => (
           <button
             key={k}
             type="button"
-            className={s.blanketSwatch}
             aria-label={k}
             aria-pressed={k === key}
             disabled={busy}
-            style={{
-              background: BLANKETS[k].b,
-              borderColor: k === key ? "var(--ink)" : BLANKETS[k].d,
-            }}
+            style={{ backgroundColor: BLANKETS[k].b }}
             onClick={() => onPick(k, stripe)}
           />
         ))}
         <button
           type="button"
-          className={s.blanketStripe}
+          className={d.stripe}
           aria-label="stripes"
           aria-pressed={stripe}
           disabled={busy}
-          style={{ borderColor: stripe ? "var(--ink)" : "var(--control)" }}
           onClick={() => onPick(key, !stripe)}
-        >
-          <span style={{ background: BLANKETS[key].d }} />
-          <span style={{ background: BLANKETS[key].d }} />
-        </button>
+        />
       </div>
     </div>
   );

@@ -1,0 +1,41 @@
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font: 700 35px/1 var(--display);
+  letter-spacing: -0.055em;
+}
+.brand img {
+  width: 42px;
+  height: 28px;
+  image-rendering: pixelated;
+  margin-top: 3px;
+}
+.time {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.time svg {
+  color: var(--honey);
+}
+@media (max-width: 900px) {
+  .brand {
+    font-size: 29px;
+    gap: 7px;
+  }
+  .brand img {
+    width: 35px;
+    height: 24px;
+  }
+  .time {
+    font-size: 12px;
+    gap: 5px;
+  }
+}

@@ -14,6 +14,16 @@ const MOMENTS = Array.from({ length: 1440 }, (_, minute) => ({
 /* Text and the surface it is written on. The chrome is retinted every hour, so one spot check
    proves nothing: the bad case is whichever hour drags a surface through mid grey. */
 const PAIRS: [string, string][] = [
+  ["--ink", "--page-bg"],
+  ["--soft", "--page-bg"],
+  ["--accent", "--page-bg"],
+  ["--error", "--page-bg"],
+  ["--ink", "--surface"],
+  ["--soft", "--surface"],
+  ["--ink", "--light"],
+  ["--ink", "--paper"],
+  ["--accent", "--paper"],
+  ["--on-honey", "--active"],
   ["--ink", "--panel"],
   ["--soft", "--panel"],
   ["--error", "--panel"],

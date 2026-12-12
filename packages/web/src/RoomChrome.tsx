@@ -1,66 +1,35 @@
 import type { ReactNode } from "react";
-import type { Mood } from "./types.js";
+import type { Mood, RoomView } from "./types.js";
 import s from "./App.module.css";
-import { PawMark } from "./screens.js";
+import { Brand } from "./RoomMarks.js";
 
-export function RoomWordmark({ children }: { children?: ReactNode }) {
+export function RoomWordmark() {
   return (
     <div className={s.roomWordmark}>
-      <span className={s.brand} translate="no">
-        <PawMark />
-        mrrp
-      </span>
-      <div className={s.roomUtilities}>
-        <span>A room for two</span>
-        {children}
-      </div>
+      <Brand />
+      <span>A room for two</span>
     </div>
   );
 }
 
-export function RoomHeader({
-  name,
-  presence,
-  together,
-  children,
-}: {
-  name: string;
-  presence: string;
-  together: boolean;
-  children: ReactNode;
-}) {
+export function RoomHeader({ view, children }: { view: RoomView; children: ReactNode }) {
+  const presence = view.themHereNow
+    ? "Both here. Excellent use of time."
+    : view.youAreHer
+      ? `${view.them ?? "Your person"} isn’t here right now. The room is.`
+      : "Just you for now. Make yourself comfortable.";
   return (
-    <header>
-      <RoomWordmark>{children}</RoomWordmark>
+    <header className={s.roomBar}>
+      <Brand />
       <div className={s.roomHeader}>
-        <h1 className={s.roomName}>{name}’s room</h1>
+        <h1 className={s.roomName}>{view.cat.name}’s room</h1>
         <p className={s.roomPresence}>
-          {together && <span className={s.presenceDot} aria-hidden="true" />}
+          {view.themHereNow && <span className={s.presenceDot} aria-hidden="true" />}
           {presence}
         </p>
       </div>
+      <div className={s.roomUtilities}>{children}</div>
     </header>
-  );
-}
-
-export function Invitation({ children, onEnter }: { children: ReactNode; onEnter: () => void }) {
-  return (
-    <div className={`${s.card} ${s.roomCard}`}>
-      <RoomWordmark />
-      <div className={s.invitation}>
-        <div className={s.invitationCopy}>
-          <h1 className={s.roomName}>You’re the cat.</h1>
-          <p className={s.lede}>
-            Somebody made you a room. You’re the cat. Come in and make yourself comfortable.
-          </p>
-          <button className={`${s.btn} ${s.btnGo}`} onClick={onEnter}>
-            Go in
-          </button>
-          <p className={s.small}>No account needed. No attendance taken.</p>
-        </div>
-        <div className={s.stage}>{children}</div>
-      </div>
-    </div>
   );
 }
 

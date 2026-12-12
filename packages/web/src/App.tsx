@@ -12,11 +12,11 @@ import { CompanionRoom } from "./CompanionRoom.js";
 import { foundKeys, noticed } from "./discoveries.js";
 import { HER_SPOT, roomScene } from "./hours.js";
 import { liveOnly } from "./recent.js";
-import { RoomAnnotations } from "./RoomAnnotations.js";
+import { RoomAnnotations, SceneCaption, useNarrowRoom } from "./RoomAnnotations.js";
 import { RoomActionDock } from "./RoomActionDock.js";
 import { ArrivalCard, FOUND_ANNOUNCEMENTS, FOUND_AS_HER } from "./RoomArrival.js";
 import { RoomHeader } from "./RoomChrome.js";
-import { RoomThings, SoundToggle } from "./RoomControls.js";
+import { SoundToggle } from "./RoomControls.js";
 import { ChromeSync, DocTitle, FaviconSync, VoiceSync } from "./RoomEffects.js";
 import { InvalidRoomLink, RoomFallback } from "./RoomFallback.js";
 import { RoomFooter } from "./RoomFooter.js";
@@ -74,6 +74,7 @@ function RoomPage({ id }: { id: string }) {
     live,
   } = useRoomSession(id);
   const sharing = useRoomSharing(view, setErr);
+  const narrow = useNarrowRoom();
   const { handleCaptureReady, shareRoom, shareResult } = sharing;
   const [roomProps, setRoomProps] = useState<{
     props: { key: string; label: string }[];
@@ -165,6 +166,18 @@ function RoomPage({ id }: { id: string }) {
   const theirLive = liveOnly(view.theirRecent, covered.current);
 
   const previewLook = cat.preview ?? view.cat;
+  const occupied = !view.waitingForThem && (iAmHim || view.youAreHer);
+  const afterNote = occupied && narrow;
+  const tools = !editing && (
+    <RoomAnnotations
+      view={view}
+      scene={scene}
+      postcard={sharing}
+      nudge={nudge}
+      awayNote={awayNote}
+      roomProps={roomProps}
+    />
+  );
 
   return (
     <main className={s.page} style={chrome as React.CSSProperties}>
@@ -173,17 +186,7 @@ function RoomPage({ id }: { id: string }) {
       <DocTitle name={view.cat.name} replyAt={view.youAreHer ? null : (view.herLine?.at ?? null)} />
       <FaviconSync cat={view.cat} />
       <div className={`${s.card} ${s.roomCard}`}>
-        <RoomHeader
-          name={view.cat.name}
-          together={view.themHereNow}
-          presence={
-            view.themHereNow
-              ? "Both here. Excellent use of time."
-              : view.youAreHer
-                ? `${view.them ?? "Your person"} isn’t here right now. The room is.`
-                : "Just you for now. Make yourself comfortable."
-          }
-        >
+        <RoomHeader view={view}>
           <SoundToggle />
           {!editing && (iAmHim || view.youAreHer) && <RoomSettingsLink />}
         </RoomHeader>
@@ -192,11 +195,15 @@ function RoomPage({ id }: { id: string }) {
             Saved.
           </p>
         )}
-        <div className={s.roomGrid} data-editing={editing || view.waitingForThem || undefined}>
+        <div
+          className={s.roomGrid}
+          data-editing={editing || undefined}
+          data-waiting={view.waitingForThem || undefined}
+        >
           <div className={s.sceneColumn}>
             <div ref={stage} className={`${s.stage} ${arriving ? s.stageArrival : ""}`}>
               <Cat
-                compact={!setup && !view.waitingForThem && (iAmHim || view.youAreHer)}
+                compact={!setup && (iAmHim || view.youAreHer)}
                 collectionKey={id}
                 hideSeek={view.hideSeek}
                 label={`${previewLook.name} is ${scene.doing}.`}
@@ -278,27 +285,16 @@ function RoomPage({ id }: { id: string }) {
             </div>
             {roomProps && !editing && (
               <a href="#room-actions" data-skip="">
-                Skip to what you can do
+                {occupied ? "Skip to notes" : "Skip past the room"}
               </a>
             )}
 
             <p aria-live="polite" className={s.srOnly}>
               {found}
             </p>
-            <RoomAnnotations
-              view={view}
-              scene={scene}
-              name={previewLook.name}
-              setup={editing}
-              postcard={sharing}
-              nudge={nudge}
-              awayNote={awayNote}
-              nightChrome={nightChrome}
-            />
-            {!editing && !view.waitingForThem && (iAmHim || view.youAreHer) && (
-              <RoomActionDock view={view} actions={actions} did={did} />
-            )}
-            {roomProps && !editing && <RoomThings items={roomProps.props} onPoke={roomProps.poke} />}
+            <SceneCaption view={view} scene={scene} editing={editing} />
+            {!editing && occupied && <RoomActionDock view={view} actions={actions} did={did} />}
+            {!afterNote && tools}
           </div>
           <div className={s.actionColumn} id="room-actions" tabIndex={-1}>
             {iAmHim && setup && (
@@ -344,11 +340,11 @@ function RoomPage({ id }: { id: string }) {
                 sayBox={sayBox}
                 theirLive={theirLive}
                 now={now}
-                nightChrome={nightChrome}
-                panel={chrome["--panel"]!}
+                mobileTools={afterNote && tools}
               />
             ) : iAmHim ? (
               <CompanionRoom
+                mobileTools={afterNote && tools}
                 view={view}
                 actions={actions}
                 history={history}

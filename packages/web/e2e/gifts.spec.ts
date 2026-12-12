@@ -15,7 +15,7 @@ test("a gift stays through petting and is explicitly kept with a shared receipt"
     await her
       .getByRole("textbox", { name: "Something to say with the thing you leave him" })
       .fill("found it for you");
-    await her.getByRole("button", { name: "a leaf", exact: true }).click();
+    await her.getByRole("button", { name: "A leaf", exact: true }).click();
     const keep = page.getByRole("button", { name: "Keep the leaf", exact: true });
     await expect(keep).toBeVisible();
     await page.getByRole("button", { name: "Pet her", exact: true }).click();
@@ -36,10 +36,10 @@ test("a gift stays through petting and is explicitly kept with a shared receipt"
     await page.reload();
     await expect(page.getByRole("status").filter({ hasText: "You kept her leaf." })).toBeVisible();
 
-    await her.getByRole("button", { name: "a leaf", exact: true }).click();
+    await her.getByRole("button", { name: "A leaf", exact: true }).click();
     await expect(keep).toBeEnabled();
     await page.route("**/keepgift", async (route) => {
-      await her.getByRole("button", { name: "a leaf", exact: true }).click();
+      await her.getByRole("button", { name: "A leaf", exact: true }).click();
       await route.continue();
     });
     await keep.focus();

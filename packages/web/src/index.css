@@ -49,8 +49,16 @@
   --error: #984a34;
   --honey: #566c4c;
   --on-honey: #fffdf4;
-  --radius-control: 8px;
-  --radius-panel: 12px;
+  --page-bg: #f0f1e7;
+  --surface: #fbfbf5;
+  --active: #43593f;
+  --edge: #c1c7bb;
+  --line2: #d3d7ca;
+  --shade: #513c1912;
+  --light: #e9ebe1;
+  --accent: #3b4f42;
+  --radius-control: 12px;
+  --radius-panel: 16px;
   --sans: "Nunito Sans", ui-sans-serif, -apple-system, system-ui, sans-serif;
   --display: "Bricolage Grotesque", var(--sans);
 
@@ -142,7 +150,7 @@ body {
   margin: 0;
   color: var(--ink);
   font-family: var(--sans);
-  background: var(--air);
+  background: var(--page-bg);
   -webkit-font-smoothing: antialiased;
 }
 @keyframes arrive {

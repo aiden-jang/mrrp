@@ -19,6 +19,7 @@ import {
   roomDeletion,
   myToken,
 } from "./api.js";
+import { useMinute } from "./useMinute.js";
 import { useLive } from "./live.js";
 import { coveredBy } from "./recent.js";
 import { awayLine } from "./remembers.js";
@@ -50,12 +51,7 @@ export function useRoomSession(id: string) {
   const [asking, setAsking] = useState(() => !beenHere(id));
   const [awayNote, setAwayNote] = useState<string | null>(null);
   const [arrivalCard, setArrivalCard] = useState<Arrival[] | null>(null);
-  // Coarse on purpose. Without it "in about 5 hours" still says five three hours later in a room nobody touched.
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 300_000);
-    return () => clearInterval(t);
-  }, []);
+  const now = useMinute();
   // How far the card has already told them. See recent.ts: a mark rather than a flag, so dismissing the
   // card does not put everything back.
   const covered = useRef(0);
@@ -148,7 +144,6 @@ export function useRoomSession(id: string) {
     }, every);
     const onShow = () => {
       if (!document.hidden) {
-        setNow(Date.now());
         void load();
       }
     };

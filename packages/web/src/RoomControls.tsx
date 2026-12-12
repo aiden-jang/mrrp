@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import s from "./App.module.css";
+import { Icon } from "./RoomMarks.js";
 import { copyText } from "./clipboard.js";
 import { isMuted, toggleMuted } from "./sound.js";
 
@@ -12,7 +13,11 @@ export function RoomThings({
 }) {
   return (
     <details className={s.roomThings}>
-      <summary id="room-things">Things in the room</summary>
+      <summary id="room-things">
+        <Icon id="things" size={16} />
+        Things in the room
+        <Icon id="down" size={14} />
+      </summary>
       <nav aria-labelledby="room-things">
         <ul>
           {items.map((item) => (
@@ -47,8 +52,8 @@ function SpeakerMark({ off }: { off: boolean }) {
   return (
     <svg
       viewBox="0 0 16 16"
-      width="15"
-      height="15"
+      width="18"
+      height="18"
       aria-hidden
       focusable="false"
       style={{ display: "block" }}

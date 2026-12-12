@@ -1,4 +1,5 @@
 import s from "./App.module.css";
+import d from "./RoomSides.module.css";
 import { GIFTS, type RoomView } from "./types.js";
 
 export function GiftExchange({
@@ -28,7 +29,7 @@ export function GiftExchange({
     ) : null;
   const disabled = pending || !gift || !view.giftId;
   return (
-    <section className={s.actionSection} aria-label="Something she left you">
+    <section className={d.options} aria-label="Something she left you">
       <p className={s.small} role="status">
         {gift ? `${view.them ?? view.cat.name} left you ${gift.label}.` : `You kept her ${kept!.name}.`}
       </p>
