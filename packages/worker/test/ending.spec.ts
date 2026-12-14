@@ -92,7 +92,6 @@ describe("deleting the room", () => {
     "found",
     "notes",
     "wipeHerSide",
-    "doodleFor",
     "noteFor",
     "build",
     "erase",
@@ -182,6 +181,8 @@ describe("deleting the room", () => {
       );
       expect(unclassified.length).toBeGreaterThan(10);
       expect(unclassified).toContain("play");
+      expect(unclassified).toContain("albumFor");
+      expect(unclassified).toContain("remember");
 
       for (const name of unclassified) {
         const call = (instance as unknown as Record<string, (...a: unknown[]) => unknown>)[name]!;

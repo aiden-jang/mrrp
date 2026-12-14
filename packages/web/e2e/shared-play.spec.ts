@@ -53,13 +53,16 @@ test("a duet keeps a failed melody, waits for the other seat, and lets them star
   await expect(button(page, "Piano key 1")).toBeDisabled();
   for (const n of [4, 2, 1]) await button(cat, `Piano key ${n}`).tap();
   await expect(page.getByRole("group", { name: "Bean, 4, 2, 1" })).toBeVisible();
-  await expect(button(cat, "Piano key 4")).toBeDisabled();
+  await expect(keys(cat)).toHaveCount(0);
+  await expect(button(cat, "Save duet and wind up the music box")).toBeVisible();
   const replay = button(page, "Replay");
   await expect(replay).toBeEnabled();
   await replay.press("Enter");
   await expect(replay).toBeDisabled();
   await expect(replay).toBeEnabled();
 
+  await button(cat, "Save duet").tap();
+  for (const seat of [cat, page]) await expect(button(seat, "Wind up")).toBeVisible();
   await button(cat, "New duet").tap();
   await expect(button(cat, "Piano key 1")).toBeEnabled();
   await expect(page.getByRole("group", { name: "Bean, no notes yet" })).toBeVisible();
@@ -68,6 +71,20 @@ test("a duet keeps a failed melody, waits for the other seat, and lets them star
   await expect(keys(page)).toHaveCount(0);
   await expect(keys(cat)).toHaveCount(0);
   await expect(start).toBeFocused();
+  await cat.reload();
+  for (const seat of [cat, page]) {
+    const box = button(seat, "Wind up the music box");
+    await expect(box).toBeVisible();
+    const art = await box.locator("svg").first().boundingBox();
+    const scene = await seat.locator("canvas").first().boundingBox();
+    expect(art!.width).toBeGreaterThan(0);
+    expect(art!.x + art!.width).toBeLessThan(scene!.x + scene!.width * 0.2);
+    if (seat === cat) await box.tap();
+    else await box.press("Enter");
+    await expect(seat.getByText("Playing your saved duet.", { exact: true })).toHaveCount(1);
+    await expect(box).toBeDisabled();
+    expect(await seat.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
 });
 
 test("both seats pop bubbles, see who claimed them after reload, and play again", async ({ page, cat }) => {

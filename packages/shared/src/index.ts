@@ -1,3 +1,5 @@
+import type { AlbumItem, MemoryCommand, RoomPhoto } from "./memories.js";
+export * from "./memories.js";
 import type { WindowStroke, WindowDrawing } from "./windowDrawing.js";
 export * from "./windowDrawing.js";
 export const DISCOVERY_KEYS = [
@@ -167,7 +169,8 @@ export const NOTES_KEPT = 120;
 // Every POST body, named once. The browser builds from these, so a misspelled field stops the build
 // instead of being quietly dropped in the post.
 export interface Bodies {
-  act: { me: string; action: Action };
+  act: { me: string; action: Action; photo?: RoomPhoto };
+  memory: { me: string; command: MemoryCommand };
   blanket: { me: string; key: string; stripe: boolean };
   boxout: { me: string; on: boolean };
   /* A field left out means "leave it alone", not "clear it". Same for `dress`. */
@@ -310,6 +313,11 @@ export type PlayCommand =
   | { kind: "end"; round: string };
 
 export interface RoomView {
+  picture?: AlbumItem | null;
+  albumRevision?: string | null;
+  displayGift?: GiftKeepsake | null;
+  garden?: { flowers: number; by: "you" | "them" } | null;
+  duet?: { round: string; first: "you" | "them"; notes: number[] } | null;
   play?: RoomPlay | null;
   windowDrawing?: WindowDrawing | null;
   hideSeek?: HideSeek | null;

@@ -27,6 +27,8 @@ export function RoomUpdate({
     !editing &&
     !reply.open &&
     !reply.saving &&
+    !actions.albumOpen &&
+    !actions.memoryPending &&
     !actions.drawingOpen &&
     !actions.drawing &&
     !actions.giftWords.trim() &&

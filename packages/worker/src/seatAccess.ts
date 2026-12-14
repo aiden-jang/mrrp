@@ -90,6 +90,7 @@ export async function replaceSeat(ctx: DurableObjectState, from: string, to: str
     const people = (await storage.get<Record<string, SeatPerson>>("people")) ?? {};
     if (!people[from]) return (await storage.get(sourceKey)) === targetHash;
     if (people[to] || (await storage.get(`revoked:${targetHash}`)) !== undefined) return false;
+    if ((await storage.get<{ token: string }>("leftSide"))?.token === to) return false;
     const old = people[from]!;
     const roles = seatRoles(people);
     if (roles.him) people[roles.him]!.seatOrder = 0;

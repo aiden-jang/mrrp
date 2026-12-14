@@ -30,6 +30,8 @@ import {
 import { DurableObject } from "cloudflare:workers";
 import type {
   Action,
+  RoomPhoto,
+  MemoryCommand,
   WindowStroke,
   HideSeekCommand,
   PlayCommand,
@@ -65,7 +67,8 @@ import {
   type FoundLedger,
 } from "./discoveries.js";
 import type { Env } from "./env.js";
-import { DOODLE_CELLS, widenDoodle } from "./doodle.js";
+import * as album from "./album.js";
+import { saveMemory, keepsView } from "./roomKeeps.js";
 import { hourInZone, localDayNumber } from "./zone.js";
 import {
   DAY_MS,
@@ -206,22 +209,25 @@ export class Room extends DurableObject<Env> {
     return hideSeek.play(this.ctx.storage, me, command);
   }
 
-  async act(me: string, action: Action): Promise<RoomView> {
+  async albumFor(me: string, before?: string) {
+    await this.guard();
+    return album.page(this.ctx.storage, me, before);
+  }
+
+  async remember(me: string, command: MemoryCommand): Promise<RoomView | "changed" | "denied"> {
+    await this.guard();
+    const result = await saveMemory(this.ctx.storage, me, command);
+    return typeof result === "string" ? result : this.build(me, result);
+  }
+
+  async act(me: string, action: Action, photo?: RoomPhoto): Promise<RoomView> {
     await this.guard();
     const people = (await this.ctx.storage.get<Record<string, Person>>("people")) ?? {};
     if (this.roles(people).him !== me) return this.build(me, people);
 
     if (await this.ctx.storage.get("hideSeek")) return this.build(me, people);
-    if (action === "photo") {
-      await this.ctx.storage.put("framed", true);
-      // The frame holds one thing and a drawing beats a photo, so the photo takes it down. Record
-      // whose it was, or it leaves with nothing said to the person who drew it.
-      const hanging = await this.ctx.storage.get<Doodle>("doodle");
-      if (hanging) {
-        await this.ctx.storage.put("undrawn", { by: hanging.by, at: Date.now() });
-        await this.ctx.storage.delete("doodle");
-      }
-    }
+    if (action === "photo" && !(await album.takePhoto(this.ctx.storage, me, photo)))
+      return this.build(me, people);
 
     if (
       action === "pet" &&
@@ -886,10 +892,11 @@ export class Room extends DurableObject<Env> {
       const windowStrokes = await windowDrawing.takeSeat(txn, her);
       const keys = [HER_DAY, "recoveryHer", "affection", "hideSeek", "play", "lightsTogether"];
       if (light?.from === her) keys.push("windowLight");
+      const doodle = await txn.get<Doodle>("doodle");
+      if (doodle?.by === her) keys.push("doodle");
       if (leaving) {
         const at = Date.now();
         const date = await txn.get<SeatDay>(HER_DAY);
-        const doodle = await txn.get<Doodle>("doodle");
         await txn.put<LeftSide>(LEFT_SIDE, {
           token: her,
           at,
@@ -910,7 +917,6 @@ export class Room extends DurableObject<Env> {
         const left = (await txn.get<string[]>("left")) ?? [];
         await txn.put("left", [her, ...left.filter((token) => token !== her)].slice(0, LEFT_KEEP));
         keys.push(HER_LINES, "herLine", "blanket", "gift", "giftTag");
-        if (doodle?.by === her) keys.push("doodle");
       } else {
         await keepsakes.eraseKeepsakes(txn, her);
         await txn.put("handover", her);
@@ -1027,7 +1033,9 @@ export class Room extends DurableObject<Env> {
       ourDay: youAreHer
         ? await readHerDay(this.ctx.storage, her)
         : ((await this.ctx.storage.get<OurDay>("ourDay")) ?? null),
-      drawing: ((c) => (c ? widenDoodle(c) : null))((await this.ctx.storage.get<Doodle>("doodle"))?.cells),
+      drawing: (await album.view(this.ctx.storage, me)).doodle?.cells ?? null,
+      album: await album.all(this.ctx.storage, me),
+      ...(await keepsView(this.ctx.storage, her, youAreHer)),
       notes: youAreHer ? notes.slice(0, readSoFar + 1) : notes,
       notesInAll: notes.length,
       found: Object.keys(await this.found()),
@@ -1136,12 +1144,7 @@ export class Room extends DurableObject<Env> {
     const { him, her } = this.roles(people);
     if (me !== him && me !== her) return this.build(me, people);
     if (typeof cells !== "string") await windowDrawing.append(this.ctx.storage, me, cells);
-    else {
-      if (cells.length !== DOODLE_CELLS || !/^[0-4]+$/.test(cells)) return this.build(me, people);
-      if (/[1-4]/.test(cells))
-        await this.ctx.storage.put<Doodle>("doodle", { cells, by: me, at: Date.now() });
-      else await this.ctx.storage.delete("doodle");
-    }
+    else if (!(await album.draw(this.ctx.storage, me, cells))) return this.build(me, people);
 
     people[me].lastSeen = Date.now();
     await this.ctx.storage.put("people", people);
@@ -1194,12 +1197,6 @@ export class Room extends DurableObject<Env> {
       else await txn.delete(key);
       return true;
     });
-  }
-
-  private async doodleFor(me: string, seated: boolean): Promise<RoomView["doodle"]> {
-    if (!seated) return null;
-    const d = await this.ctx.storage.get<Doodle>("doodle");
-    return d ? { cells: widenDoodle(d.cells), mine: d.by === me, at: d.at } : null;
   }
 
   private async noteFor(clock: Clock, isHer: boolean, bothHere: boolean): Promise<Note | null> {
@@ -1320,14 +1317,14 @@ export class Room extends DurableObject<Env> {
       themHereNow: !!otherId && this.hereNow(people, otherId),
       bothHereNow: (me === him || me === her) && this.bothHere(people),
       herLine: seated ? ((await this.lines())[0] ?? null) : null,
-      doodle: await this.doodleFor(me, seated),
+      ...(seated ? await album.view(this.ctx.storage, me) : { doodle: null, framed: false }),
+      ...(seated && (await keepsView(this.ctx.storage, her, youAreHer))),
       note: youAreHer ? note : null,
       noteDay: seated && !youAreHer ? (note?.day ?? null) : null,
       sheHasReadAll,
       notesInAll: sheHasReadAll ? allNotes.length : null,
       // The day you named, never the one they did.
       ourDay: (youAreHer ? herDay : hisDay) ?? null,
-      framed: (await this.ctx.storage.get<boolean>("framed")) ?? false,
       shelfDown: (await this.ctx.storage.get<boolean>("shelfDown")) ?? false,
       ...gifts.giftView(await this.ctx.storage.get(["gift", "giftTag", "giftKept"]), seated, her),
       forHer: seated ? (leftOut?.treat ?? null) : null,

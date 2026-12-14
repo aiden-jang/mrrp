@@ -1,3 +1,6 @@
+import { RoomKeeps } from "./RoomKeeps.js";
+import { MusicBox } from "./MusicBox.js";
+import { PhotoWall } from "./PhotoAlbum.js";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { HideSeekOverlay } from "./HideSeekOverlay.js";
 import { Heart, TogetherOverlay } from "./TogetherOverlay.js";
@@ -113,6 +116,9 @@ export function RoomStage({
         {active && view.hideSeek && <HideSeekOverlay view={view} actions={actions} />}
         {enabled && (
           <>
+            <RoomKeeps view={view} save={actions.saveMemory} pending={actions.memoryPending} />
+            <MusicBox duet={view.duet} />
+            <PhotoWall view={view} fresh={actions.freshPhoto} open={actions.openAlbum} />
             <TogetherOverlay
               view={view}
               onPoke={(key) => (key === "floor" ? actions.sharePoke(key) : roomProps?.poke(key))}
@@ -130,7 +136,13 @@ export function RoomStage({
         {game && (
           <div ref={board} className={p.board}>
             {game.kind === "piano" ? (
-              <SharedPiano {...props} game={game} />
+              <SharedPiano
+                {...props}
+                game={game}
+                duet={view.duet}
+                save={actions.saveMemory}
+                saving={actions.memoryPending}
+              />
             ) : (
               <SharedBubbles {...props} game={game} />
             )}
@@ -145,9 +157,9 @@ export function RoomStage({
               <button
                 type="button"
                 className={p.end}
-                aria-disabled={pending}
+                aria-disabled={pending || actions.memoryPending}
                 onClick={() => {
-                  if (pending) return;
+                  if (pending || actions.memoryPending) return;
                   restore.current = game.kind;
                   void send({ kind: "end", round: game.id });
                 }}

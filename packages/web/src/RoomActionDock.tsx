@@ -1,3 +1,5 @@
+import { PhotoAlbum } from "./PhotoAlbum.js";
+import { WaterPlant } from "./RoomKeeps.js";
 import { WindowDrawingPanel } from "./WindowDrawingPanel.js";
 import { HideSeekControls } from "./HideSeekControls.js";
 import s from "./App.module.css";
@@ -18,8 +20,7 @@ export function RoomActionDock({
   actions: ReturnType<typeof useRoomActions>;
   did: string | null;
 }) {
-  const { strokes, setStrokes, photoOver, setPhotoOver, sitWith, act, waitAtDoor, settleIn, catAct } =
-    actions;
+  const { strokes, setStrokes, sitWith, act, waitAtDoor, settleIn, catAct } = actions;
   return (
     <section className={d.dock} aria-label={view.youAreHer ? "Be a cat about it" : "Keep her company"}>
       <fieldset
@@ -79,19 +80,17 @@ export function RoomActionDock({
         ) : (
           ACTIONS.map((a) => {
             const brushing = a.id === "brush" && strokes !== null;
-            const overDrawing = a.id === "photo" && !!view.doodle;
             const sitting = a.id === "sit" && view.sittingWith;
             const on = a.id === "sit" ? sitting : brushing || (MARKS[a.id]?.(view) ?? false);
             return (
               <button
                 key={a.id}
+                disabled={a.id === "photo" && (actions.memoryPending || actions.drawing)}
                 aria-pressed={on}
                 className={a.id === "sit" ? `${s.btn} ${s.btnGo}` : s.btn}
                 onClick={() => {
                   if (a.id === "sit") return void sitWith(!view.sittingWith);
                   if (a.id === "brush") return setStrokes(brushing ? null : 0);
-                  if (overDrawing && !photoOver) return setPhotoOver(true);
-                  setPhotoOver(false);
                   void act(a.id);
                 }}
               >
@@ -101,8 +100,8 @@ export function RoomActionDock({
                     ? "Get up"
                     : brushing
                       ? `Brushing${".".repeat(strokes)}`
-                      : overDrawing && photoOver
-                        ? "That takes her drawing down"
+                      : a.id === "photo" && actions.savingPhoto
+                        ? "Saving…"
                         : a.label}
                 </span>
               </button>
@@ -117,7 +116,11 @@ export function RoomActionDock({
       )}
       {!view.youAreHer && (
         <p className={d.feedback} aria-live="polite">
-          {did && did !== "saved" ? `She'll see that you ${did}.` : null}
+          {actions.freshPhoto && view.picture?.id === actions.freshPhoto
+            ? "On the wall and saved in the album."
+            : did && did !== "saved"
+              ? `She'll see that you ${did}.`
+              : null}
         </p>
       )}
       <div className={d.secondary}>
@@ -125,6 +128,15 @@ export function RoomActionDock({
         <CatReactionControls view={view} actions={actions} />
         <HideSeekControls view={view} actions={actions} />
         <WindowDrawingPanel actions={actions} />
+        <PhotoAlbum
+          id={actions.roomId}
+          view={view}
+          save={actions.saveMemory}
+          pending={actions.memoryPending}
+          open={actions.albumOpen}
+          onOpenChange={actions.setAlbumOpen}
+        />
+        <WaterPlant view={view} save={actions.saveMemory} pending={actions.memoryPending} />
       </div>
     </section>
   );

@@ -1,3 +1,5 @@
+import { useRoomMemories } from "./useRoomMemories.js";
+import type { PhotoCapture } from "./useCanvasCapture.js";
 import { useWindowDrawing } from "./useWindowDrawing.js";
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
@@ -27,11 +29,10 @@ import { useRoomPetting } from "./useRoomPetting.js";
 import { useHideSeek } from "./useHideSeek.js";
 import { useRoomAffection } from "./useRoomAffection.js";
 
-const ACTION_SOUND: Record<Action, Cue> = {
+const ACTION_SOUND: Record<Exclude<Action, "photo">, Cue> = {
   pet: "purr",
   brush: "brush",
   sit: "settle",
-  photo: "shutter",
 };
 
 const MUG_AGAIN_MS = 1400;
@@ -46,7 +47,9 @@ export function useRoomActions({
   load,
   setNudge,
   setShelfAt,
+  capturePhoto,
 }: {
+  capturePhoto?: PhotoCapture;
   id: string;
   view?: RoomView | null;
   setView: Dispatch<SetStateAction<RoomView | null>>;
@@ -56,6 +59,7 @@ export function useRoomActions({
   setNudge: Dispatch<SetStateAction<number>>;
   setShelfAt: Dispatch<SetStateAction<number | null>>;
 }) {
+  const memories = useRoomMemories(id, setView, load, onError, capturePhoto);
   const { petAt, hold, pet } = useRoomPetting(id);
   const windowDrawing = useWindowDrawing(id, view?.windowDrawing, load);
   const hideSeek = useHideSeek(id, view, load);
@@ -155,8 +159,6 @@ export function useRoomActions({
   const [keepingGift, setKeepingGift] = useState(false);
   const [keepGiftError, setKeepGiftError] = useState<string | null>(null);
   const [strokes, setStrokes] = useState<number | null>(null);
-  // Armed once he has been told the photo takes her drawing down.
-  const [photoOver, setPhotoOver] = useState(false);
   // One per prop per second. Somebody drumming on the plant is not a request per tap.
   const lastPoke = useRef<Record<string, number>>({});
   const sharePoke = useCallback(
@@ -215,6 +217,13 @@ export function useRoomActions({
   };
 
   const act = async (a: Action, fromTouch = false) => {
+    if (a === "photo") {
+      if (await memories.saveMemory({ kind: "photo" })) {
+        onDid("took her photo");
+        later(() => onDid(null), 2600);
+      }
+      return;
+    }
     onError(null);
     setNudge((v) => v + 1);
     play(ACTION_SOUND[a]);
@@ -344,8 +353,7 @@ export function useRoomActions({
     setGiftWords,
     strokes,
     setStrokes,
-    photoOver,
-    setPhotoOver,
+    ...memories,
     sharePoke,
     stroke,
     waitAtDoor,

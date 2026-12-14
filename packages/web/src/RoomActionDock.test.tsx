@@ -11,9 +11,7 @@ function dock(override: Partial<RoomView> = {}) {
   let view = { cat: { name: "Bean" }, youAreHer: false, sittingWith: false, ...override } as RoomView;
   const actions = {
     strokes: null,
-    photoOver: false,
     setStrokes: vi.fn(),
-    setPhotoOver: vi.fn(),
     sitWith: vi.fn(),
     act: vi.fn(),
     waitAtDoor: vi.fn(),
@@ -81,16 +79,16 @@ it("explains why reactions wait during petting", () => {
   expect(screen.getByText("You can react once he lets go.")).toBeTruthy();
 });
 
-it("requires confirmation before a photo takes down their drawing", () => {
+it("takes a photo in one tap and prevents duplicates during the save", () => {
   const { actions, update } = dock({ doodle: { cells: "1".repeat(135), mine: true, at: 1 } });
   fireEvent.click(screen.getByRole("button", { name: "Take her photo" }));
-  expect(actions.act).not.toHaveBeenCalled();
-  expect(actions.setPhotoOver).toHaveBeenCalledWith(true);
-  actions.photoOver = true;
-  update();
-  fireEvent.click(screen.getByRole("button", { name: "That takes her drawing down" }));
   expect(actions.act).toHaveBeenCalledWith("photo");
-  expect(actions.setPhotoOver).toHaveBeenLastCalledWith(false);
+  actions.memoryPending = true;
+  update();
+  expect((screen.getByRole("button", { name: "Take her photo" }) as HTMLButtonElement).disabled).toBe(true);
+  actions.savingPhoto = true;
+  update();
+  expect((screen.getByRole("button", { name: "Saving…" }) as HTMLButtonElement).disabled).toBe(true);
 });
 
 it("keeps sitting reversible and starts brushing without sending an action", () => {

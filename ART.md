@@ -28,6 +28,11 @@ Movement still uses the same 100 by 80 world. Most new art uses half-cell detail
 the room without stretching it. A very short landscape window uses the coarse grid so the
 entrance controls remain visible. Postcards preserve the captured scene's proportions.
 
+During a walk, `catMovement.ts` advances the stride with distance. `catStride.ts` paints the
+paws, body, tail and face together and returns the silhouette bounds for touch and light.
+Reduced motion skips the stride. `roomPhoto.ts` crops the clean canvas around the cat
+and indexes its colors so a portrait retains the original pose, coat and room light.
+
 The enlarged window, left-hand cabinet and plant share their placement and activation bounds
 through `roomGeometry.ts`. Window projection, mug positions and the shelf trip must agree
 with the visible furniture. The cat's round eyes have small tracking pupils and cream catchlights.

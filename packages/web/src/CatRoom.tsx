@@ -158,7 +158,7 @@ export function CatRoom({
       <section className={d.tools} aria-label="Room details">
         {herMarks && <p className={s.small}>He'll find {herMarks}.</p>}
         {herFades && <p className={s.fades}>{herFades}</p>}
-        <KeptGifts view={view} />
+        <KeptGifts view={view} save={actions.saveMemory} pending={actions.memoryPending} />
         <FrameSheet
           current={view.doodle}
           saving={drawing}

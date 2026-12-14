@@ -104,7 +104,7 @@ function description(item: Exclude<Arrival, { kind: "line" }>, name: string, you
     case "drawn":
       return `${name} put a drawing in the frame.`;
     case "undrawn":
-      return `${name} took a photo, so what you drew came down.`;
+      return `${name} took a photo. Your drawing is in the album.`;
     case "kept":
       return `${name} kept the ${GIFTS.find((g) => g.id === item.gift)?.name ?? "thing"} you left.`;
     case "first":

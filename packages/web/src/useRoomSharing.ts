@@ -1,3 +1,4 @@
+import type { PhotoCapture } from "./useCanvasCapture.js";
 import { reportAnalytics } from "../../../analytics/browser.js";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { copyText } from "./clipboard.js";
@@ -47,7 +48,10 @@ export function useRoomSharing(view: RoomView | null, onError: (message: string)
   const imageBusy = useRef(false);
   const linkBusy = useRef(false);
   const lifetime = useRef(0);
-  const handleCaptureReady = useCallback((capture: () => Promise<Blob | null>) => {
+  const portrait = useRef<PhotoCapture>();
+  const capturePhoto = useCallback(() => portrait.current?.() ?? Promise.resolve(null), []);
+  const handleCaptureReady = useCallback((capture: () => Promise<Blob | null>, photo?: PhotoCapture) => {
+    portrait.current = photo;
     setCaptureRoom(() => capture);
   }, []);
   const [shareResult, setShareResult] = useState<"sharing" | "copied" | "shared" | "failed" | null>(null);
@@ -211,6 +215,7 @@ export function useRoomSharing(view: RoomView | null, onError: (message: string)
     closePostcard,
     imageStatus,
     handleCaptureReady,
+    capturePhoto,
     saveRoomImage,
     shareRoom,
     shareResult,

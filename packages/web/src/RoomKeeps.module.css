@@ -1,0 +1,181 @@
+.layer {
+  --unit: calc(var(--room-height) / 80);
+  --cam: var(--room-camera, 0);
+  --ledge-x: max(2px, (-4 - var(--cam)) * var(--unit));
+  --ledge-size: clamp(8, 14 - var(--cam), 18);
+  position: absolute;
+  pointer-events: none;
+  overflow: clip;
+  width: var(--room-width, 100%);
+  height: var(--room-height, 100%);
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  container-type: inline-size;
+  border-radius: var(--scene-radius, 12px);
+}
+.ledge,
+.water {
+  position: absolute;
+  background: transparent;
+  border: none;
+  padding: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.ledge {
+  top: clamp(1.5%, (var(--ledge-size) - 8) * var(--unit), 7.5%);
+  left: var(--ledge-x);
+  width: calc(var(--ledge-size) * var(--unit));
+  aspect-ratio: 36 / 44;
+}
+.ledge > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.water {
+  left: calc((85 - var(--cam)) * var(--unit));
+  top: 17.5%;
+  width: calc(14 * var(--unit));
+  height: 17.5%;
+  border-radius: 30%;
+}
+.water[aria-disabled="true"] {
+  cursor: wait;
+}
+.layer button:focus-visible {
+  outline: 2px dashed #fff8ca;
+  outline-offset: -1px;
+  box-shadow: 0 0 0 3px #4638219c;
+}
+.note {
+  position: absolute;
+  pointer-events: auto;
+  top: 5.5%;
+  left: calc(var(--ledge-x) + var(--ledge-size) * var(--unit) + 10px);
+  width: min(65%, clamp(165px, 47cqi, 240px));
+  max-height: 88%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #4e3422;
+  background: #fff4d6;
+  border: 2px solid #62432a;
+  padding: 9px 13px 11px;
+  border-radius: 10px;
+  box-shadow: 0 4px 0 #48271626;
+  font-size: clamp(13px, 3.1cqi, 16px);
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.note time {
+  display: block;
+  color: #765237;
+  font-size: max(12px, 0.84em);
+}
+.note span {
+  display: block;
+  margin-top: 4px;
+  white-space: pre-wrap;
+}
+.plant {
+  position: absolute;
+  top: 0;
+  left: calc(-1 * var(--cam) * var(--unit));
+  width: calc(100 * var(--unit));
+  height: 100%;
+  overflow: visible;
+}
+.drop,
+.glint {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spark {
+    animation: glimmer 3.1s ease-in-out infinite;
+  }
+  .keepsake > svg {
+    animation: place 0.34s ease-out;
+  }
+  .note {
+    animation: unfold 0.17s ease-out;
+  }
+  .bloom {
+    animation: bloomIn 0.64s steps(8) 0.18s both;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .drop {
+    animation: rain 0.62s steps(16) both;
+  }
+  .glint {
+    animation: shine 0.8s steps(6) both;
+  }
+}
+@keyframes glimmer {
+  0%,
+  65%,
+  100% {
+    opacity: 0.45;
+  }
+  78% {
+    opacity: 1;
+  }
+}
+@keyframes place {
+  from {
+    opacity: 0.3;
+    transform: translateY(-3px);
+  }
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}
+@keyframes bloomIn {
+  from {
+    transform: scale(0.42);
+  }
+  80% {
+    transform: scale(1.13);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes rain {
+  0% {
+    transform: translateY(-5px);
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(21px);
+    opacity: 0;
+  }
+}
+@keyframes shine {
+  from,
+  to {
+    opacity: 0;
+  }
+  30%,
+  65% {
+    opacity: 1;
+  }
+}
+.waterAction[aria-disabled="true"] {
+  color: var(--soft);
+  cursor: default;
+}
+
+.layer:has(.ledge[aria-expanded="true"]) {
+  z-index: 2;
+}

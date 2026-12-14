@@ -1,9 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import type { Cat } from "./Cat.js";
+import type { RoomTargets } from "./RoomStage.js";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { heard } from "./heard.js";
 import { play } from "./sound.js";
 import type { RoomView } from "./types.js";
 
 export function useRoomFeedback(view: RoomView | null, setup: boolean, draftName?: string) {
+  const [roomProps, setRoomProps] = useState<RoomTargets | null>(null);
+  const [found, setFound] = useState("");
+  // Keep this stable to avoid remounting the canvas.
+  const handleRoomProps = useCallback<NonNullable<React.ComponentProps<typeof Cat>["onProps"]>>(
+    (props, poke, highlight, call) => setRoomProps({ props, poke, highlight, call }),
+    [],
+  );
+  const [did, onDid] = useState<string | null>(null);
+  useEffect(() => {
+    if (did !== "saved") return;
+    const timer = setTimeout(() => onDid(null), 2600);
+    return () => clearTimeout(timer);
+  }, [did]);
   const [nudge, setNudge] = useState(0);
   const [shelfAt, setShelfAt] = useState<number | null>(null);
 
@@ -83,5 +98,18 @@ export function useRoomFeedback(view: RoomView | null, setup: boolean, draftName
     setNudge((v) => v + 1);
   }, [theirLastAt, theirLastAction]);
 
-  return { nudge, setNudge, shelfAt, setShelfAt, arriving, stage };
+  return {
+    nudge,
+    setNudge,
+    shelfAt,
+    setShelfAt,
+    arriving,
+    stage,
+    roomProps,
+    handleRoomProps,
+    found,
+    setFound,
+    did,
+    onDid,
+  };
 }

@@ -1,9 +1,9 @@
 import { usePageAnalytics } from "./usePageAnalytics.js";
 import { pageForPath } from "../../../analytics/schema.js";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { lastRoom, markMine, myToken, roomFromPath } from "./api.js";
 import s from "./App.module.css";
-import { RoomStage, type RoomTargets } from "./RoomStage.js";
+import { RoomStage } from "./RoomStage.js";
 import { Cat } from "./Cat.js";
 import { CatRoom } from "./CatRoom.js";
 import { CatSetupPanel } from "./CatSetupPanel.js";
@@ -27,8 +27,7 @@ import { chromeFor, isNightChrome } from "./roomTheme.js";
 import { RoomWaiting } from "./RoomWaiting.js";
 import { SeatRecovery } from "./SeatRecovery.js";
 import { play } from "./sound.js";
-import type { Action } from "./types.js";
-import { ACTIONS } from "./types.js";
+import { ACTIONS, type Action } from "./types.js";
 import { useCatSetup } from "./useCatSetup.js";
 import { useRoomNotes } from "./useRoomNotes.js";
 import { useDoorway, useStaying } from "./useDoorway.js";
@@ -75,26 +74,24 @@ function RoomPage({ id }: { id: string }) {
   } = useRoomSession(id);
   const sharing = useRoomSharing(view, setErr);
   const narrow = useNarrowRoom();
-  const { handleCaptureReady, shareRoom, shareResult } = sharing;
-  const [roomProps, setRoomProps] = useState<RoomTargets | null>(null);
-  const [found, setFound] = useState("");
-  // Keep this stable to avoid remounting the canvas.
-  const handleRoomProps = useCallback<NonNullable<React.ComponentProps<typeof Cat>["onProps"]>>(
-    (props, poke, highlight, call) => setRoomProps({ props, poke, highlight, call }),
-    [],
-  );
   const cat = useCatSetup(id, view, load);
   const { open: setup, draft } = cat;
   const notes = useRoomNotes(id, load);
   const editing = setup || notes.open;
-  const { nudge, setNudge, shelfAt, setShelfAt, arriving, stage } = useRoomFeedback(view, setup, draft?.name);
-  const [did, onDid] = useState<string | null>(null);
-  useEffect(() => {
-    if (did !== "saved") return;
-    const timer = setTimeout(() => onDid(null), 2600);
-    return () => clearTimeout(timer);
-  }, [did]);
-  const actions = useRoomActions({ id, view, setView, onError: setErr, onDid, load, setNudge, setShelfAt });
+  const feedback = useRoomFeedback(view, setup, draft?.name);
+  const { nudge, setNudge, shelfAt, arriving, stage, roomProps, handleRoomProps } = feedback;
+  const { found, setFound, did, onDid } = feedback;
+  const actions = useRoomActions({
+    id,
+    view,
+    setView,
+    onError: setErr,
+    onDid,
+    load,
+    setNudge,
+    setShelfAt: feedback.setShelfAt,
+    capturePhoto: sharing.capturePhoto,
+  });
   const { tidy, touchWindowLight, mugFell, petAt, strokes, sharePoke, stroke, act } = actions;
 
   const history = useRoomHistory(id, view, setView, setErr);
@@ -220,6 +217,7 @@ function RoomPage({ id }: { id: string }) {
                 mood={mood}
                 nudge={nudge}
                 eyesOpen={setup}
+                picture={view.picture?.kind === "photo" ? view.picture.photo : undefined}
                 framed={view.framed}
                 doodle={view.doodle?.cells ?? null}
                 blanket={view.blanket}
@@ -285,7 +283,7 @@ function RoomPage({ id }: { id: string }) {
                 onDream={(dream) => setFound(dream.line)}
                 cake={!!view.milestone}
                 bothCalledHer={view.bothCalledHer}
-                onCapture={handleCaptureReady}
+                onCapture={sharing.handleCaptureReady}
               />
             </RoomStage>
             {roomProps && !editing && (
@@ -335,8 +333,8 @@ function RoomPage({ id }: { id: string }) {
                 setupTrigger={setupTrigger}
                 notes={notes}
                 notesTrigger={notesTrigger}
-                shareResult={shareResult}
-                onShare={() => void shareRoom()}
+                shareResult={sharing.shareResult}
+                onShare={() => void sharing.shareRoom()}
               />
             ) : view.youAreHer ? (
               <CatRoom
@@ -371,8 +369,8 @@ function RoomPage({ id }: { id: string }) {
                 account={account}
                 exit={exit}
                 ourDay={ourDay}
-                shareResult={shareResult}
-                onShare={() => void shareRoom()}
+                shareResult={sharing.shareResult}
+                onShare={() => void sharing.shareRoom()}
                 reload={load}
                 onError={setErr}
               />

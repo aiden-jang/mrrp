@@ -104,6 +104,16 @@ Gifts stay until the companion explicitly keeps one. Each placement has an ID, s
 gift cannot collect its replacement. The Durable Object checks the seat and placement in a transaction;
 the stored receipt drives both live confirmation and return-visit feedback. Attached words stay in history.
 
+The shared album keeps each drawing and portrait under its original author's archive.
+`album.ts` checks both active seats, pages through the archives and changes the wall frame
+without duplicating pictures. The room snapshot carries the framed item and album revision.
+`albumStorage.ts` moves archive ownership when a seat key rotates and erases the archive
+when that seat expires. A departed seat's pictures stay hidden during the undo period.
+
+`roomKeeps.ts` resolves a shelf selection against kept gifts and a music box recording
+against the completed piano round. The client sends the selection or round ID. The Worker
+reads the saved words or notes and records them alongside the pair's flower count.
+
 ## Canvas
 
 `Cat.tsx` is a single canvas engine with a stable draw loop. Refs deliver current props without

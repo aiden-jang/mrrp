@@ -57,7 +57,7 @@ async function timed(path: string, init?: RequestInit): Promise<Response> {
 }
 
 /* Typed per endpoint, so a misspelled field stops the build instead of being dropped in flight. */
-async function send<K extends keyof Bodies>(
+export async function send<K extends keyof Bodies>(
   path: `/api/room/${string}/${K}`,
   body: Bodies[K],
 ): Promise<Response> {
@@ -179,8 +179,8 @@ export async function fetchRoom(id: string, name?: string | null): Promise<RoomV
   return r.json() as Promise<RoomView>;
 }
 
-export async function doAct(id: string, action: Action): Promise<RoomView> {
-  const r = await send(`/api/room/${id}/act`, { me: myToken(id), action });
+export async function doAct(id: string, action: Action, photo?: Bodies["act"]["photo"]): Promise<RoomView> {
+  const r = await send(`/api/room/${id}/act`, { me: myToken(id), action, photo });
   if (!r.ok) throw new Error("That didn't work.");
   return r.json() as Promise<RoomView>;
 }

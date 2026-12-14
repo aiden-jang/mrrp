@@ -1,14 +1,22 @@
 import { useEffect, useId, useRef } from "react";
 import { roomFromPath } from "./api.js";
 import { useKeepsakes } from "./useKeepsakes.js";
-import { GIFTS, type RoomView } from "./types.js";
+import { GIFTS, type MemoryCommand, type RoomView } from "./types.js";
 import { GiftMark } from "./GiftMark.js";
 import { Icon } from "./RoomMarks.js";
 import d from "./RoomSides.module.css";
 import s from "./App.module.css";
 import k from "./KeptGifts.module.css";
 
-export function KeptGifts({ view }: { view: RoomView }) {
+export function KeptGifts({
+  view,
+  save,
+  pending,
+}: {
+  view: RoomView;
+  save: (command: MemoryCommand) => Promise<boolean>;
+  pending: boolean;
+}) {
   const saved = useKeepsakes(roomFromPath(), view.keptGift?.at);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -71,22 +79,58 @@ export function KeptGifts({ view }: { view: RoomView }) {
           {saved.page && (
             <>
               {saved.page.items.length ? (
-                <ol className={k.list}>
-                  {saved.page.items.map((item) => (
-                    <li key={item.id}>
-                      <span className={k.stamp}>
-                        <GiftMark gift={item.gift} />
-                      </span>
-                      <div>
-                        <h3>{GIFTS.find((g) => g.id === item.gift)?.label}</h3>
-                        {item.text && <p className={k.words}>{item.text}</p>}
-                        <time className={k.date} dateTime={new Date(item.at).toISOString()}>
-                          Kept {date.format(item.at)}
-                        </time>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
+                <>
+                  <p className={s.small}>
+                    Choose a gift to display above the door. Tap the shelf to see the date and any note.
+                  </p>
+                  <ol className={k.list} aria-label="Choose a kept gift for the shelf">
+                    {saved.page.items.map((item) => {
+                      const name = GIFTS.find((g) => g.id === item.gift)!.name;
+                      const words = item.text ? `${panelId}-words-${item.id}-${item.at}` : undefined;
+                      const selected = view.displayGift?.id === item.id && view.displayGift.at === item.at;
+                      return (
+                        <li key={item.id + ":" + item.at}>
+                          <button
+                            type="button"
+                            className={k.choice}
+                            aria-label={`Display ${name} kept ${date.format(item.at)} on the shelf`}
+                            aria-describedby={words}
+                            aria-pressed={selected}
+                            aria-disabled={pending || selected}
+                            onClick={() => {
+                              if (!pending && !selected)
+                                void save({ kind: "display", id: item.id, at: item.at });
+                            }}
+                          >
+                            <GiftMark gift={item.gift} />
+                            <span>{name}</span>
+                            {selected && (
+                              <svg aria-hidden className={k.check} viewBox="0 0 16 16">
+                                <path
+                                  d="M3 8l3.5 3.5L13 5"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2.2"
+                                />
+                              </svg>
+                            )}
+                          </button>
+                          <div>
+                            <time className={k.date} dateTime={new Date(item.at).toISOString()}>
+                              Kept {date.format(item.at)}
+                            </time>
+                            {item.text && (
+                              <p id={words} dir="auto" className={k.words}>
+                                {item.text}
+                              </p>
+                            )}
+                            {selected && <strong className={k.displayed}>On the shelf</strong>}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </>
               ) : (
                 <p className={s.small}>
                   {view.youAreHer

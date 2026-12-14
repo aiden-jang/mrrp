@@ -1,3 +1,4 @@
+import { memoryRoutes } from "./memoryRoutes.js";
 import { replyRoutes } from "./replyRoutes.js";
 import { touchRoutes } from "./touchRoutes.js";
 import { giftRoutes } from "./giftRoutes.js";
@@ -8,8 +9,8 @@ import { handleAnalytics } from "../../../analytics/worker.js";
 import { roomSetupRoutes } from "./roomSetupRoutes.js";
 import { Hono, type Context, type Next } from "hono";
 import { resolveSession } from "@aidenjang/auth-client";
-import type { Action, CatAct, Mood, Treat, Untrusted } from "./types.js";
-import { ACTIONS, CAT_GESTURE_ACTIONS, TREATS } from "./types.js";
+import type { CatAct, Mood, Treat, Untrusted } from "./types.js";
+import { CAT_GESTURE_ACTIONS, TREATS } from "./types.js";
 import type { Tally, TallyKey } from "./remembers.js";
 import type { Env } from "./env.js";
 import { ROOM_GONE } from "./room.js";
@@ -20,7 +21,6 @@ export { Room } from "./room.js";
 const app = new Hono<{ Bindings: Env }>();
 app.use("/api/*", privateResponses);
 const DOODLE_RE = /^[0-4]{135}$/;
-const VALID: Action[] = ACTIONS.map((a) => a.id);
 // Gifts carry her words through their own endpoint, never the wordless act route.
 const VALID_CAT_ACTS: CatAct[] = ["shelf", "box", ...CAT_GESTURE_ACTIONS];
 const VALID_TREATS: Treat[] = TREATS.map((t) => t.id);
@@ -111,15 +111,6 @@ app.get("/api/room/:id", async (c) => {
   const account = await accountOf(c.req.raw, c.env);
   const who = account.state === "signed-in" ? account.id : null;
   return c.json(await room(c.env, id).view(me, c.req.query("name") ?? null, who));
-});
-
-app.post("/api/room/:id/act", async (c) => {
-  const id = c.req.param("id");
-  const body = (await c.req.json().catch(() => null)) as Untrusted<"act"> | null;
-  if (!ROOM_RE.test(id) || !isSeatToken(body?.me) || !VALID.includes(body.action as Action)) {
-    return c.json({ error: "bad request" }, 400);
-  }
-  return c.json(await room(c.env, id).act(body.me, body.action as Action));
 });
 
 app.post("/api/room/:id/heract", async (c) => {
@@ -289,6 +280,7 @@ app.post("/api/room/:id/ourday", async (c) => {
 });
 
 app.route("/", replyRoutes);
+app.route("/", memoryRoutes);
 app.route("/", giftRoutes);
 app.route("/", touchRoutes);
 app.route("/", roomSetupRoutes);

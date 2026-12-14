@@ -136,7 +136,7 @@ export function CompanionRoom({
       </section>
 
       <section className={d.tools} aria-label="Notes and room details">
-        <KeptGifts view={view} />
+        <KeptGifts view={view} save={actions.saveMemory} pending={actions.memoryPending} />
         <RoomTool
           icon="book"
           ref={history.trigger}
