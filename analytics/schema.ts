@@ -27,11 +27,3 @@ export function isAnalyticsEvent(value: unknown): value is AnalyticsEvent {
     keys.length === 1 && typeof event.name === "string" && (ACTIONS as readonly string[]).includes(event.name)
   );
 }
-
-// Confirmed server operations cannot be fabricated through the anonymous browser endpoint.
-export const BROWSER_ACTIONS: readonly string[] = ACTIONS;
-export function isBrowserAnalyticsEvent(value: unknown): value is AnalyticsEvent {
-  if (!isAnalyticsEvent(value)) return false;
-  const name = value.name;
-  return name === "page_view" || BROWSER_ACTIONS.includes(name);
-}

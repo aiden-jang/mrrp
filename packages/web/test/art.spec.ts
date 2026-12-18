@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { MOODS, type Clock, type Mood } from "../src/types.js";
 import { RESPONSES } from "../src/moods.js";
-import { FACE_KEYS } from "../src/faces.js";
+import { FACES } from "../src/faces.js";
 import { LOOKS, EYES, timezones } from "../src/looks.js";
 import { POSES, BED, DOOR, FRAME, MRRP, PLANT, SHELF, TAIL, WINDOW, type Sprite } from "../src/sprites.js";
 import { sceneFor, hourIn, lightPhaseAt } from "../src/hours.js";
 
+const FACE_KEYS = Object.keys(FACES);
 const ALL_SPRITES: [string, Sprite][] = [
   ...Object.entries(POSES),
   ["tail", TAIL],

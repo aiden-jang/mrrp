@@ -1,4 +1,4 @@
-# Development notes
+# Development and deployment
 
 Use a disposable local room when checking states that take time to reach. The normal setup is
 in [README](../README.md).
@@ -37,3 +37,24 @@ Browser journeys refuse an existing server. If a manual room is already open, se
 `pnpm run verify`. Defaults are 34601 and 34602. One Worker serves the already-built app,
 API, and sockets. Journeys retain their own storage and never reuse the manual room.
 They disable external auth/weather calls and do not need local `.dev.vars` settings.
+
+## Room access and sharing
+
+Save a recovery code or link an account to return from another browser. If someone else
+received a room export, use **Room & account → refresh room access** to rotate your browser
+key. Your recovery code, other rooms and the other seat keep their access. Blocked storage
+prevents claiming a seat that would be lost on reload.
+
+**Make a postcard** downloads a room image. Where supported, **Share postcard** opens
+the native share sheet separately. Cancelling it should leave downloads alone. Check that
+a failed invitation copy leaves a selectable link and a retry.
+
+## Deployment
+
+One Cloudflare Worker serves the app and API. CI deploys the verified web artifact on
+`main` using a Workers-scoped `CLOUDFLARE_API_TOKEN` repository secret. An authenticated
+operator can run `pnpm run deploy` from the root to build the web app and deploy locally
+built assets to production. Durable Object migrations live in `packages/worker/wrangler.toml`.
+
+The web manifest references the install previews under `packages/web/public/screenshots/`.
+Use only disposable room data when refreshing them. The current previews predate the copy refresh.

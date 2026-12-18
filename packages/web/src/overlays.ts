@@ -1,5 +1,5 @@
 // Bits drawn over the sprite rather than in it. Every number here has been wrong at least once.
-import { BED, FRAME, POSES, type Pose } from "./sprites.js";
+import { FRAME, POSES, type Pose } from "./sprites.js";
 
 // Placed by hand. Stepping them by a loop leaves a half-width gap at one end of a symmetric bed.
 export const BED_STRIPES = [5, 8, 11, 14];
@@ -56,6 +56,3 @@ export function eyeHighlights(pose: Pose): { l: number; r: number; row: number }
   const ox = POSES[pose].ox;
   return { l: (cols[0] ?? 0) + ox, r: (cols[1] ?? 0) + ox, row };
 }
-
-export const poseGrid = (pose: Pose): string[] => POSES[pose].rows;
-export const bedGrid = (): string[] => BED.rows;

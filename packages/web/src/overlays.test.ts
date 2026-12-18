@@ -17,11 +17,9 @@ import {
   GROOM,
   KNEAD,
   YAWN,
-  bedGrid,
-  poseGrid,
 } from "./overlays.js";
 import { DOODLE_H, DOODLE_W } from "./doodle.js";
-import { FRAME, FRAME_HOLE, POSES, type Pose } from "./sprites.js";
+import { BED, FRAME, FRAME_HOLE, POSES, type Pose } from "./sprites.js";
 
 const cellAt = (rows: string[], x: number, y: number) => rows[y]?.[x] ?? ".";
 const POSE_NAMES = Object.keys(POSES) as Pose[];
@@ -29,7 +27,7 @@ const POSE_NAMES = Object.keys(POSES) as Pose[];
 describe("washing", () => {
   it("puts the paw on her face in every pose, and never on an eye", () => {
     for (const pose of POSE_NAMES) {
-      const rows = poseGrid(pose);
+      const rows = POSES[pose].rows;
       for (const dx of [0, 1]) {
         for (const dy of [0, 1]) {
           const cell = cellAt(rows, GROOM.pawX + dx, GROOM.pawY + dy + faceShift(pose));
@@ -42,7 +40,7 @@ describe("washing", () => {
 
   it("puts the tongue on her face too, and next to the mouth rather than through it", () => {
     for (const pose of POSE_NAMES) {
-      const rows = poseGrid(pose);
+      const rows = POSES[pose].rows;
       const ty = GROOM.tongueY + faceShift(pose);
       expect(cellAt(rows, GROOM.tongueX, ty), `${pose} tongue`).not.toBe(".");
       expect(cellAt(rows, GROOM.tongueX, ty), `${pose} tongue on the mouth`).not.toBe("m");
@@ -52,7 +50,7 @@ describe("washing", () => {
 
 describe("kneading", () => {
   it("moves the loaf's actual paws", () => {
-    const rows = poseGrid("loaf");
+    const rows = POSES.loaf.rows;
     for (const start of [KNEAD.left, KNEAD.right]) {
       for (let i = 0; i < KNEAD.w; i++) {
         expect(cellAt(rows, start + i, KNEAD.y), `paw cell ${start + i}`).toBe("d");
@@ -61,7 +59,7 @@ describe("kneading", () => {
   });
 
   it("lifts them into her body and not into the floor", () => {
-    const rows = poseGrid("loaf");
+    const rows = POSES.loaf.rows;
     for (const start of [KNEAD.left, KNEAD.right]) {
       expect(cellAt(rows, start, KNEAD.y - 1), "the row above a paw").not.toBe(".");
     }
@@ -71,7 +69,7 @@ describe("kneading", () => {
 describe("the ear twitch", () => {
   it("lands beside an ear in every pose", () => {
     for (const pose of POSE_NAMES) {
-      const rows = poseGrid(pose);
+      const rows = POSES[pose].rows;
       for (const x of [EAR.left, EAR.right]) {
         const here = cellAt(rows, x, EAR.y);
         const inward = cellAt(rows, x === EAR.left ? x + 1 : x - 1, EAR.y);
@@ -84,7 +82,7 @@ describe("the ear twitch", () => {
 describe("the yawn", () => {
   it("opens the mouth row and not the nose above it", () => {
     for (const pose of POSE_NAMES) {
-      const rows = poseGrid(pose);
+      const rows = POSES[pose].rows;
       const row = rows[YAWN.y + faceShift(pose)] ?? "";
       expect(row.includes("m"), `${pose} yawn row is the mouth`).toBe(true);
     }
@@ -93,13 +91,13 @@ describe("the yawn", () => {
 
 describe("the bed stripes", () => {
   it("all land on the cushion", () => {
-    const rows = bedGrid();
+    const rows = BED.rows;
     const mid = Math.floor(rows.length / 2);
     for (const x of BED_STRIPES) expect(cellAt(rows, x, mid), `stripe at ${x}`).toBe("b");
   });
 
   it("mirror about the middle of the bed, so the gaps at each end match", () => {
-    const rows = bedGrid();
+    const rows = BED.rows;
     const cushion = [...rows[Math.floor(rows.length / 2)]!].flatMap((c, i) => (c === "b" ? [i] : []));
     const first = Math.min(...cushion);
     const last = Math.max(...cushion);
@@ -123,7 +121,7 @@ describe("the picture frame", () => {
 describe("her eye highlights", () => {
   it("lands on the highlight cells the sprite already has", () => {
     for (const pose of POSE_NAMES) {
-      const rows = poseGrid(pose);
+      const rows = POSES[pose].rows;
       const { l, r, row } = eyeHighlights(pose);
       const ox = POSES[pose].ox;
       expect(cellAt(rows, l - ox, row), `${pose} left highlight`).toBe("h");
@@ -133,7 +131,7 @@ describe("her eye highlights", () => {
 
   it("finds the row the eyes are actually on, pose by pose", () => {
     for (const pose of POSE_NAMES) {
-      const rows = poseGrid(pose);
+      const rows = POSES[pose].rows;
       const { row } = eyeHighlights(pose);
       expect(rows[row]?.includes("e"), `${pose} highlight row has eyes on it`).toBe(true);
     }
@@ -141,7 +139,7 @@ describe("her eye highlights", () => {
 
   it("leaves room to shift without falling off her face", () => {
     for (const pose of POSE_NAMES) {
-      const rows = poseGrid(pose);
+      const rows = POSES[pose].rows;
       const { l, r, row } = eyeHighlights(pose);
       const ox = POSES[pose].ox;
       for (const col of [l - ox - 1, l - ox + 1, r - ox - 1, r - ox + 1]) {
@@ -154,7 +152,7 @@ describe("her eye highlights", () => {
 describe("the collar", () => {
   it("sits on the cat in every pose, band and tag", () => {
     for (const pose of POSE_NAMES) {
-      const rows = poseGrid(pose);
+      const rows = POSES[pose].rows;
       const { ox, oy } = POSES[pose];
       const c = COLLAR[pose];
       const row = c.dy - oy;
@@ -169,7 +167,7 @@ describe("the collar", () => {
   // so her neck is beside her head rather than under it.
   it("never covers a part of her face", () => {
     for (const pose of POSE_NAMES) {
-      const rows = poseGrid(pose);
+      const rows = POSES[pose].rows;
       const { ox, oy } = POSES[pose];
       const c = COLLAR[pose];
       const row = c.dy - oy;

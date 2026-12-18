@@ -1,13 +1,13 @@
 # Art references
 
-These images are references for composition, lighting, and material treatment. They are not shipped
-as runtime room layers until they have been translated into consistent, interaction-safe assets.
+Use the [authored pose sheet](cute-character-study.svg) for the current cat and the lighting studies
+for atmosphere. The live room draws its own sprites and geometry. See [art direction](../../ART.md).
 
 ## Golden-hour room concept v1
 
 File: `golden-hour-room-concept-v1.png`
 
-Role: approved direction reference for the first Mrrp art pass.
+The golden-hour study guides the light and materials. The live canvas defines the layout.
 
 Generated with the built-in image generation model using the existing Mrrp social image as an
 identity and palette reference.
@@ -22,58 +22,11 @@ Prompt:
 > shadows, and quiet environmental storytelling. No text, logo, UI, watermark, smooth vector
 > gradients, photorealism, 3D rendering, anime styling, extra animals, or people.
 
-## Cat model sheet v1
-
-File: `cat-model-sheet-v1.png`
-
-Role: proportion and silhouette reference for the five core runtime poses. The generated pixels are
-not shipped directly; each pose is translated into Mrrp's semantic palette grid so fur, belly, and
-eye customization continue to work.
-
-Generated with the built-in image generation model using the approved room concept and original
-Mrrp social image as references.
-
-Prompt:
-
-> Create a clean pixel-art character model sheet of the exact same ginger cat in five separated
-> full-body poses: compact loaf, upright sit, standing side profile with tail raised, playful rear-up
-> pose with one paw extended, and alert ears-up sit. Lock head size, ear spacing, eye placement,
-> cream markings, outline, paws, body proportions, and tail thickness across every pose. Use crisp
-> uniform square pixels, a limited ginger, cream, chocolate, green, pink, and white palette, neutral
-> studio lighting, and a plain warm ivory background. No text, labels, scenery, shadows, accessories,
-> extra animals, perspective distortion, 3D, vector, painterly, anime, or photorealistic rendering.
-
-## Cat motion sheet v1
-
-File: `cat-motion-sheet-v1.png`
-
-Role: silhouette and anatomy reference for four motion-specific runtime poses: walk, stretch,
-pounce, and box peek. As with the core sheet, the reference is translated into semantic grid
-sprites rather than bundled into the live renderer, preserving instant loading and cat colors.
-
-Generated with the built-in image generation model using `cat-model-sheet-v1.png` as the locked
-character reference.
-
-Prompt:
-
-> Create a second clean model sheet showing exactly four additional poses of the same
-> ginger-and-cream cat: walking in profile, a full-body forward stretch with front paws extended and
-> hips raised, a low playful pounce with front paws forward, and peeking from a cardboard box with
-> paws hooked over the rim. Use crisp hand-authored 16-bit pixel art with one consistent logical
-> pixel size. Arrange the four poses in one evenly spaced horizontal row with ample whitespace and
-> no labels. Match the reference's ginger fur, cream muzzle, chest and paws, dark chocolate outline,
-> pink nose and ears, and green eyes. Preserve the exact head size, ear spacing, eye placement,
-> muzzle shape, limb proportions, outline weight, and palette. The box is plain warm kraft brown.
-> No anatomy drift, extra limbs or tails, mixed pixel sizes, antialiasing, gradients, shadows,
-> scenery, text, watermark, costumes, or accessories.
-
 ## Room lighting study v1
 
 File: `room-lighting-study-v1.png`
 
-Role: locked lighting reference for dawn, clear afternoon, golden hour, and late night. The runtime
-uses authored palette chapters and Canvas details rather than shipping the study itself, so the room
-still follows the cat's timezone, loads offline, and stays interactive.
+Use these four lighting references for dawn, clear afternoon, golden hour and late night.
 
 Generated with the built-in image generation model using `golden-hour-room-concept-v1.png` as the
 locked composition, character, furniture, and pixel-style reference.
@@ -91,12 +44,3 @@ Prompt:
 > lavender, and honey palette. Keep the cat as the highest-contrast object. No labels, text, UI,
 > extra furniture, weather icons, neon, harsh black shadows, full-screen overlays, photorealism, 3D,
 > smooth gradients, antialiasing, mixed pixel sizes, or watermark.
-
-## Cute character study
-
-File: `cute-character-study.svg`
-
-Role: authored model sheet rendered from the current cat artwork and eye painter, with the same
-collar landmarks as the live scene. It covers quiet and active poses at a common pixel scale.
-This is a review reference, not a runtime background. The generated joint concept shown in the
-conversation guided softer materials and expressive shapes; the committed SVG uses runtime geometry.

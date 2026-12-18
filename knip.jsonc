@@ -3,7 +3,7 @@
   "workspaces": {
     ".": {
       "entry": ["scripts/*.mjs"],
-      "project": ["scripts/*.mjs"],
+      "project": ["scripts/*.mjs", "analytics/**/*.ts"],
     },
     "packages/shared": {
       "project": ["src/**/*.ts"],

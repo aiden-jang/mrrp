@@ -103,7 +103,14 @@ A message from the other person gets the visual weight of a handwritten letter.
 The voice is warm, nonchalant and dry. “A room for two. One of you is the cat.” states the
 premise. Address the cat as “you” on her side. Keep errors, recovery, deletion and sharing
 outcomes literal. Time away never causes neglect, decay or attendance pressure.
-See the [copy plan](docs/copy-plan.md) and [art direction](ART.md).
+The companion sees the cat’s name. Match captions to the actual pose and use plain support
+for quiet moods. Keep humor out of recovery, consent and destructive actions. Opening an
+invitation never claims a seat. Distinguish leaving a seat from deleting the room for both people.
+
+The default notes live in `packages/worker/src/notes.ts`. Preserve the order, existing
+progress and final note. Companion-written notes take precedence. Never rewrite saved replies,
+quotations or drawings when changing defaults. A message can acknowledge a confirmed save
+without implying that the other person saw it. See [art direction](ART.md).
 
 ## Layout
 
@@ -212,10 +219,10 @@ illustrated buttons depth. Use line icons for utilities.
 
 ## Character and material refinement
 
-The cat's round eyes and tucked paws lead the cute character pass. Brushing leans into a stroke,
+Keep the cat’s round eyes and tucked paws. Brushing leans into a stroke,
 then settles; company softens the face. Notes have a folded paper edge, the action dock has a soft
 pressed surface, and postcards keep a small pixel border mark. Sage curtains and quilted fabric
-carry the room's material palette. [ART.md](ART.md) records the authored models and visual review limits.
+carry the room's material palette. [ART.md](ART.md) records the authored models and their visual constraints.
 
 Cat-initiated affection uses one contextual control below her action dock. She can ask for pets,
 cancel her request, or nuzzle during contact. Requests expire quietly without a countdown.
@@ -227,11 +234,3 @@ a brief choice by the cat's person and leaves her mood and written replies alone
 wait during petting and hold their position in the room. She waits for one reaction to finish
 before choosing another.
 Reduced motion shows the settled pose, covered face or larger pupils without the transition.
-
-## Historical review of the earlier interface
-
-The earlier refinement preserved the cat artwork and interaction coordinates. Geometry checks
-covered pixel ratios and short windows and caught a deliberate return to the smaller wide-room
-fit. Builds, frontend tests, type checking, lint, formatting and repository checks passed during
-that pass. Local port restrictions blocked browser journeys and fresh screenshots. Registry
-DNS blocked the audit, and the available Node runtime was outside the declared range.

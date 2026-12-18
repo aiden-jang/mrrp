@@ -5,8 +5,7 @@ quilted fabric and window light carry the scene. The surrounding interface shift
 sage by day to forest green at night. [DESIGN.md](DESIGN.md) records the interface system.
 
 Image studies guide composition and character; the interactive scene is authored Canvas work.
-The earlier [golden-hour study](docs/art/golden-hour-room-concept-v1.png) remains an atmosphere
-reference, not the current cat model or layout, and is not a runtime asset.
+Use the [lighting studies](docs/art/README.md) for atmosphere and the pose sheet below for the cat.
 
 ## The scene owns its pixels
 
@@ -23,7 +22,7 @@ the props; `roomShell.ts` paints architecture, materials and light. `Cat.tsx` ow
 and layering, with expression and collar placement in `overlays.ts`. No image model or
 external asset request runs in the room.
 
-Movement still uses the same 100 by 80 world. Most new art uses half-cell details;
+Movement uses a 100 by 80 world. Most art uses half-cell details, and
 `roomPainter.ts` aligns them to whole device pixels. The viewport can widen to show more of
 the room without stretching it. A very short landscape window uses the coarse grid so the
 entrance controls remain visible. Postcards preserve the captured scene's proportions.
@@ -39,18 +38,10 @@ with the visible furniture. The cat's round eyes have small tracking pupils and 
 Blinks use curved lids; winks close one eye. Eyes, collar and expressions follow her pose.
 Closed eyes keep her face color; custom colors survive every pose.
 
-Landed as authored Canvas work: whole-pixel rendering (one logical pixel is a whole number of device
-pixels, or the floorboards come out at two different widths); the cat lit by the room, with a rim from
-the window and a shadow that leans with the light; the chrome going dark when the room does, as two
-palettes rather than a crossfade; wall texture, floorboard depth, the rug and the window architecture;
-the living-room states, the mood and secret responses; her voice pitched per coat, her purr following
-her mood and deepening while she is held, and settling a few percent over her first year; a small cat-face tab icon in her actual coat; a collar she wears once both of them have called her by
-name; an empty frame and a pixel sheet either of them can draw on; a worn patch on the rug where she has taken to sitting; one swipe
-at the moth per visit, which she always misses; and the pointer becoming the same paw as the credit
-line.
-
-Deliberately not done: anything that could make the room worse over time, which rules out most of what
-"living" usually means.
+The room lights the cat with a window rim and a shadow that follows the light. Day and
+night use distinct interface palettes. Her coat affects her voice, and her purr responds to
+mood and contact. A collar appears once both people have called her by name. Keep the
+small discoveries, including the worn patch on the rug and her missed swipe at the moth.
 
 ## What must survive
 
@@ -135,7 +126,7 @@ Ceramic glaze, an open mug handle, cushion stitching, cabinet books and clustere
 the same palette roles as the room. Stronger golden-hour light, moonlight and lamp light sit
 under the floor seams and fabric details so those materials remain readable.
 
-## The cute character pass
+## Character and expression
 
 The [authored pose sheet](docs/art/cute-character-study.svg) records one face across the pose envelopes.
 Round irises, two small catchlights, a pink nose, low weight and tucked paws carry the character.
@@ -148,9 +139,3 @@ holding the face above the rim. Reduced motion keeps content expressions and sti
 Sage curtains, a quilted cushion and the mug's small maker's mark carry the room's softer materials.
 Folded note edges and tactile dock controls echo the room without changing touch targets.
 Postcards retain the captured scene, local day/night treatment, actual name and date.
-
-### Historical review of the character pass
-
-Review covered the authored models and recorded day, night and quiet-mood Canvas frames.
-Host permissions blocked browser launch during that pass. The pose sheet documents the
-artwork only.

@@ -1,5 +1,5 @@
 // prettier-ignore
-const FACES: Record<string, string[]> = {
+export const FACES: Record<string, string[]> = {
   good:     [".x...x.", ".......", "x.....x", ".xxxxx.", "......."],
   tired:    ["xxx.xxx", ".......", "..xxx..", ".......", "......."],
   stressed: [".x...x.", ".......", "xx.x.xx", ".......", "x......"],
@@ -10,8 +10,6 @@ const FACES: Record<string, string[]> = {
   done:     ["xx...xx", ".......", ".xxxxx.", ".......", "......."],
   horny:    [".x...xx", ".......", "..xxx..", "...x...", "......."],
 };
-
-export const FACE_KEYS = Object.keys(FACES);
 
 export function MoodFace({ mood, color, size = 21 }: { mood: string; color: string; size?: number }) {
   const rows = FACES[mood];
