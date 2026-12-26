@@ -32,12 +32,17 @@ it("keeps each note with its answer, preserving order, standalone lines and gift
     ]),
   );
   expect(screen.getByText("Welcome back, Rowan")).toBeTruthy();
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  expect(screen.getByText("It made me laugh.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Earlier moments (2)" }));
   const [answer, line, gift] = screen.getAllByRole("listitem");
   expect(answer!.textContent).toMatch(/Pip replied.*You always take.*It made me laugh/);
   expect(answer!.querySelector("time")?.dateTime).toBe(new Date(at).toISOString());
   expect(within(answer!).getByText("6:14 pm")).toBeTruthy();
   expect(line!.textContent).toMatch(/Pip left a message.*I read the one about the bus/);
   expect(gift!.textContent).toMatch(/Pip left you a moth.*Mar 31.*He was on the window/);
+  fireEvent.click(screen.getByRole("button", { name: "Show just the latest" }));
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
 });
 
 it("shows drawing-only replies and lets each drawing expand independently", () => {
@@ -47,6 +52,7 @@ it("shows drawing-only replies and lets each drawing expand independently", () =
       { kind: "drawn", at: at - 1, cells: drawing },
     ]),
   );
+  fireEvent.click(screen.getByRole("button", { name: "Earlier moments (1)" }));
   const reply = screen.getByRole("button", { name: "Enlarge Pip’s reply drawing" });
   const frame = screen.getByRole("button", { name: "Enlarge Pip’s drawing" });
   expect(reply.closest("li")?.textContent).toContain("Draw me something?");
@@ -101,6 +107,7 @@ it("respects both roles and shows no hint of an undisclosed find", () => {
     ),
   );
   expect(screen.getByText("Welcome back, Pip")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Earlier moments (6)" }));
   expect(screen.getByText("Rowan found something in here you haven't seen yet.")).toBeTruthy();
   expect(screen.getByText("Rowan found that you come when called too.")).toBeTruthy();
   expect(screen.getByText("Rowan brushed you.")).toBeTruthy();
@@ -118,5 +125,6 @@ it("reports moods and taken treats to the companion", () => {
     ]),
   );
   expect(screen.getByText("Pip said she was happy.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Earlier moments (1)" }));
   expect(screen.getByText("Pip got into the catnip you left out.")).toBeTruthy();
 });

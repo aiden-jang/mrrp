@@ -82,6 +82,9 @@
   padding-inline: 14px;
 }
 
+.writing:first-child {
+  padding-top: 0;
+}
 .status {
   min-height: 66px;
   border-bottom: 1px solid var(--line2);
@@ -357,6 +360,7 @@
 
 @media (max-width: 365px) {
   .choices button {
+    flex-direction: column;
     font-size: 13px;
     gap: 4px;
   }

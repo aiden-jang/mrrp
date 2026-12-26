@@ -163,18 +163,20 @@ export function comfortMoment({
   const nuzzling = !busy && affection?.kind === "nuzzle" && affection.until > time;
   const progress = nuzzling ? 1 - Math.min(1, (affection.until - time) / NUZZLE_MS) : 0;
   const nuzzle = Math.sin(Math.PI * progress);
+  const follow = Math.max(0, (progress * NUZZLE_MS - 160) / (NUZZLE_MS - 160));
   return {
+    curl: reduced ? 0 : Math.round(4 * Math.sin(Math.PI * follow)),
     asking: !busy && affection?.kind === "ask" && affection.until > time,
     lift:
       reduced || busy || reacting
         ? 0
-        : Math.round((content * (touch ? 0.5 + touch.chin : 1) + nuzzle) * 2) / 2,
+        : Math.round((content * (touch ? 0.75 + touch.chin : 1) + nuzzle) * 2) / 2,
     lean:
       reduced || busy || reacting
         ? 0
         : Math.round(
             ((touch ? touch.side * petDepth * 1.5 : Math.sign(side) * brush) +
-              nuzzle * (Math.sign(side) || 1) * 2) *
+              nuzzle * (Math.sign(touch?.side ?? side) || 1) * 2) *
               2,
           ) / 2,
     softEyes: nuzzling || content > 0.35 || (!busy && stayDepth > 0.45),

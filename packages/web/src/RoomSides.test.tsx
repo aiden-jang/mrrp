@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { CatRoom } from "./CatRoom.js";
 import { CompanionRoom } from "./CompanionRoom.js";
+import { Keepsakes } from "./RoomExtras.js";
 import type { RoomView } from "./types.js";
 
 afterEach(cleanup);
@@ -18,10 +19,9 @@ const room = (view: Partial<RoomView>) => ({
   history: { trigger: createRef<HTMLButtonElement>(), panel: null, loading: false, open: vi.fn() },
   theirLive: [],
   now: Date.now(),
-  mobileTools: <button>Make a postcard</button>,
 });
 
-it("puts the note and its reply before other tools, keeping a new line separate from a reply", async () => {
+it("puts the note and its reply before other tools, keeping a new line separate from a reply", () => {
   const start = vi.fn();
   const tell = vi.fn();
   const props = room({
@@ -37,14 +37,17 @@ it("puts the note and its reply before other tools, keeping a new line separate 
       sayBox={{ open: false, start } as unknown as ComponentProps<typeof CatRoom>["sayBox"]}
     />,
   );
-  fireEvent.click(screen.getByText("Open your note"));
-  await screen.findByText("Fold your note");
+  const fold = screen.getByText("Open your note");
+  const letter = fold.closest("details")!;
+  fireEvent.click(fold);
+  expect(letter.open).toBe(true);
+  fireEvent(letter, new Event("toggle"));
+  expect(screen.getByText("Fold your note")).toBeTruthy();
   const buttons = screen.getAllByRole("button");
   const reply = screen.getByRole("button", { name: "Say something back" });
-  const postcard = screen.getByRole("button", { name: "Make a postcard" });
+
   const mood = screen.getByRole("button", { name: "happy", pressed: true });
-  expect(buttons.indexOf(reply)).toBeLessThan(buttons.indexOf(postcard));
-  expect(buttons.indexOf(postcard)).toBeLessThan(buttons.indexOf(mood));
+  expect(buttons.indexOf(reply)).toBeLessThan(buttons.indexOf(mood));
   fireEvent.click(reply);
   expect(start).toHaveBeenCalledWith(2);
   fireEvent.click(screen.getByRole("button", { name: /Your last reply/ }));
@@ -78,8 +81,10 @@ it("keeps the companion’s notes, item controls and history focus target distin
   expect(boxOut).toHaveBeenCalledWith(true);
   fireEvent.click(screen.getByRole("button", { name: "Yarn", pressed: true }));
   expect(leaveOut).toHaveBeenCalledWith("yarn");
+  render(<Keepsakes {...props} actions={{} as Props["actions"]} />);
   const history = screen.getByRole("button", { name: "Your notes & replies" });
   expect(props.history.trigger.current).toBe(history);
   fireEvent.click(history);
   expect(props.history.open).toHaveBeenCalledOnce();
+  expect(screen.queryByText(/hasn’t shared/)).toBeNull();
 });

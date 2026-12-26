@@ -281,14 +281,17 @@ try {
       await her.getByLabel("Your answer", { exact: true }).fill("괜찮아 🌱\n".repeat(20).trim());
       await capture(her, "reply", width, errors);
       await her.getByRole("button", { name: "Never mind", exact: true }).click();
-      await her.getByRole("button", { name: "Everything he's written you", exact: true }).click();
+      await her.getByText("Keepsakes", { exact: true }).click();
+      await her.getByRole("button", { name: "Your notes & replies", exact: true }).click();
       await her.getByRole("region", { name: "Your notes & replies" }).waitFor();
       await capture(her, "history", width, errors);
       await her.getByRole("button", { name: "Close", exact: true }).click();
+      await her.getByText("Around the room", { exact: true }).click();
       await her.getByRole("button", { name: /Draw something for the frame/ }).click();
       await her.getByRole("button", { name: /^Row 1, column 1:/ }).click();
       await capture(her, "drawing", width, errors);
       await her.getByRole("button", { name: "Cancel", exact: true }).click();
+      await page.getByText("Keepsakes", { exact: true }).click();
       await page.getByRole("button", { name: "Make a postcard", exact: true }).click();
       await page.getByRole("region", { name: "Your postcard", exact: true }).waitFor();
       await capture(page, "postcard", width, errors);

@@ -1,12 +1,9 @@
-import { PhotoAlbum } from "./PhotoAlbum.js";
-import { WaterPlant } from "./RoomKeeps.js";
-import { WindowDrawingPanel } from "./WindowDrawingPanel.js";
 import { HideSeekControls } from "./HideSeekControls.js";
 import s from "./App.module.css";
 import { Pixel } from "./Pixels.js";
 import d from "./RoomActionDock.module.css";
 import type { Action, RoomView } from "./types.js";
-import { ACTIONS, CAT_ACTS } from "./types.js";
+import { ACTIONS } from "./types.js";
 import type { useRoomActions } from "./useRoomActions.js";
 import { CatAffectionControls } from "./CatAffectionControls.js";
 import { CatReactionControls } from "./CatReactionControls.js";
@@ -21,6 +18,7 @@ export function RoomActionDock({
   did: string | null;
 }) {
   const { strokes, setStrokes, sitWith, act, waitAtDoor, settleIn, catAct } = actions;
+  const priority = actions.affection?.kind === "ask" ? "pet" : "sit";
   return (
     <section className={d.dock} aria-label={view.youAreHer ? "Be a cat about it" : "Keep her company"}>
       <fieldset
@@ -30,8 +28,10 @@ export function RoomActionDock({
       >
         {view.youAreHer ? (
           <>
+            <CatAffectionControls view={view} actions={actions} />
+            <CatReactionControls view={view} actions={actions} />
             <button
-              className={`${s.btn} ${s.btnGo}`}
+              className={s.btn}
               aria-pressed={view.sittingWithYou ? view.settled : view.waitingAtDoor}
               onClick={() =>
                 void (view.sittingWithYou ? settleIn(!view.settled) : waitAtDoor(!view.waitingAtDoor))
@@ -48,34 +48,10 @@ export function RoomActionDock({
                     : "Wait by the door"}
               </span>
             </button>
-            {CAT_ACTS.filter((a) => a.id !== "gift").map((a) => {
-              const noBox = a.id === "box" && !view.boxOut;
-              const done = a.id === "shelf" ? view.shelfDown : view.box;
-              return (
-                <button
-                  key={a.id}
-                  className={s.btn}
-                  aria-pressed={done}
-                  disabled={noBox}
-                  onClick={() => void catAct(a.id)}
-                >
-                  <Pixel size={32} kind={a.id} />
-                  <span>
-                    {noBox
-                      ? "No box out"
-                      : a.id === "box" && view.box
-                        ? "Get out of the box"
-                        : a.id === "shelf"
-                          ? "Knock the mug"
-                          : a.label}
-                  </span>
-                </button>
-              );
-            })}
-            <a href="#cat-gift" className={s.btn}>
-              <Pixel size={32} kind="gift" />
-              <span>Leave him something</span>
-            </a>
+            <button className={s.btn} aria-pressed={view.shelfDown} onClick={() => void catAct("shelf")}>
+              <Pixel size={32} kind="shelf" />
+              <span>Knock the mug</span>
+            </button>
           </>
         ) : (
           ACTIONS.map((a) => {
@@ -87,7 +63,7 @@ export function RoomActionDock({
                 key={a.id}
                 disabled={a.id === "photo" && (actions.memoryPending || actions.drawing)}
                 aria-pressed={on}
-                className={a.id === "sit" ? `${s.btn} ${s.btnGo}` : s.btn}
+                className={a.id === priority ? `${s.btn} ${s.btnGo}` : s.btn}
                 onClick={() => {
                   if (a.id === "sit") return void sitWith(!view.sittingWith);
                   if (a.id === "brush") return setStrokes(brushing ? null : 0);
@@ -109,6 +85,18 @@ export function RoomActionDock({
           })
         )}
       </fieldset>
+      {view.youAreHer && (view.boxOut || view.box) && (
+        <button
+          type="button"
+          className={d.box}
+          disabled={!!view.hideSeek || actions.hideSeekPending}
+          aria-pressed={view.box}
+          onClick={() => void catAct("box")}
+        >
+          <Pixel kind="box" size={26} />
+          {view.box ? "Get out of the box" : "Get in the box"}
+        </button>
+      )}
       {strokes !== null && !view.youAreHer && !view.hideSeek && (
         <p className={d.feedback} aria-live="polite">
           Brush her: drag across {view.cat.name}, back and forth, or focus the scene and press Enter.
@@ -116,27 +104,26 @@ export function RoomActionDock({
       )}
       {!view.youAreHer && (
         <p className={d.feedback} aria-live="polite">
-          {actions.freshPhoto && view.picture?.id === actions.freshPhoto
-            ? "On the wall and saved in the album."
-            : did && did !== "saved"
-              ? `She'll see that you ${did}.`
-              : null}
+          {actions.freshPhoto && view.picture?.id === actions.freshPhoto ? (
+            <>
+              On the wall and saved in the album.{" "}
+              <button type="button" className={d.fresh} onClick={actions.openAlbum}>
+                See photo
+              </button>
+            </>
+          ) : did && did !== "saved" ? (
+            `She'll see that you ${did}.`
+          ) : null}
         </p>
       )}
       <div className={d.secondary}>
-        <CatAffectionControls view={view} actions={actions} />
-        <CatReactionControls view={view} actions={actions} />
+        {!view.youAreHer && (
+          <>
+            <CatAffectionControls view={view} actions={actions} />
+            <CatReactionControls view={view} actions={actions} />
+          </>
+        )}
         <HideSeekControls view={view} actions={actions} />
-        <WindowDrawingPanel actions={actions} />
-        <PhotoAlbum
-          id={actions.roomId}
-          view={view}
-          save={actions.saveMemory}
-          pending={actions.memoryPending}
-          open={actions.albumOpen}
-          onOpenChange={actions.setAlbumOpen}
-        />
-        <WaterPlant view={view} save={actions.saveMemory} pending={actions.memoryPending} />
       </div>
     </section>
   );

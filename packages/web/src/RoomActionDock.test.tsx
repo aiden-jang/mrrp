@@ -115,7 +115,7 @@ it("settles into company instead of sending the cat to the door", () => {
 
 it("requires a box to be out and offers a way out once she is inside", () => {
   const { actions, update } = dock({ youAreHer: true, boxOut: false, box: false });
-  fireEvent.click(screen.getByRole("button", { name: "No box out" }));
+  expect(screen.queryByRole("button", { name: /box/i })).toBeNull();
   expect(actions.catAct).not.toHaveBeenCalled();
   update({ boxOut: true, box: true });
   fireEvent.click(screen.getByRole("button", { name: "Get out of the box" }));
@@ -125,8 +125,8 @@ it("requires a box to be out and offers a way out once she is inside", () => {
 it("keeps the four illustrated actions separate from her hiding spots through a round", () => {
   const { actions, update } = dock({ youAreHer: true, bothHereNow: true });
   const primary = screen.getByRole("button", { name: "Wait by the door" }).closest("fieldset")!;
-  expect(primary.querySelectorAll(':is(button, a) > svg[aria-hidden="true"]')).toHaveLength(4);
-  fireEvent.click(screen.getByText("Hide-and-seek"));
+  expect(primary.querySelectorAll(':scope > button > svg[aria-hidden="true"]')).toHaveLength(4);
+  fireEvent.click(screen.getByText("Hiding spots"));
   const choices = screen.getByRole("group", { name: "Choose a hiding spot" });
   expect(choices.querySelectorAll('button > svg[aria-hidden="true"]')).toHaveLength(3);
   const cushion = screen.getByRole("button", { name: "Hide behind the cushion" });

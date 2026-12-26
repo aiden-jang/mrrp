@@ -11,6 +11,7 @@ import {
   touchResponse,
 } from "./catComfort.js";
 import { POSES, type Pose } from "./sprites.js";
+import { NUZZLE_MS } from "./types.js";
 
 const rest = {
   time: 0,
@@ -23,6 +24,18 @@ const rest = {
 };
 
 describe("pleasure without a needs meter", () => {
+  it("follows the cheek with a delayed tail curl and settles on interruption", () => {
+    const affection = { kind: "nuzzle" as const, at: 0, until: NUZZLE_MS };
+    const peak = (NUZZLE_MS + 160) / 2;
+    const moment = (time: number, busy = false, reduced = false) =>
+      comfortMoment({ ...rest, affection, time, busy, reduced });
+    expect(moment(160).curl).toBe(0);
+    expect(moment(peak)).toMatchObject({ curl: 4, softEyes: true });
+    expect(moment(peak, true).curl).toBe(0);
+    expect(moment(peak, false, true).curl).toBe(0);
+    expect(moment(NUZZLE_MS).curl).toBe(0);
+  });
+
   it("raises a paw from resting poses and preserves movement and box peeks", () => {
     const affection = { kind: "ask" as const, at: 1, until: 20_000 };
     for (const pose of ["sit", "loaf", "perk", "stand", "flop", "play"] as Pose[]) {

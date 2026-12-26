@@ -176,10 +176,12 @@ export function ArrivalCard({
   youAreHer: boolean;
 }) {
   const [closedAt, setClosedAt] = useState<number | null>(null);
+  const [expandedAt, setExpandedAt] = useState<number | null>(null);
   const time = useMemo(() => roomTime(tz), [tz]);
   const latest = items[0];
   if (!latest) return null;
   const open = closedAt !== latest.at;
+  const expanded = expandedAt === latest.at;
   return (
     <section className={a.shell} aria-label="While you were away">
       <div className={open ? a.recap : undefined}>
@@ -197,7 +199,10 @@ export function ArrivalCard({
             className={open ? a.close : a.back}
             aria-label={open ? "Put away recap" : undefined}
             aria-expanded={open}
-            onClick={() => setClosedAt(open ? latest.at : null)}
+            onClick={() => {
+              setClosedAt(open ? latest.at : null);
+              setExpandedAt(null);
+            }}
           >
             {open ? (
               <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
@@ -218,7 +223,7 @@ export function ArrivalCard({
         </div>
         {open && (
           <ul className={a.events}>
-            {items.map((item, index) => {
+            {(expanded ? items : items.slice(0, 1)).map((item, index) => {
               const key = `${item.kind}-${item.at}-${index}`;
               if (item.kind === "line")
                 return <Letter key={key} item={item} name={name} time={time(item.at)} />;
@@ -237,6 +242,16 @@ export function ArrivalCard({
               );
             })}
           </ul>
+        )}
+        {open && items.length > 1 && (
+          <button
+            type="button"
+            className={a.earlier}
+            aria-expanded={expanded}
+            onClick={() => setExpandedAt(expanded ? null : latest.at)}
+          >
+            {expanded ? "Show just the latest" : `Earlier moments (${items.length - 1})`}
+          </button>
         )}
       </div>
     </section>

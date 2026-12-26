@@ -24,6 +24,7 @@ test("a prepared postcard shares from its own click and cancellation does not do
   page.on("download", () => {
     downloads += 1;
   });
+  await page.getByText("Keepsakes", { exact: true }).click();
   await page.getByRole("button", { name: "Make a postcard", exact: true }).click();
   await expect(page.getByRole("region", { name: "Your postcard", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Your postcard", exact: true })).toBeFocused();

@@ -28,10 +28,17 @@ export function HideSeekControls({
     !!actions.reaction ||
     actions.affectionPending;
   return (
-    <details open={initiallyOpen.current}>
+    <details
+      id="seek-controls"
+      open={initiallyOpen.current}
+      className={game ? undefined : d.seek}
+      onToggle={(event) => {
+        if (!game && !event.currentTarget.open) document.getElementById("hide-trigger")?.focus();
+      }}
+    >
       <summary>
         <Pixel kind="peek" size={22} />
-        Hide-and-seek
+        Hiding spots
       </summary>
       <div>
         <p className={d.prompt} role="status">

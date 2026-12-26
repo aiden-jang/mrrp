@@ -5,7 +5,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { useCanvasCapture, type CaptureReady } from "./useCanvasCapture.js";
 import * as polish from "./roomPolish.js";
 import { windowGlass } from "./windowGlass.js";
-import { windowSky, lightFinish, lightMode } from "./roomLighting.js";
+import { boxEars, boxEntry, curledTail, listeningEar, paintRim } from "./catDetails.js";
+import { glassWeather, windowSky, lightFinish, lightMode } from "./roomLighting.js";
 import { paintPropHighlight } from "./propHighlight.js";
 import { projectDrawing, paintWindowArt } from "./windowArt.js";
 import * as sceneArt from "./roomShell.js";
@@ -37,8 +38,6 @@ import {
   FRAME_X,
   GROOM,
   KNEAD,
-  RAIN_STREAKS,
-  SNOW_FLAKES,
   YAWN,
   COLLAR,
 } from "./overlays.js";
@@ -411,6 +410,7 @@ export function Cat({
   const shootingStar = useRef(-1e9);
   const windowLightTouchedAt = useRef(-1e9);
   const windowTaps = useRef({ count: 0, last: -1e9, constellationUntil: -1e9, sunCatcherUntil: -1e9 });
+  const enteredBox = useRef<number | null>(null);
   const boxPeekUntil = useRef(-1e9);
   const boxTaps = useRef({ count: 0, last: -1e9, playUntil: -1e9 });
   const bedNestUntil = useRef(-1e9);
@@ -1377,24 +1377,7 @@ export function Cat({
       blit(WINDOW, wx, 4, polish.windowPalette(sc, glass));
       windowSky(rect, sc, wx, glass, dull, lunar.index);
 
-      if (raining && !reduce) {
-        const wet = mixHex(glass, "#e8f1f4", 0.55);
-        for (const [sx, phase] of RAIN_STREAKS) {
-          const y = ((t / 420 + phase) % 1) * 9;
-          rect(wx + sx, 5 + Math.round(y * 3) / 3, 1 / 3, 1, wet);
-        }
-      } else if (raining) {
-        const wet = mixHex(glass, "#e8f1f4", 0.55);
-        for (const [sx] of RAIN_STREAKS) px(wx + sx, 8, wet);
-      }
-      if (snowing) {
-        const flake = mixHex(glass, "#ffffff", 0.8);
-        for (const [sx, phase] of SNOW_FLAKES) {
-          const y = reduce ? 4 + phase * 6 : ((t / 1500 + phase) % 1) * 10;
-          const drift = reduce ? 0 : Math.round(Math.sin(t / 1100 + phase * 6) * 3) / 3;
-          px(wx + sx + drift, 5 + Math.round(y * 3) / 3, flake, 1 / 3);
-        }
-      }
+      glassWeather(rect, wx, glass, raining, snowing, t, reduce);
       const atTheGlass = Math.abs(sc.catX * GW - WINDOW_CENTER_X) < 9 && sc.sleepy < 0.5;
       if (night && atTheGlass) {
         const shine = mixHex(glass, L.eyes, 0.42);
@@ -2139,6 +2122,12 @@ export function Cat({
       else if (admiring) pose = "sit";
       else if (sittingRef.current) pose = "loaf";
       else pose = sc.pose ?? (sc.atDoor ? "stand" : posed ? "sit" : "loaf");
+      const seatedBox =
+        inBox && !walking && !call && !gesture && !boxPlaying && !peeking && Math.abs(kx - BOX_CENTRE) < 1;
+      if (!inBox) enteredBox.current = null;
+      else if (seatedBox) enteredBox.current ??= t;
+      const entry = seatedBox ? boxEntry(t - enteredBox.current!, reduce) : null;
+      if (entry) pose = "peek";
       pose = catComfort.gesturePose(call?.pose ?? pose, gesture, t, inBox, reduce);
       const sp = POSES[pose]!;
       const comfort = catComfort.comfortMoment({
@@ -2154,7 +2143,8 @@ export function Cat({
       });
       kx += comfort.lean;
       const y =
-        ky -
+        ky +
+        (entry?.offset ?? 0) -
         (pose === "walk" ? 0 : (call?.lift ?? 0)) -
         comfort.lift +
         catComfort.bodyOffset(t, {
@@ -2260,9 +2250,12 @@ export function Cat({
       rect(shadowX + 3 + Math.round(cast * 0.5), ky + 2, sp.w - 6, 1, mixHex(sc.floorNear, INK, 0.2));
       rect(shadowX + 6 + cast, ky + 3, sp.w - 12, 1, mixHex(sc.floorNear, INK, 0.12));
 
-      const wag = catComfort.tailWag(t, sc.play, n, comfort.tailEase, reduce);
-      const tail = catComfort.tailAnchor(pose, kx, y);
-      if (pose !== "peek" && pose !== "walk") blit(TAIL, tail.x, tail.y + wag, pal, tail.flip);
+      const wag = call?.tail ?? catComfort.tailWag(t, sc.play, n, comfort.tailEase, reduce);
+      const showTail = !inBox && pose !== "peek" && pose !== "walk";
+      if (showTail && !curledTail(rect, pose, kx, y, comfort.curl, wag, pal)) {
+        const tail = catComfort.tailAnchor(pose, kx, y);
+        blit(TAIL, tail.x, tail.y + wag, pal, tail.flip);
+      }
       if (raining && atTheGlass && awake) wetPaws.current = t + WET_PAWS_MS;
       if (walking && t < wetPaws.current && t > nextPrint.current) {
         nextPrint.current = t + 380;
@@ -2279,9 +2272,11 @@ export function Cat({
       }
 
       const rimOnLeft = beamX > WINDOW_CENTER_X;
-      const rim = warmth > 0.06 ? mixHex(sc.beamWarm, WHITE, 0.4) : null;
+      const rim =
+        warmth > 0.06 ? mixHex(sc.beamWarm, WHITE, 0.4) : night ? mixHex(pal.f, "#d3d3ff", 0.42) : null;
       const eyes = catComfort.gestureEyes(gesture, booped || (awake && !comfort.softEyes));
-      if (pose === "walk") {
+      if (entry?.ears) catBox.current = null;
+      else if (pose === "walk") {
         catBox.current = paintStride(rect, kx, y, pal, stride, {
           t,
           awake: eyes,
@@ -2301,13 +2296,7 @@ export function Cat({
           rect(kx + c.dx, y + c.dy, c.w, 1, sunlit(COLLAR_BAND));
           px(kx + c.tag, y + c.dy, sunlit(COLLAR_TAG));
         }
-        if (rim) {
-          const art = roomArt(sp);
-          for (const [j, row] of art.rows.entries()) {
-            const edge = rimOnLeft ? row.search(/[^.]/) : row.search(/[^.]\.*$/);
-            if (edge >= 0) px(kx + art.ox + edge * art.step, y + art.oy + j * art.step, rim, art.step);
-          }
-        }
+        if (rim) paintRim(rect, roomArt(sp), kx, y, rim, rimOnLeft);
       }
       if (
         !reduce &&
@@ -2335,12 +2324,12 @@ export function Cat({
           side: Math.random() < 0.5 ? 1 : -1,
         };
       }
-      if (!walking && !reduce && awake && t - earFlick.current.at < EAR_FLICK_MS) {
+      if (!entry?.ears && !walking && !reduce && awake && t - earFlick.current.at < EAR_FLICK_MS) {
         const ex = earFlick.current.side > 0 ? EAR.right : EAR.left;
         px(kx + sp.ox + ex, y + sp.oy + EAR.y, INK);
       }
 
-      const grooming = !catComfort.isReaction(gesture) && t - groom.current.at < GROOM_MS;
+      const grooming = !entry?.ears && !catComfort.isReaction(gesture) && t - groom.current.at < GROOM_MS;
       const at = mouseVisiting
         ? mouseMoment!.x
         : looking
@@ -2351,7 +2340,7 @@ export function Cat({
               ? ptr.x
               : null;
       const gaze = pose === "stand" || at === null ? 0 : Math.sign(at - kx) * (Math.abs(at - kx) > 4 ? 1 : 0);
-      if (pose !== "walk")
+      if (!entry?.ears && pose !== "walk")
         paintCatEyes(rect, pose, kx, y, pal, {
           awake: eyes,
           innocent: gesture?.kind === "innocent",
@@ -2359,6 +2348,8 @@ export function Cat({
           wink: !reduce && awake && expression.wink && !forced && !walking && !grooming,
           gaze,
         });
+      if (call?.listen) listeningEar(rect, kx + sp.ox, y + sp.oy, call.listen, pal);
+      if (entry?.ears) boxEars(rect, kx, BOX_Y + 3, entry.ears, pal);
       catComfort.paintGesture(rect, pose, kx, y, pal, gesture, t, reduce, inBox);
       if (!walking && grooming && awake) {
         const faceX = kx + sp.ox;
@@ -2375,7 +2366,7 @@ export function Cat({
         yawn.current.at = t;
         yawn.current.next = t + 42000 + Math.random() * 48000;
       }
-      const yawning = !catComfort.isReaction(gesture) && t - yawn.current.at < YAWN_MS;
+      const yawning = !entry?.ears && !catComfort.isReaction(gesture) && t - yawn.current.at < YAWN_MS;
       if (!walking && yawning && awake) {
         const faceX = kx + sp.ox;
         const jawY = y + sp.oy + YAWN.y + faceShift(pose);

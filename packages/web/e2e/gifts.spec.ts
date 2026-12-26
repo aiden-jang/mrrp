@@ -12,9 +12,7 @@ test("a gift stays through petting and is explicitly kept with a shared receipt"
     const her = await context.newPage();
     await her.goto(page.url());
     await her.getByRole("button", { name: "Go in", exact: true }).click();
-    await her
-      .getByRole("textbox", { name: "Something to say with the thing you leave him" })
-      .fill("found it for you");
+    await her.getByRole("textbox", { name: "A message with your gift" }).fill("found it for you");
     await her.getByRole("button", { name: "A leaf", exact: true }).click();
     const keep = page.getByRole("button", { name: "Keep the leaf", exact: true });
     await expect(keep).toBeVisible();

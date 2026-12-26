@@ -75,7 +75,9 @@ function mugArt(down: boolean) {
     fill(cells, 1, 1, 9, 8, "w");
     fill(cells, 2, 1, 7, 7, "c");
     fill(cells, 2, 1, 7, 1, "b");
-    fill(cells, 3, 2, 1, 5, "h");
+    fill(cells, 3, 2, 1, 4, "h");
+    fill(cells, 2, 6, 5, 1, "b");
+    fill(cells, 2, 7, 7, 1, "d");
     fill(cells, 7, 2, 2, 6, "d");
     fill(cells, 2, 8, 7, 1, "w");
     fill(cells, 9, 2, 3, 5, "w");
@@ -130,6 +132,7 @@ function bedArt() {
     fill(cells, x, y, 5, 1, "h");
     fill(cells, x + 1, y + 2, 4, 1, "f");
   }
+  for (const x of [6, 10, 14, 18, 22, 26, 30]) fill(cells, x, 11, 2, 1, "h");
   for (const x of [8, 14, 25, 31]) fill(cells, x, 10, 1, 2, "d");
   return pixels(cells, 0.5, BED.ox, BED.oy);
 }

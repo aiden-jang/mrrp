@@ -47,7 +47,7 @@ const replies: Record<Mood, string> = {
 export function MoodResponse({ mood }: { mood: Mood | null }) {
   return (
     <p className={s.moodResponse} role="status">
-      {mood ? replies[mood] : "How are you feeling? A word will do."}
+      {mood ? replies[mood] : "A word will do."}
     </p>
   );
 }

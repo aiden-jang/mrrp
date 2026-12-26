@@ -31,6 +31,7 @@ test("room updates wait for notes, appearance, drawing, date, reply and gift dra
     await expect(reload).toHaveCount(0);
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(reload).toBeVisible();
+    await page.getByText("Around the room", { exact: true }).click();
     await page.getByRole("button", { name: "Draw something for the frame", exact: true }).click();
     await expect(reload).toHaveCount(0);
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -50,7 +51,7 @@ test("room updates wait for notes, appearance, drawing, date, reply and gift dra
     await expect(catReload).toHaveCount(0);
     await cat.getByRole("button", { name: "Never mind", exact: true }).click();
     await expect(catReload).toBeVisible();
-    const gift = cat.getByLabel("Something to say with the thing you leave him", { exact: true });
+    const gift = cat.getByLabel("A message with your gift", { exact: true });
     await gift.fill("Keep my gift words.");
     await expect(catReload).toHaveCount(0);
     await gift.fill("");

@@ -15,7 +15,7 @@ export function CatAffectionControls({
   const statusId = useId();
   const asking = actions.affection?.kind === "ask";
   const nuzzling = actions.affection?.kind === "nuzzle";
-  if (view.hideSeek || actions.hideSeekPending) return null;
+  if (!view.youAreHer && (view.hideSeek || actions.hideSeekPending)) return null;
   if (!view.youAreHer)
     return actions.affection ? (
       <p className={d.feedback} role="status">
@@ -27,7 +27,7 @@ export function CatAffectionControls({
     <>
       <button
         type="button"
-        className={d.affection}
+        className={view.bothHereNow || asking || view.heldByThem ? `${s.btn} ${s.btnGo}` : s.btn}
         aria-describedby={statusId}
         aria-pressed={asking ? true : undefined}
         disabled={
@@ -40,7 +40,7 @@ export function CatAffectionControls({
           void actions.catGesture(asking ? "cancel-pets" : view.heldByThem ? "nuzzle" : "ask-pets")
         }
       >
-        <Pixel kind="pet" size={22} />
+        <Pixel kind="pet" size={32} />
         {actions.affectionPending && !actions.reactionPending
           ? "Sharing…"
           : asking
@@ -57,11 +57,11 @@ export function CatAffectionControls({
         role="status"
       >
         {asking
-          ? "Paw up. He can pet you."
+          ? "Paw up. Ready for pets."
           : nuzzling
             ? "You lean into his hand."
             : view.heldByThem
-              ? "He’s petting you."
+              ? (view.them ?? "Your person") + " is petting you."
               : !view.bothHereNow
                 ? "You can ask when you’re both here."
                 : "A little attention?"}

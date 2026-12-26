@@ -1,3 +1,4 @@
+import { useState, useId } from "react";
 import s from "./App.module.css";
 import { Pixel } from "./Pixels.js";
 import d from "./RoomActionDock.module.css";
@@ -12,7 +13,8 @@ export function CatReactionControls({
   actions: ReturnType<typeof useRoomActions>;
 }) {
   const current = CAT_REACTIONS.find((reaction) => reaction.id === actions.reaction?.kind);
-  if (view.hideSeek || actions.hideSeekPending) return null;
+  const [open, setOpen] = useState(false);
+  const id = useId();
   if (!view.youAreHer)
     return current ? (
       <p className={d.feedback} role="status">
@@ -21,12 +23,18 @@ export function CatReactionControls({
     ) : null;
   const disabled = actions.affectionPending || !!current || view.heldByThem;
   return (
-    <details>
-      <summary>
-        <Pixel kind={current?.id ?? "innocent"} size={22} />
+    <>
+      <button
+        type="button"
+        className={view.bothHereNow ? s.btn : `${s.btn} ${s.btnGo}`}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        <Pixel kind={current?.id ?? "innocent"} size={32} />
         React
-      </summary>
-      <div>
+      </button>
+      <div id={id} hidden={!open} className={d.reactions}>
         <div className={d.choices} role="group" aria-label="React as the cat">
           {CAT_REACTIONS.map((reaction) => (
             <button
@@ -50,6 +58,6 @@ export function CatReactionControls({
           </p>
         )}
       </div>
-    </details>
+    </>
   );
 }

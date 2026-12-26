@@ -9,6 +9,50 @@ async function accessible(page: Page) {
   expect(result.violations).toEqual([]);
 }
 
+test("a folded note fits below the four cat actions on a 3x phone", async ({ page, browser }) => {
+  await page.goto("/");
+  await page.getByLabel("Your name", { exact: true }).fill("Sam");
+  await page.getByRole("button", { name: "Make a room" }).click();
+  await page.getByRole("button", { name: "Write her notes" }).click();
+  await page.getByLabel("Note for day 1", { exact: true }).fill("Warm spot reserved.");
+  await page.getByRole("button", { name: "Save notes" }).click();
+  await expect(page.locator("#notes-panel")).toBeHidden();
+  const cat = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  try {
+    await cat.goto(page.url());
+    await cat.getByRole("button", { name: "Go in" }).tap();
+    const note = cat.locator("summary").filter({ hasText: "Open your note" });
+    await expect(note).toBeVisible();
+    await cat.evaluate(() => document.fonts.ready);
+    await noOverflow(cat);
+    const canvas = (await cat.locator("canvas").first().boundingBox())!;
+    expect(canvas.height).toBeGreaterThanOrEqual(260);
+    const summary = (await note.boundingBox())!;
+    expect(summary.y).toBeLessThanOrEqual(620);
+    const letter = (await note.locator("..").boundingBox())!;
+    expect(letter.y + letter.height).toBeLessThan(844);
+    const play = cat.getByText("Play together", { exact: true });
+    expect((await play.boundingBox())!.y).toBeGreaterThan(summary.y + summary.height);
+    await expect(cat.getByRole("button", { name: "Get in the box" })).toHaveCount(0);
+    const skip = cat.getByRole("link", { name: "Skip to notes" });
+    await skip.press("Enter");
+    await expect(cat.locator("#room-actions")).toBeFocused();
+    await note.tap();
+    await cat.getByRole("button", { name: "Say something back" }).tap();
+    await expect(cat.getByText("Warm spot reserved.", { exact: true }).first()).toBeVisible();
+    await noOverflow(cat);
+  } finally {
+    await cat.close();
+  }
+});
+
 test("incomplete room links explain how to recover", async ({ page }) => {
   for (const path of ["/r", "/r/", "/r/x", "/r/abc/extra"]) {
     await page.goto(path);

@@ -34,15 +34,23 @@ test("a phone drawing and a live portrait can trade places in the shared frame a
     const cat = await phone.newPage();
     await cat.goto(page.url());
     await button(cat, "Go in").tap();
+    await cat.getByText("Around the room", { exact: true }).click();
     await button(cat, "Draw something for the frame").tap();
     const cell = cat.getByRole("button", { name: /^Row 1, column 1:/ });
     await cell.press("Space");
     await expect(cell).toHaveAttribute("aria-label", "Row 1, column 1: ink");
     await button(cat, "Hang it up").tap();
+    await page.getByText("Around the room", { exact: true }).click();
     await expect(button(page, "on the wall")).toBeVisible();
 
     await button(page, "Take her photo").click();
     await expect(page.getByRole("button", { name: /^Enlarge print of / })).toBeVisible();
+    const fresh = button(page, "See photo");
+    await fresh.click();
+    await expect(album(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(fresh).toBeFocused();
+    await page.getByText("Keepsakes", { exact: true }).click();
     const open = button(page, "Open album");
     await open.press("Enter");
     await expect(album(page)).toBeVisible();
@@ -60,6 +68,8 @@ test("a phone drawing and a live portrait can trade places in the shared frame a
     await expect(open).toBeFocused();
 
     await cat.reload();
+    await cat.getByText("Keepsakes", { exact: true }).click();
+
     await button(cat, "Open album").tap();
     await expect(
       album(cat)
@@ -74,6 +84,8 @@ test("a phone drawing and a live portrait can trade places in the shared frame a
     await expect(album(cat).getByRole("button", { name: /Your drawing.*On the wall/ })).toBeVisible();
     await expect(button(page, "on the wall")).toBeVisible();
     await page.reload();
+    await page.getByText("Keepsakes", { exact: true }).click();
+
     await open.click();
     await expect(album(page).getByRole("button", { name: /Their drawing.*On the wall/ })).toBeVisible();
     await expect(

@@ -1,13 +1,9 @@
-import type { ReactNode } from "react";
 import s from "./App.module.css";
-import { BLANKET_KEYS, BLANKETS, type BlanketKey } from "./blanket.js";
 import { MoodFace } from "./faces.js";
 import { fadeNote, listOf } from "./fades.js";
-import { FrameSheet } from "./FrameSheet.js";
 import { GiftMark } from "./GiftMark.js";
 import k from "./KeptGifts.module.css";
 import { GiftExchange } from "./GiftExchange.js";
-import { KeptGifts } from "./KeptGifts.js";
 import { NoteLetter } from "./NoteLetter.js";
 import { ReplyDrawing } from "./ReplyDrawing.js";
 import { TheirRecent, whenish } from "./RoomArrival.js";
@@ -19,27 +15,22 @@ import { SayBox } from "./screens.js";
 import type { RoomView, Visit } from "./types.js";
 import { GIFTS, LINE_MAX, MOODS } from "./types.js";
 import type { useRoomActions } from "./useRoomActions.js";
-import type { useRoomHistory } from "./useRoomHistory.js";
 import type { useSayBox } from "./useSayBox.js";
 
 export function CatRoom({
   view,
   actions,
-  history,
   sayBox,
   theirLive,
   now,
-  mobileTools,
 }: {
   view: RoomView;
   actions: ReturnType<typeof useRoomActions>;
-  history: ReturnType<typeof useRoomHistory>;
   sayBox: ReturnType<typeof useSayBox>;
   theirLive: Pick<Visit, "at" | "action">[];
   now: number;
-  mobileTools?: ReactNode;
 }) {
-  const { drawing, hangUp, bedding, pickBlanket, giftWords, setGiftWords, leaveGift, tell } = actions;
+  const { giftWords, setGiftWords, leaveGift, tell } = actions;
   const herMarks = listOf([view.shelfDown && "the mug on the floor", view.box && "you in the box"]);
   const herFades = fadeNote(view, "her", now);
   return (
@@ -48,7 +39,6 @@ export function CatRoom({
         {view.note && (
           <NoteLetter note={view.note} from={view.them} replying={sayBox.open} onReply={sayBox.start} />
         )}
-        {mobileTools}
         <div className={d.replies}>
           {sayBox.open ? (
             <SayBox
@@ -84,20 +74,6 @@ export function CatRoom({
               Leave {view.them ?? "him"} a line
             </RoomTool>
           )}
-
-          {view.note && (
-            <>
-              <RoomTool
-                icon="book"
-                ref={history.trigger}
-                disabled={history.loading}
-                onClick={() => void history.open()}
-              >
-                Everything he's written you
-              </RoomTool>
-              {history.panel}
-            </>
-          )}
         </div>
         {theirLive.length > 0 ? (
           <TheirRecent subject={<b>{view.them}</b>} items={theirLive} />
@@ -107,7 +83,9 @@ export function CatRoom({
           </p>
         ) : null}
 
-        {view.theyCameAfter && !view.themHereNow && <p className={s.came}>He came in after you said that.</p>}
+        {view.theyCameAfter && !view.themHereNow && (
+          <p className={s.came}>{view.them ?? "Your person"} came in after you said that.</p>
+        )}
       </section>
 
       <section className={d.options} aria-label="How are you feeling?">
@@ -115,7 +93,7 @@ export function CatRoom({
         <div className={d.choices}>
           {MOODS.map((m) => (
             <button key={m.id} aria-pressed={view.catMood === m.id} onClick={() => void tell(m.id)}>
-              <MoodFace mood={m.id} color="currentColor" size={14} />
+              <MoodFace mood={m.id} color="currentColor" size={26} />
               {m.label}
             </button>
           ))}
@@ -129,8 +107,10 @@ export function CatRoom({
         )}
       </section>
 
-      <section className={d.options} aria-label="Leave him something" id="cat-gift" tabIndex={-1}>
-        <h2 className={d.heading}>Leave him something</h2>
+      <section className={d.options} aria-labelledby="gift-heading" id="cat-gift" tabIndex={-1}>
+        <h2 className={d.heading} id="gift-heading">
+          Leave {view.them ?? "your person"} a gift
+        </h2>
         <GiftExchange view={view} pending={false} onKeep={actions.keepGift} />
         <input
           value={giftWords}
@@ -138,7 +118,7 @@ export function CatRoom({
           placeholder="Say something with it, if you want"
           onChange={(e) => setGiftWords(e.target.value)}
           className={s.input}
-          aria-label="Something to say with the thing you leave him"
+          aria-label="A message with your gift"
         />
         <div className={`${d.treats} ${k.choices}`}>
           {GIFTS.map((g) => (
@@ -156,56 +136,13 @@ export function CatRoom({
       </section>
 
       <section className={d.tools} aria-label="Room details">
-        {herMarks && <p className={s.small}>He'll find {herMarks}.</p>}
+        {herMarks && (
+          <p className={s.small}>
+            {view.them ?? "Your person"} will find {herMarks}.
+          </p>
+        )}
         {herFades && <p className={s.fades}>{herFades}</p>}
-        <KeptGifts view={view} save={actions.saveMemory} pending={actions.memoryPending} />
-        <FrameSheet
-          current={view.doodle}
-          saving={drawing}
-          onSave={hangUp}
-          onEditingChange={actions.setDrawingOpen}
-        />
-        <BlanketRow current={view.blanket} busy={bedding} onPick={(k, st) => void pickBlanket(k, st)} />
       </section>
     </>
-  );
-}
-
-function BlanketRow({
-  current,
-  busy,
-  onPick,
-}: {
-  current: RoomView["blanket"];
-  busy: boolean;
-  onPick: (key: BlanketKey, stripe: boolean) => void;
-}) {
-  const key = current?.key ?? "rose";
-  const stripe = current?.stripe ?? false;
-  return (
-    <div className={d.blanket}>
-      <p>Your blanket</p>
-      <div role="group" aria-label="Your blanket">
-        {BLANKET_KEYS.map((k) => (
-          <button
-            key={k}
-            type="button"
-            aria-label={k}
-            aria-pressed={k === key}
-            disabled={busy}
-            style={{ backgroundColor: BLANKETS[k].b }}
-            onClick={() => onPick(k, stripe)}
-          />
-        ))}
-        <button
-          type="button"
-          className={d.stripe}
-          aria-label="stripes"
-          aria-pressed={stripe}
-          disabled={busy}
-          onClick={() => onPick(key, !stripe)}
-        />
-      </div>
-    </div>
   );
 }

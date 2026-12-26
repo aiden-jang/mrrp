@@ -29,11 +29,6 @@
   text-align: center;
 }
 
-.actions > :is(button, a):not(:first-child, :disabled) {
-  background: var(--surface);
-  border-color: var(--edge);
-}
-
 .actions[data-cat] > :is(button, a) {
   font-size: 14px;
   gap: 8px;
@@ -77,6 +72,50 @@
   color: var(--error);
 }
 
+.actions > p,
+.reactions {
+  order: 1;
+  grid-column: 1/-1;
+}
+.actions > p:not(:empty) {
+  margin: 0;
+}
+.reactions {
+  padding: 12px;
+  background: var(--paper);
+  border-radius: 14px;
+}
+.actions button[aria-expanded="true"] {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.box,
+.fresh {
+  min-height: 44px;
+  background: none;
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 750 14px var(--sans);
+  border: none;
+  cursor: pointer;
+}
+.box {
+  width: 100%;
+  margin-top: 8px;
+  border: 1px dashed var(--edge);
+  border-radius: 12px;
+}
+.fresh {
+  text-decoration: underline;
+}
+.seek:not([open]) {
+  display: none;
+}
+.secondary:not(:has(> :not(.seek), .seek[open])) {
+  margin-top: 0;
+}
 .secondary {
   margin-top: 8px;
   display: flex;
@@ -215,22 +254,6 @@
 }
 
 @container (max-width: 560px) {
-  .secondary:has(.affection) {
-    display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    column-gap: 10px;
-  }
-
-  .secondary > details:has(> summary [data-label]) {
-    grid-column: 1 / -1;
-  }
-
-  .secondary summary,
-  .affection {
-    font-size: 13px;
-    gap: 5px;
-  }
-
   .choices button[aria-pressed] {
     flex-direction: column;
     gap: 5px;

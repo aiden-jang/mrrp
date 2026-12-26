@@ -32,6 +32,7 @@ function stage() {
   const actions = { hideSeekPending: false, lightPending: false } as ReturnType<typeof useRoomActions>;
   const show = (name: string, play?: RoomPlay, active = true) => (
     <RoomStage
+      below={(launcher) => launcher}
       id="test"
       stage={ref}
       arriving={false}

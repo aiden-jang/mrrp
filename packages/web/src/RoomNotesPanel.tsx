@@ -44,7 +44,11 @@ export function RoomNotesPanel({
         <Pixel kind="letter" size={36} />
         <span>Notes for {view.cat.name}</span>
       </h2>
-      <p className={s.small}>One note a day. The last one stays until you add more.</p>
+      <p className={s.small}>
+        {count
+          ? "One note a day. The last one stays until you add more."
+          : "Write a first note. One is enough."}
+      </p>
       {total > 0 && (
         <fieldset className={paper.sheet} disabled={saving}>
           <legend className={s.srOnly}>Her notes</legend>

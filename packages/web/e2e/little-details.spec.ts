@@ -72,6 +72,7 @@ test("returning to a room refreshes its midnight reminder without a polling dela
       animations: "disabled",
     });
   }
+  await page.getByText("Keepsakes", { exact: true }).click();
   await page.getByRole("button", { name: "Make a postcard", exact: true }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save postcard", exact: true }).click();

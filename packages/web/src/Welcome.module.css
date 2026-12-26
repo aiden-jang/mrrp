@@ -59,7 +59,7 @@
   margin: 0;
   font-size: clamp(38px, 3.46vw, 50px);
   line-height: 1.045;
-  letter-spacing: -0.053em;
+  letter-spacing: -0.045em;
   font-weight: 700;
   text-wrap: initial;
 }

@@ -12,7 +12,7 @@ test("both revisit kept gifts, retry a failed read, change the shelf and grow fl
     const her = await context.newPage();
     await her.goto(page.url());
     await her.getByRole("button", { name: "Go in", exact: true }).click();
-    const words = her.getByLabel("Something to say with the thing you leave him", { exact: true });
+    const words = her.getByLabel("A message with your gift", { exact: true });
     await words.fill("The first leaf was for your desk.");
     await her.getByRole("button", { name: "A leaf", exact: true }).click();
     await page.getByRole("button", { name: "Keep the leaf", exact: true }).click();
@@ -23,6 +23,7 @@ test("both revisit kept gifts, retry a failed read, change the shelf and grow fl
     await expect(page.getByRole("button", { name: "Kept", exact: true })).toBeVisible();
     await page.reload();
     await page.route("**/keepsakes?*", (route) => route.abort());
+    await page.getByText("Keepsakes", { exact: true }).click();
     await page.getByRole("button", { name: "Kept gifts", exact: true }).click();
     const panel = page.getByRole("region", { name: "Kept gifts", exact: true });
     await expect(panel.getByRole("alert")).toContainText("Couldn’t open the kept gifts.");
@@ -40,6 +41,7 @@ test("both revisit kept gifts, retry a failed read, change the shelf and grow fl
     await expect(older).toHaveAttribute("aria-pressed", "true");
     await panel.getByRole("button", { name: "Close kept gifts", exact: true }).click();
     await expect(page.getByRole("button", { name: "Kept gifts", exact: true })).toBeFocused();
+    await her.getByText("Keepsakes", { exact: true }).click();
     await her.getByRole("button", { name: "Kept gifts", exact: true }).click();
     await expect(
       her
@@ -54,11 +56,14 @@ test("both revisit kept gifts, retry a failed read, change the shelf and grow fl
     ).toBeVisible();
     await her.keyboard.press("Escape");
     await expect(shelf).toHaveAttribute("aria-expanded", "false");
+    await page.getByText("Around the room", { exact: true }).click();
+    await her.getByText("Around the room", { exact: true }).click();
     const water = page.getByRole("button", { name: "Water plant", exact: true });
     await water.click();
     await her.getByRole("button", { name: "Water the flowers", exact: true }).click();
     await expect(water).toHaveAccessibleDescription(/Now there are 2 flowers/);
     await page.reload();
+    await page.getByText("Around the room", { exact: true }).click();
     await expect(water).toHaveAccessibleDescription(/Now there are 2 flowers/);
     await page.getByRole("button", { name: "leaf on the shelf. Read note" }).click();
     await expect(

@@ -1,10 +1,8 @@
-import type { ReactNode, RefObject } from "react";
+import type { RefObject } from "react";
 import s from "./App.module.css";
 import { MoodFace } from "./faces.js";
 import { fadeNote, listOf } from "./fades.js";
-import { FrameSheet } from "./FrameSheet.js";
 import { GiftExchange } from "./GiftExchange.js";
-import { KeptGifts } from "./KeptGifts.js";
 import { Pixel } from "./Pixels.js";
 import { TheirRecent, whenish } from "./RoomArrival.js";
 import { RoomLetter } from "./RoomLetter.js";
@@ -16,32 +14,27 @@ import { MOODS, TREATS } from "./types.js";
 import type { useCatSetup } from "./useCatSetup.js";
 import type { useRoomNotes } from "./useRoomNotes.js";
 import type { useRoomActions } from "./useRoomActions.js";
-import type { useRoomHistory } from "./useRoomHistory.js";
 
 export function CompanionRoom({
   view,
   actions,
-  history,
   cat,
   setupTrigger,
   notes,
   notesTrigger,
   theirLive,
   now,
-  mobileTools,
 }: {
   view: RoomView;
   actions: ReturnType<typeof useRoomActions>;
-  history: ReturnType<typeof useRoomHistory>;
   cat: ReturnType<typeof useCatSetup>;
   setupTrigger: RefObject<HTMLButtonElement>;
   notes: ReturnType<typeof useRoomNotes>;
   notesTrigger: RefObject<HTMLButtonElement>;
   theirLive: Pick<Visit, "at" | "action">[];
   now: number;
-  mobileTools?: ReactNode;
 }) {
-  const { boxOut, leaveOut, drawing, hangUp } = actions;
+  const { boxOut, leaveOut } = actions;
   const name = view.them ?? view.cat.name;
   const hisMarks = listOf([
     view.brushed && "a tuft of her on the rug",
@@ -61,24 +54,19 @@ export function CompanionRoom({
             when={whenish(view.herLine.at)}
           />
         )}
-        {mobileTools}
-        <div className={d.status}>
-          {view.catMood ? (
+        {view.catMood && (
+          <div className={d.status}>
             <>
               <span>
-                <MoodFace mood={view.catMood} size={14} color="currentColor" />
+                <MoodFace mood={view.catMood} size={26} color="currentColor" />
               </span>
               <div>
                 <strong>{name}</strong> is {MOODS.find((m) => m.id === view.catMood)?.said}
               </div>
               {view.catMoodAt && <small>{whenish(view.catMoodAt)}</small>}
             </>
-          ) : (
-            <div>
-              <strong>{name}</strong> hasn’t shared a mood today.
-            </div>
-          )}
-        </div>
+          </div>
+        )}
         <div className={d.writing}>
           <div>
             <h2 className={d.heading}>Her notes</h2>
@@ -136,22 +124,6 @@ export function CompanionRoom({
       </section>
 
       <section className={d.tools} aria-label="Notes and room details">
-        <KeptGifts view={view} save={actions.saveMemory} pending={actions.memoryPending} />
-        <RoomTool
-          icon="book"
-          ref={history.trigger}
-          disabled={history.loading}
-          onClick={() => void history.open()}
-        >
-          Your notes &amp; replies
-        </RoomTool>
-        {history.panel}
-        <FrameSheet
-          current={view.doodle}
-          saving={drawing}
-          onSave={hangUp}
-          onEditingChange={actions.setDrawingOpen}
-        />
         <RoomTool icon="settings" ref={setupTrigger} disabled={notes.loading} onClick={cat.start}>
           Change the cat and room
         </RoomTool>

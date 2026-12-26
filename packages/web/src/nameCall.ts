@@ -46,6 +46,8 @@ export function nameCallAt(call: NameCall | null, now: number, target: number, r
   const showMark = reduced || sinceLanding > 80;
   return {
     pose,
+    tail: reduced || sinceLanding < 0 ? undefined : Math.max(0, 3 - Math.floor(sinceLanding / 110)),
+    listen: !reduced && elapsed < 0 && elapsed + pause < 155 ? (call.from > target ? -1 : 1) : 0,
     x: call.from + (target - call.from) * ease,
     lift,
     sleepy,

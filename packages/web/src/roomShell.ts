@@ -15,7 +15,8 @@ export function catWarmth(scene: Scene, x: number, sprite: Sprite, beam: number,
 const INK = "#4a3520";
 
 export function shell(paint: Paint, scene: Scene) {
-  paint(-40, 0, 180, 48, scene.wallTop);
+  const dawn = scene.lightPhase === "dawn";
+  paint(-40, 0, 180, 48, dawn ? mixHex(scene.wallTop, "#ffd1ab", 0.22) : scene.wallTop);
   paint(-40, 39, 180, 9, mixHex(scene.wallBottom, "#896c57", 0.14));
   paint(-40, 39, 180, 0.5, mixHex(scene.wallBottom, scene.beamWarm, 0.23));
   for (const x of [-38, -17, 4, 25, 46, 67, 88, 109, 130]) {
@@ -25,7 +26,7 @@ export function shell(paint: Paint, scene: Scene) {
   paint(-40, 47, 180, 1, mixHex(scene.wallBottom, INK, 0.22));
   paint(-40, 47, 180, 0.5, mixHex(scene.wallBottom, scene.beamWarm, 0.28));
   paint(-40, 48, 180, 32, scene.floorNear);
-  paint(-40, 48, 180, 6, mixHex(scene.floorFar, INK, 0.08));
+  paint(-40, 48, 180, 6, mixHex(scene.floorFar, dawn ? "#8b729d" : INK, dawn ? 0.24 : 0.08));
   paint(-40, 48, 180, 0.5, mixHex(scene.floorFar, INK, 0.2));
   const plaster = mixHex(scene.wallTop, scene.wallBottom, 0.14);
   for (const [x, y, width] of [
@@ -41,7 +42,7 @@ export function shell(paint: Paint, scene: Scene) {
 }
 
 export function floor(paint: Paint, scene: Scene) {
-  const seam = mixHex(scene.floorNear, INK, 0.14);
+  const seam = mixHex(scene.floorNear, INK, 0.095);
   const edge = mixHex(scene.floorNear, scene.beamWarm, 0.05);
   const jointEdge = mixHex(scene.floorNear, scene.beamWarm, 0.03);
   const bands = [48, 51, 55, 61, 69, 79, 80];
@@ -61,7 +62,7 @@ export function floor(paint: Paint, scene: Scene) {
       }
     }
   }
-  const grain = mixHex(scene.floorNear, INK, 0.045);
+  const grain = mixHex(scene.floorNear, INK, 0.032);
   for (const [x, y, width] of [
     [7, 53, 4],
     [35, 57, 6],
@@ -126,7 +127,7 @@ export function sunlight(p: Paint, scene: Scene, beam: number, window: number, d
       const progress = i / rows;
       const y = 50 + i / 2;
       const centre = half(startX + (endX - startX) * progress);
-      const reach = half((amber ? 19 : 17) + 7 * progress);
+      const reach = half((scene.lightPhase === "golden" ? 22 : amber ? 18 : 17) + 7 * progress);
       const post = progress < 0.56 ? 1 : 1.5;
       p(centre - reach - 1.5, y, reach * 2 + 3, 0.5, fade);
       p(centre - reach - 0.5, y, reach * 2 + 1, 0.5, spill);
@@ -221,6 +222,7 @@ export function hangingPlant(paint: Paint, scene: Scene, x: number, seasonal: st
     paint(x + dx, 11.5 + dy, width, 1, leaf);
     paint(x + dx + 0.5, 12.5 + dy, width - 1, 0.5, dark);
     paint(x + dx + 1, 11.5 + dy, 1, 0.5, light);
+    paint(x + dx + (dx < 0 ? 0 : width - 1), 11 + dy, 1, 0.5, light);
   }
   paint(x - 4, 13, 0.5, 9, dark);
   paint(x + 4, 12, 0.5, 6, dark);

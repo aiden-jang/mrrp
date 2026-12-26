@@ -31,7 +31,7 @@ typography:
     fontSize: "clamp(38px, 3.46vw, 50px)"
     fontWeight: 700
     lineHeight: 1.045
-    letterSpacing: "-0.053em"
+    letterSpacing: "-0.045em"
   headline:
     fontFamily: '"Bricolage Grotesque", "Nunito Sans", ui-sans-serif, -apple-system, system-ui, sans-serif'
     fontSize: "29px"
@@ -134,22 +134,22 @@ section. Keep recovery, access and lifecycle controls there.
 
 On desktop, keep the scene in view as the right column scrolls. When the left column is
 taller than the screen, let its bottom controls come into view before it sticks.
-Put the four actions directly below the scene caption,
-then “Things in the room”, “Make a postcard” and memories. The right column holds the incoming
-letter and controls for each seat. While waiting for company, lead with the invitation and
-keep the links to notes and appearance nearby.
+The caption sits immediately below the scene. Follow it with four role actions and the
+Play together, Around the room and Keepsakes groups. Put letters and personal choices on
+the right. The invitation leads the waiting room with note and appearance shortcuts.
 
 At 900px and below, limit the room to 560px and move the name and presence below the header
-utilities. Keep the scene first, followed by its caption and a two-by-two dock. Show the
-incoming letter next when one exists. Place the room tools after the letter or directly
-after the dock if there is no letter. Show each tool once.
+utilities. Keep the scene first, followed by its caption and a two-by-two dock. Keep the incoming
+letter and reply together. Follow personal choices with the same tool groups, then settings.
+The waiting room puts sharing ahead of furniture and postcards. Preserve drafts and focus
+when crossing the breakpoint.
 
 ### Canvas fitting
 
 Keep the 100 by 80 interaction world centered inside a viewport that can widen to 160 logical
 units. Compact scenes can reach 480 CSS pixels tall when at least 600px wide in a window
 at least 800px tall. Otherwise the cap is 320px from 440px wide. Standard scenes use the
-480px cap from 700px wide. On portrait phones, fit the door and window together in the compact
+480px cap from 700px wide. Use 14px page gutters on portrait phones to fit the door and window together in the compact
 scene. Preserve the height reserved for controls on short screens.
 
 `roomGeometry.ts` and `roomPainter.ts` align half-cell art to whole device pixels. A short
@@ -186,16 +186,16 @@ illustrated buttons depth. Use line icons for utilities.
 
 ## Controls and messages
 
-- **Action dock.** Pair each full-color pixel illustration with a text label. Fill the main
+- **Action dock.** Pair each full-color pixel illustration with a text label. Emphasize an available
   action, use a lighter surface for the others and outline pressed states. Let long labels wrap.
   Keep the four main actions together, with contextual controls underneath. Show a miniature
   of the window with an unsaved count or save error when the drawing tools are folded away.
 - **Letters.** Use a sealed envelope, sender name and day or time when available. Put the
   message on warm paper with a taped top and folded corner. Keep the reply action with the note.
 - **Companion.** Show her latest reply and mood. Keep note progress beside “Write her notes”.
-  Give the box, yarn, treat and catnip distinct illustrations.
+  Skip the empty mood reminder. Give the box, yarn, treat and catnip distinct illustrations.
 - **Cat.** Keep replies and history near the note. Present moods in three columns with the
-  same surface for every mood. Use a face and label for each, a pressed state and outline for
+  same surface for every mood. Use a small pixel cat portrait and label for each, a pressed state and outline for
   selection, and feedback just below. Follow with gifts and the blanket.
 - **Editors.** Show one ruled letter at a time with adjacent-day buttons and a day picker.
   Keep each day's draft while navigating. Preview the cat, furniture and room time as they
@@ -224,12 +224,15 @@ then settles; company softens the face. Notes have a folded paper edge, the acti
 pressed surface, and postcards keep a small pixel border mark. Sage curtains and quilted fabric
 carry the room's material palette. [ART.md](ART.md) records the authored models and their visual constraints.
 
-Cat-initiated affection uses one contextual control below her action dock. She can ask for pets,
+The cat’s dock holds Ask for pets, React, Wait by the door and Knock the mug.
+Offer box entry or exit below it when the box is present. Keep the invitation to play in
+Play together and active games and their exits near the scene. When she asks for pets,
+highlight Pet her on the companion side. Keep the interaction in its usual position. She can ask for pets,
 cancel her request, or nuzzle during contact. Requests expire quietly without a countdown.
 The companion answers through the existing pet action. Reduced motion keeps the raised paw
 and content expression while holding the nuzzle still.
 
-The secondary React group offers Dramatic flop, Hide your face and Look innocent. Each is
+The React button offers Dramatic flop, Hide your face and Look innocent. Each is
 a brief choice by the cat's person and leaves her mood and written replies alone. Reactions
 wait during petting and hold their position in the room. She waits for one reaction to finish
 before choosing another.

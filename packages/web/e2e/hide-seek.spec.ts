@@ -16,6 +16,7 @@ test("two seats hide and search with keyboard and touch, recover failures, and r
     const her = await other.newPage();
     await her.goto(page.url());
     await her.getByRole("button", { name: "Go in", exact: true }).click();
+    await her.getByText("Play together", { exact: true }).click();
     await her.getByText("Hide-and-seek", { exact: true }).click();
     const hide = her.getByRole("button", { name: "Hide behind the cushion", exact: true });
     await her.route("**/seek", (route) => route.abort());
@@ -28,6 +29,11 @@ test("two seats hide and search with keyboard and touch, recover failures, and r
     await hide.press("Enter");
     await expect(hide).toBeFocused();
     await expect(hide).toBeDisabled();
+    const spots = her.getByText("Hiding spots", { exact: true });
+    await spots.click();
+    await expect(hide).toBeHidden();
+    await spots.click();
+    await expect(hide).toBeVisible();
     await expect(page.getByText("Bean is hiding. Where could she be?", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Pet her", exact: true })).toBeDisabled();
     await expect(page.locator("canvas")).toHaveAccessibleName(/She’s hiding/);
@@ -51,6 +57,7 @@ test("two seats hide and search with keyboard and touch, recover failures, and r
     await expect(
       her.getByText("You’re hiding behind the cushion. He can look for you.", { exact: true }),
     ).toBeVisible();
+    await page.getByText("Around the room", { exact: true }).click();
     await page.getByText("Things in the room", { exact: true }).click();
     const bed = page.getByRole("button", { name: "the bed", exact: true });
     await bed.focus();

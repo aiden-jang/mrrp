@@ -121,6 +121,12 @@
   justify-content: space-between;
 }
 
+.heading {
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  border-bottom: 2px dashed var(--edge);
+}
+
 .heading h2 {
   font: 680 23px/1.1 var(--display);
   letter-spacing: -0.035em;

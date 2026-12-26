@@ -21,6 +21,8 @@ const test = base.extend<{ cat: Page }>({
       const cat = await phone.newPage();
       await cat.goto(page.url());
       await button(cat, "Go in").tap();
+      await cat.getByText("Play together", { exact: true }).click();
+      await page.getByText("Play together", { exact: true }).click();
       await expect(games(cat)).toBeVisible();
       await expect(games(page)).toBeVisible();
       await use(cat);
@@ -123,8 +125,9 @@ test("both seats pop bubbles, see who claimed them after reload, and play again"
 test("both seats can call the cat, match a tap and exchange window lights", async ({ page, cat }) => {
   await button(page, "Call Bean").press("Enter");
   await expect(page.getByText("Bean!", { exact: true })).toBeVisible();
-  await button(cat, "Call Bean").tap();
+  await button(cat, "Call my name").tap();
   await expect(cat.getByText("Bean!", { exact: true })).toBeVisible();
+  await page.getByText("Around the room", { exact: true }).click();
   await page.getByText("Things in the room", { exact: true }).click();
   await button(page, "the plant").press("Enter");
   await button(cat, "Join in with Rowan at the plant").tap();

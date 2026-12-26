@@ -66,6 +66,7 @@ export function RoomStage({
   roomProps,
   actions,
   load,
+  below,
   children,
 }: {
   id: string;
@@ -76,6 +77,7 @@ export function RoomStage({
   roomProps: RoomTargets | null;
   actions: ReturnType<typeof useRoomActions>;
   load: () => Promise<void>;
+  below: (launcher: ReactNode) => ReactNode;
   children: ReactNode;
 }) {
   const game = active ? view.play : null;
@@ -100,11 +102,10 @@ export function RoomStage({
   useEffect(() => {
     if (!restore.current) return;
     if (round) {
-      board.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+      board.current?.querySelector<HTMLButtonElement>("button")?.focus();
     } else {
-      strip.current
-        ?.querySelector<HTMLButtonElement>(`button[data-start="${restore.current}"]`)
-        ?.focus({ preventScroll: true });
+      if (strip.current) strip.current.closest("details")?.setAttribute("open", "");
+      strip.current?.querySelector<HTMLButtonElement>(`button[data-start="${restore.current}"]`)?.focus();
     }
     restore.current = null;
   }, [round]);
@@ -149,9 +150,9 @@ export function RoomStage({
           </div>
         )}
       </div>
-      {active && !view.hideSeek && (
-        <div className={p.strip} ref={strip}>
-          {game ? (
+      {active && !view.hideSeek && (game || error) && (
+        <div className={p.strip}>
+          {game && (
             <div className={p.playing}>
               <div ref={setControls} className={p.controls} />
               <button
@@ -167,40 +168,6 @@ export function RoomStage({
                 End game
               </button>
             </div>
-          ) : (
-            <div className={p.launch} role="group" aria-label="Play together">
-              <button
-                type="button"
-                className={`${s.btn} ${s.btnGo}`}
-                disabled={!roomProps || pending || actions.hideSeekPending}
-                onClick={() => {
-                  roomProps?.call();
-                  setCalled((n) => n + 1);
-                }}
-              >
-                <Pixel kind="innocent" size={25} />
-                <span>
-                  Call <bdi>{name}</bdi>
-                </span>
-              </button>
-              {(["piano", "bubbles"] as const).map((kind) => (
-                <button
-                  key={kind}
-                  className={s.btn}
-                  type="button"
-                  data-start={kind}
-                  aria-disabled={pending || actions.hideSeekPending}
-                  onClick={() => {
-                    if (pending || actions.hideSeekPending) return;
-                    restore.current = kind;
-                    void send({ kind: "start", game: kind, round: null });
-                  }}
-                >
-                  <PlayMark piano={kind === "piano"} />
-                  <span>{kind === "piano" ? "Piano duet" : "Bubble play"}</span>
-                </button>
-              ))}
-            </div>
           )}
           {error && (
             <p role="alert" className={p.error}>
@@ -208,6 +175,50 @@ export function RoomStage({
             </p>
           )}
         </div>
+      )}
+      {below(
+        enabled ? (
+          <div ref={strip} className={p.launch} role="group" aria-label="Play together">
+            <button
+              type="button"
+              className={s.btn}
+              disabled={!roomProps || pending || actions.hideSeekPending}
+              onClick={() => {
+                stage.current?.scrollIntoView?.({ block: "nearest" });
+                roomProps?.call();
+                setCalled((n) => n + 1);
+              }}
+            >
+              <Pixel kind="innocent" size={25} />
+              <span>
+                {view.youAreHer ? (
+                  "Call my name"
+                ) : (
+                  <>
+                    Call <bdi>{name}</bdi>
+                  </>
+                )}
+              </span>
+            </button>
+            {(["piano", "bubbles"] as const).map((kind) => (
+              <button
+                key={kind}
+                className={s.btn}
+                type="button"
+                data-start={kind}
+                aria-disabled={pending || actions.hideSeekPending}
+                onClick={() => {
+                  if (pending || actions.hideSeekPending) return;
+                  restore.current = kind;
+                  void send({ kind: "start", game: kind, round: null });
+                }}
+              >
+                <PlayMark piano={kind === "piano"} />
+                <span>{kind === "piano" ? "Piano duet" : "Bubble play"}</span>
+              </button>
+            ))}
+          </div>
+        ) : null,
       )}
     </>
   );

@@ -26,6 +26,7 @@ test("she draws an answer, retries it, and both can revisit it with its note", a
     await expect(
       page.getByRole("img", { name: "A pixel drawing attached to this reply", exact: true }),
     ).toBeVisible();
+    await page.getByText("Keepsakes", { exact: true }).click();
     await page.getByRole("button", { name: "Your notes & replies", exact: true }).click();
     await expect(
       page

@@ -46,7 +46,7 @@ function Entrance({
           <p className={w.lead}>
             {invited
               ? "Somebody made you a room. Come in and make yourself comfortable."
-              : "Make a room for someone you like. Send them the link. They’re the cat. You keep them company."}
+              : "You make the room. They get to be the cat."}
           </p>
           {actions}
           <p className={w.fine}>
@@ -142,7 +142,7 @@ export function Welcome({
 }
 
 const steps = [
-  ["sit", "Make a room.", "You handle the furnishings."],
+  ["sit", "Make a room.", "Name her and make it cozy."],
   ["letter", "Invite your person.", "They get to be the cat."],
   ["yarn", "Settle in.", "A note. Some company. Probably a nap."],
 ] as const;

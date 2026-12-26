@@ -25,6 +25,9 @@ function moment(call: NameCall, elapsed: number, reduced = false) {
 it("perks up, eases in from either side, and closes her eyes for a beat", () => {
   for (const from of [26, 74]) {
     const call = { ...callAt(9, null), from };
+    expect(moment(call, 60)).toMatchObject({ x: from, listen: from < 50 ? 1 : -1 });
+    expect(moment(call, 155)?.listen).toBe(0);
+    expect(moment(call, 60, true)?.listen).toBe(0);
     expect(moment(call, 330)).toMatchObject({ x: from, pose: "perk" });
     const first = moment(call, 635)!;
     const middle = moment(call, 940)!;
@@ -33,6 +36,8 @@ it("perks up, eases in from either side, and closes her eyes for a beat", () => 
     expect(Math.abs(first.x - from)).toBeLessThan(Math.abs(middle.x - first.x));
     expect(Math.abs(last.x - 50)).toBeLessThan(Math.abs(middle.x - last.x));
     expect(moment(call, 1550)).toMatchObject({ x: 50, pose: "sit", lift: 0, rise: null });
+    expect(moment(call, 1550)?.tail).toBe(3);
+    expect(moment(call, 1880)?.tail).toBe(0);
     expect(moment(call, 2750)).toMatchObject({ eyesClosed: true, rise: 3 });
     expect(moment(call, 3000)?.eyesClosed).toBe(false);
     expect(moment(call, 6200)).toBeNull();

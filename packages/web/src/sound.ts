@@ -345,7 +345,11 @@ export function play(cue: Cue): void {
   const g = graph();
   if (!g) return;
   const at = g.ctx.currentTime + LOOKAHEAD_SECONDS;
-  if (at - (lastPlayed.get(cue) ?? -Infinity) < MIN_GAP_SECONDS) return;
+  if (
+    at - (lastPlayed.get(cue) ?? -Infinity) <
+    (cue === "chirp" ? Math.max(0.38, MIN_GAP_SECONDS) : MIN_GAP_SECONDS)
+  )
+    return;
   lastPlayed.set(cue, at);
   CUES[cue](g, at);
 }

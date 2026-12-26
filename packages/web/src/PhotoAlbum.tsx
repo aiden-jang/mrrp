@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fetchAlbum } from "./albumApi.js";
 import { albumImage } from "./albumArt.js";
@@ -277,7 +278,11 @@ export function PhotoAlbum(props: AlbumProps) {
         <Icon id="book" size={19} />
         Open album
       </button>
-      {props.open && <AlbumDialog key={props.id} {...props} />}
+      {props.open &&
+        createPortal(
+          <AlbumDialog key={props.id} {...props} />,
+          document.querySelector("main") ?? document.body,
+        )}
     </>
   );
 }

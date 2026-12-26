@@ -13,16 +13,15 @@ const MAX_STATE = 12;
  * back into, which is how the file got here.
  */
 const ALREADY_OVER = {
-  "packages/web/src/Cat.tsx": { lines: 2870 },
+  "packages/web/src/Cat.tsx": { lines: 2861 },
   "packages/worker/src/room.ts": { lines: 1364 },
   "packages/web/src/sprites.ts": { lines: 619 },
 };
 
 // The gate scripts are in here too. A check that does not cover its own source stops being checked.
-const files = [
-  ...globSync("packages/*/src/**/*.{ts,tsx}"),
-  ...globSync("{scripts,packages/*/scripts}/*.mjs"),
-].filter((f) => !/\.(test|spec)\.tsx?$/.test(f));
+const files = [...globSync("packages/*/src/**/*.{ts,tsx}"), ...globSync("{scripts,packages/*/scripts}/*.mjs")]
+  .map((file) => file.replaceAll("\\", "/"))
+  .filter((f) => !/\.(test|spec)\.tsx?$/.test(f));
 const problems = [];
 
 for (const file of files) {

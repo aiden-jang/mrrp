@@ -1,6 +1,7 @@
 import { usePageAnalytics } from "./usePageAnalytics.js";
 import { pageForPath } from "../../../analytics/schema.js";
-import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useState } from "react";
 import { lastRoom, markMine, myToken, roomFromPath } from "./api.js";
 import s from "./App.module.css";
 import { RoomStage } from "./RoomStage.js";
@@ -13,7 +14,7 @@ import { CompanionRoom } from "./CompanionRoom.js";
 import { foundKeys, noticed } from "./discoveries.js";
 import { HER_SPOT, roomScene } from "./hours.js";
 import { liveOnly } from "./recent.js";
-import { RoomAnnotations, SceneCaption, useNarrowRoom } from "./RoomAnnotations.js";
+import { RoomAnnotations, SceneCaption, useRoomShelf } from "./RoomAnnotations.js";
 import { RoomActionDock } from "./RoomActionDock.js";
 import { ArrivalCard, FOUND_ANNOUNCEMENTS, FOUND_AS_HER } from "./RoomArrival.js";
 import { RoomHeader } from "./RoomChrome.js";
@@ -29,6 +30,7 @@ import { SeatRecovery } from "./SeatRecovery.js";
 import { play } from "./sound.js";
 import { ACTIONS, type Action } from "./types.js";
 import { useCatSetup } from "./useCatSetup.js";
+import { useEditorFocus } from "./useEditorFocus.js";
 import { useRoomNotes } from "./useRoomNotes.js";
 import { useDoorway, useStaying } from "./useDoorway.js";
 import { useOurDay } from "./useOurDay.js";
@@ -73,7 +75,7 @@ function RoomPage({ id }: { id: string }) {
     live,
   } = useRoomSession(id);
   const sharing = useRoomSharing(view, setErr);
-  const narrow = useNarrowRoom();
+  const { shelf, mobileTools, desktopTools } = useRoomShelf(!!view && !view.youLeft && !gone && !asking);
   const cat = useCatSetup(id, view, load);
   const { open: setup, draft } = cat;
   const notes = useRoomNotes(id, load);
@@ -115,20 +117,7 @@ function RoomPage({ id }: { id: string }) {
     (message) => setErr(message),
   );
 
-  const setupTrigger = useRef<HTMLButtonElement>(null);
-  const setupPanel = useRef<HTMLDivElement>(null);
-  const notesTrigger = useRef<HTMLButtonElement>(null);
-  const notesPanel = useRef<HTMLDivElement>(null);
-  const activeEditor = useRef<"cat" | "notes" | null>(null);
-  useEffect(() => {
-    const opened = setup ? "cat" : notes.open ? "notes" : null;
-    if (opened && opened !== activeEditor.current)
-      (opened === "cat" ? setupPanel : notesPanel).current?.focus();
-    if (!opened && activeEditor.current)
-      (activeEditor.current === "cat" ? setupTrigger : notesTrigger).current?.focus();
-    activeEditor.current = opened;
-  }, [setup, notes.open]);
-
+  const { setupTrigger, setupPanel, notesTrigger, notesPanel } = useEditorFocus(setup, notes.open);
   if (gone || asking || !view || view.youLeft) {
     return (
       <RoomFallback
@@ -160,17 +149,6 @@ function RoomPage({ id }: { id: string }) {
 
   const previewLook = cat.preview ?? view.cat;
   const occupied = !view.waitingForThem && (iAmHim || view.youAreHer);
-  const afterNote = occupied && narrow;
-  const tools = !editing && (
-    <RoomAnnotations
-      view={view}
-      scene={scene}
-      postcard={sharing}
-      nudge={nudge}
-      awayNote={awayNote}
-      roomProps={roomProps}
-    />
-  );
 
   return (
     <main className={s.page} style={chrome as React.CSSProperties}>
@@ -194,6 +172,11 @@ function RoomPage({ id }: { id: string }) {
           data-waiting={view.waitingForThem || undefined}
         >
           <div className={s.sceneColumn}>
+            {roomProps && !editing && (
+              <a href="#room-actions" data-skip="">
+                {occupied ? "Skip to notes" : "Skip past the room"}
+              </a>
+            )}
             <RoomStage
               id={id}
               view={view}
@@ -203,6 +186,28 @@ function RoomPage({ id }: { id: string }) {
               roomProps={roomProps}
               actions={actions}
               load={load}
+              below={(play) => (
+                <>
+                  <SceneCaption view={view} scene={scene} editing={setup} writing={notes.open} />
+                  {!editing && occupied && <RoomActionDock view={view} actions={actions} did={did} />}
+                  <div ref={desktopTools} />
+                  {createPortal(
+                    <RoomAnnotations
+                      hidden={editing}
+                      play={play}
+                      actions={actions}
+                      history={history}
+                      view={view}
+                      scene={scene}
+                      postcard={sharing}
+                      nudge={nudge}
+                      awayNote={awayNote}
+                      roomProps={roomProps}
+                    />,
+                    shelf,
+                  )}
+                </>
+              )}
             >
               <Cat
                 sharedGame={!editing && occupied ? view.play?.kind : undefined}
@@ -286,18 +291,10 @@ function RoomPage({ id }: { id: string }) {
                 onCapture={sharing.handleCaptureReady}
               />
             </RoomStage>
-            {roomProps && !editing && (
-              <a href="#room-actions" data-skip="">
-                {occupied ? "Skip to notes" : "Skip past the room"}
-              </a>
-            )}
 
             <p aria-live="polite" className={s.srOnly}>
               {found}
             </p>
-            <SceneCaption view={view} scene={scene} editing={editing} />
-            {!editing && occupied && <RoomActionDock view={view} actions={actions} did={did} />}
-            {!afterNote && tools}
           </div>
           <div className={s.actionColumn} id="room-actions" tabIndex={-1}>
             {iAmHim && setup && (
@@ -340,18 +337,14 @@ function RoomPage({ id }: { id: string }) {
               <CatRoom
                 view={actions.pendingMood ? { ...view, catMood: mood } : view}
                 actions={actions}
-                history={history}
                 sayBox={sayBox}
                 theirLive={theirLive}
                 now={now}
-                mobileTools={afterNote && tools}
               />
             ) : iAmHim ? (
               <CompanionRoom
-                mobileTools={afterNote && tools}
                 view={view}
                 actions={actions}
-                history={history}
                 cat={cat}
                 setupTrigger={setupTrigger}
                 notes={notes}
@@ -362,6 +355,7 @@ function RoomPage({ id }: { id: string }) {
             ) : (
               <SeatRecovery account={account} />
             )}
+            <div ref={mobileTools} />
             {!editing && (iAmHim || view.youAreHer) && (
               <RoomSettings
                 id={id}

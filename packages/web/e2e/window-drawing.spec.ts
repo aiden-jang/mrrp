@@ -38,11 +38,18 @@ test("both draw independently, retry without duplicates, and keep drafts through
     await her.getByRole("button", { name: "Go in", exact: true }).click();
     const hisSummary = page.getByText("Draw on the window", { exact: true });
     const herSummary = her.getByText("Draw on the window", { exact: true });
+    await page.getByText("Around the room", { exact: true }).click();
+    await her.getByText("Around the room", { exact: true }).click();
     await hisSummary.click();
     await herSummary.click();
     const hisSurface = page.getByRole("application", { name: "Shared window drawing" });
     const herSurface = her.getByRole("application", { name: "Shared window drawing" });
     await keyboardStroke(hisSurface);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(hisSurface).toBeFocused();
+    await expect(hisSurface.locator("polyline")).toHaveCount(1);
+    await page.setViewportSize({ width: 1200, height: 850 });
+    await expect(hisSurface).toBeFocused();
     await her.getByRole("button", { name: "Rose", exact: true }).click();
     await keyboardStroke(herSurface);
     const saveHim = page.getByRole("button", { name: "Save strokes", exact: true });
@@ -78,6 +85,8 @@ test("both draw independently, retry without duplicates, and keep drafts through
     await page.reload();
     await her.reload();
     for (const canvas of [hisGlass, herGlass]) await expect.poll(() => hasRoseInk(canvas)).toBe(true);
+    await page.getByText("Around the room", { exact: true }).click();
+    await her.getByText("Around the room", { exact: true }).click();
     await hisSummary.click();
     await herSummary.click();
     await expect(hisSurface.locator("polyline")).toHaveCount(2);

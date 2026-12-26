@@ -11,6 +11,7 @@ test("he makes a room, she goes in, and each gets their own half", async ({ page
   expect(link).toMatch(/\/r\/[a-z0-9]+$/);
 
   // Things belong to both of them; writing her notes is his.
+  await page.getByText("Around the room", { exact: true }).click();
   await page.locator("#room-things").click();
   await expect(page.getByRole("button", { name: "the window" })).toBeVisible();
   await page.locator("#room-things").click();
@@ -63,6 +64,7 @@ test("he makes a room, she goes in, and each gets their own half", async ({ page
   await her.getByText("Open your note", { exact: true }).click();
   // Hers, and not his: she answers and draws, she does not write herself notes.
   await expect(her.getByRole("button", { name: /Say something back/ })).toBeVisible();
+  await her.getByText("Around the room", { exact: true }).click();
   await expect(her.getByRole("button", { name: /Draw something for the frame/ })).toBeVisible();
   await expect(her.getByRole("button", { name: /Write her notes/ })).toHaveCount(0);
 

@@ -42,7 +42,7 @@
 .speech svg {
   flex: none;
 }
-.launch button[data-start] {
+.launch button {
   background: var(--surface);
   border-color: var(--edge);
 }
@@ -71,6 +71,7 @@
   border: 0;
   cursor: pointer;
 }
+.launch button:focus-visible,
 .strip button:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;

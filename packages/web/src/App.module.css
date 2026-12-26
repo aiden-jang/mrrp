@@ -22,12 +22,7 @@
 @media (max-width: 900px) {
   .page {
     --scene-radius: 15px;
-    padding: 16px 18px max(28px, env(safe-area-inset-bottom));
-  }
-}
-@media (max-width: 365px) {
-  .page {
-    padding-inline: 14px;
+    padding: 16px 14px max(28px, env(safe-area-inset-bottom));
   }
 }
 

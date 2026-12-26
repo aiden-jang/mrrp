@@ -150,10 +150,10 @@ letters and objects.
 from a single row to a two-by-two grid at 900px. On desktop the role controls sit beside
 the scene. On phones they follow the dock.
 
-`App.tsx` uses `useNarrowRoom` to place one `RoomAnnotations` instance. In an occupied room
-it sits below the dock on desktop. On phones the active role component places it after the
-incoming message if present. This keeps the object controls, postcard preview and memories
-together and avoids duplicate controls.
+A single portal in `App.tsx` keeps the same `RoomAnnotations` instance below the scene
+on wide screens and after personal choices on phones. `useRoomShelf` moves the host
+in keyboard order without replacing the editors. `RoomExtras.tsx` groups the shared
+tools. Game launchers live in Play together while the active board stays beside the canvas.
 
 Notes and appearance have separate editors and writes. `useRoomNotes` keeps the complete
 draft while `RoomNotesPanel` selects one day for editing. Appearance saves omit notes.

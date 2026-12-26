@@ -56,8 +56,9 @@ export function catArtwork(sprite: Sprite): PixelArt | null {
   ];
   shape.forEach(([start, end], row) => {
     const y = row < 8 ? Math.floor(row / 2) : row - 4;
-    const edge = Math.max(2, start!);
-    fill(cells, left + edge, top + y, Math.min(30, end!) - edge + 1, 1, "w");
+    const cheek = y >= 11 && y <= 17 ? 1 : 2;
+    const edge = Math.max(cheek, start!);
+    fill(cells, left + edge, top + y, Math.min(32 - cheek, end!) - edge + 1, 1, "w");
   });
   for (let y = top + 1; y < top + 21; y++) {
     for (let x = left; x < left + 33; x++) {
@@ -73,8 +74,9 @@ export function catArtwork(sprite: Sprite): PixelArt | null {
   fill(cells, left + 5, top + 2, 2, 2, "p");
   fill(cells, left + 25, top + 2, 2, 2, "p");
   for (const x of [left + 10, left + 16, left + 22]) fill(cells, x, top + 5, 2, 3, "d");
-  for (let row = 0; row < 6; row++)
-    fill(cells, left + 5 + Math.abs(2 - row), top + 14 + row, 23 - Math.abs(2 - row) * 2, 1, "b");
+  for (const [row, inset] of [7, 5, 4, 4, 5, 7, 10].entries())
+    fill(cells, left + inset, top + 14 + row, 33 - inset * 2, 1, "b");
+  fill(cells, left + 15, top + 14, 3, 1, "f");
   const eyes = sprite.rows.findIndex((row) => row.includes("h"));
   const columns = [...sprite.rows[eyes]!].flatMap((cell, x) => (cell === "h" ? [x] : []));
   for (const x of columns) fill(cells, x * 2, eyes * 2, 3, 3, "f");
@@ -111,10 +113,18 @@ export function catArtwork(sprite: Sprite): PixelArt | null {
     }
   }
   if ([POSES.sit, POSES.perk, POSES.loaf].includes(sprite)) {
-    for (const x of [center * 2 - 6, center * 2 + 6]) {
-      fill(cells, x - 2, cells.length - 5, 6, 3, "w");
-      fill(cells, x - 1, cells.length - 5, 4, 2, "b");
-      fill(cells, x + 1, cells.length - 4, 1, 1, "d");
+    const floor = cells.length;
+    fill(cells, 0, floor - 4, cells[0]!.length, 4, ".");
+    for (const [i, half] of [15, 14, 12].entries()) {
+      const mid = center * 2 + (sprite === POSES.loaf ? 3 : 0);
+      fill(cells, mid - half, floor - 4 + i, 2 * half + 1, 1, "w");
+      if (i < 2) fill(cells, mid - half + 1, floor - 4 + i, 2 * half - 1, 1, "f");
+    }
+    for (const x of [center * 2 - 4, center * 2 + 4]) {
+      fill(cells, x - 3, floor - 4, 7, 3, "w");
+      fill(cells, x - 2, floor - 5, 5, 3, sprite === POSES.loaf ? "f" : "b");
+      fill(cells, x + 1, floor - 3, 1, 1, "d");
+      fill(cells, x - 2, floor - 6, 5, 1, "f");
     }
   }
   return pixels(cells, 0.5, sprite.ox, sprite.oy);

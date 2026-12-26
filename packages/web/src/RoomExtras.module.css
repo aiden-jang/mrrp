@@ -1,0 +1,60 @@
+.group {
+  width: 100%;
+  min-width: 0;
+  border-top: 1px solid var(--line2);
+}
+.group > summary,
+.hide {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--ink);
+  font: 750 15px/1.4 var(--sans);
+  min-height: 52px;
+  padding: 6px 2px;
+  border-radius: 5px;
+}
+.group > summary::-webkit-details-marker {
+  display: none;
+}
+.group > summary::after {
+  content: "+";
+  margin-left: auto;
+  font: 500 22px var(--display);
+}
+.group[open] > summary::after {
+  content: "−";
+}
+.group > summary small {
+  font-size: 13px;
+  color: var(--accent);
+  margin-left: auto;
+}
+.group > summary:has(small)::after {
+  margin-left: 0;
+}
+.group > summary svg {
+  flex: none;
+}
+.content {
+  padding: 4px 3px 14px;
+  container-type: inline-size;
+}
+.hide {
+  background: none;
+  border: none;
+  font-size: 14px;
+  min-height: 44px;
+}
+.group > summary:focus-visible,
+.hide:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .group > summary:hover {
+    background: var(--panel);
+  }
+}
