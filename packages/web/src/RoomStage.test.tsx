@@ -98,3 +98,29 @@ it("refreshes after a failed move and leaves the controls usable", async () => {
   expect(screen.getByRole("alert").textContent).toBe("Try again.");
   expect(button("Piano duet").getAttribute("aria-disabled")).toBe("false");
 });
+
+it("retains an unsent phrase while editing the room, scoped to its piano round", async () => {
+  const { update } = stage();
+  const duet: RoomPlay = {
+    kind: "piano",
+    id: "one",
+    remainingMs: 30000,
+    first: "you",
+    melody: [],
+    answer: [],
+  };
+  update("Bean", duet);
+  fireEvent.click(button("Piano key 2"));
+  fireEvent.click(button("Piano key 5"));
+  update("Bean", duet, false);
+  fireEvent.keyDown(window, { key: "3" });
+  expect(doPlay).not.toHaveBeenCalled();
+  expect(screen.queryByText("One more note to send.")).toBeNull();
+  update("Bean", duet);
+  expect(screen.getByRole("group", { name: "You, 2, 5" })).toBeTruthy();
+  await act(async () => fireEvent.click(button("Piano key 1")));
+  expect(doPlay).toHaveBeenCalledWith("test", { kind: "tune", round: "one", notes: [1, 4, 0] });
+  update("Bean", duet, false);
+  update("Bean", { ...duet, id: "two" });
+  expect(screen.getByRole("group", { name: "You, no notes yet" })).toBeTruthy();
+});

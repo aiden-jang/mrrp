@@ -1,4 +1,4 @@
-import { WINDOW, FRAME, SHELF, DOOR, PLANT, BED, BOX_BACK } from "./sprites.js";
+import { WINDOW, FRAME, SHELF, DOOR, PLANT, BED, BOX_BACK, BOX_FRONT } from "./sprites.js";
 import { propBounds, propPointer } from "./roomGeometry.js";
 
 export const PROP_LABELS: Record<string, string> = {
@@ -19,7 +19,7 @@ export const PROPS = [
   { key: "door", sp: DOOR, x: 6, y: 32 },
   { key: "plant", sp: PLANT, x: 87, y: 35 },
   { key: "bed", sp: BED, x: 13, y: 70 },
-  { key: "box", sp: BOX_BACK, x: 44, y: 57 },
+  { key: "box", sp: { w: BOX_FRONT.w, h: BOX_BACK.h - 1 + BOX_FRONT.h }, x: 44, y: 57 },
 ] as const;
 
 export function roomTargetAt(x: number, y: number, boxHere = false, intended?: string | null) {

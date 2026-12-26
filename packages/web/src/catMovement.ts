@@ -39,13 +39,12 @@ export function createWalk() {
     elapsed: number,
     mode: "walk" | "hurry" | "chase" | "call" | "still",
   ) => {
-    if (mode === "still" || mode === "chase" || target === current) {
+    if (mode === "still" || target === current) {
       heading = angle = step = 0;
-      const x = mode === "chase" ? moveCat(current, target, elapsed, true) : target;
-      return { x, yaw: 0, step, pace: 0, lift: 0 };
+      return { x: target, yaw: 0, step, pace: 0, lift: 0 };
     }
     const direction = Math.sign(target - current);
-    const turn = mode === "hurry" ? 130 : 235;
+    const turn = mode === "hurry" ? 130 : mode === "chase" ? 160 : 235;
     const dt = Math.min(250, elapsed);
     const rotation = dt / turn;
     const start = Math.max(-angle, heading * direction);
@@ -54,7 +53,8 @@ export function createWalk() {
     // Her paws pivot in place before the first step in the opposite direction.
     const push = (n: number) => (n <= 0 ? 0 : n < 1 ? (n * n) / 2 : n - 0.5);
     const moving = (push(start + rotation) - push(start)) * turn;
-    const x = mode === "call" ? target : moveCat(current, target, moving, false, mode === "hurry" ? 58 : 24);
+    const speed = mode === "hurry" ? 58 : mode === "chase" ? 44 : 24;
+    const x = mode === "call" ? target : moveCat(current, target, moving, false, speed);
     step = (step + Math.abs(x - current) / STRIDE) % 1;
     // A call supplies an eased position each frame. She still turns to face us at room centre.
     const remaining = Math.abs((mode === "call" ? 50 : target) - x);

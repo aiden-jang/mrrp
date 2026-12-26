@@ -293,13 +293,13 @@
   }
 }
 
-@media (min-width: 901px) and (max-width: 1300px) {
+@media (min-width: 1024px) and (max-width: 1300px) {
   .actions > :is(button, a) {
     flex-direction: column;
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .dock {
     margin-top: 14px;
   }

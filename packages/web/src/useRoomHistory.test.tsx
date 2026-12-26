@@ -50,3 +50,30 @@ it("cannot reopen a closed history panel when taking back a line finishes late",
   await act(async () => finish(view));
   expect(screen.queryByRole("region", { name: "Your notes & replies" })).toBeNull();
 });
+
+it("refreshes an open history on replies and note edits, ignoring unrelated views and late reads", async () => {
+  let finish!: (value: SaidSoFar) => void;
+  vi.mocked(fetchSaid)
+    .mockResolvedValueOnce(said)
+    .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+    .mockResolvedValueOnce({ ...said, lines: [{ at: 2, text: "Latest version" }] });
+  function History({ revision, mood }: { revision: string; mood?: RoomView["catMood"] }) {
+    const latest = { ...view, historyRevision: revision, catMood: mood ?? null };
+    const history = useRoomHistory("r", latest, vi.fn(), vi.fn());
+    return (
+      <>
+        <button onClick={() => void history.open()}>Open history</button>
+        {history.panel}
+      </>
+    );
+  }
+  const { rerender } = render(<History revision="first" />);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Open history" })));
+  rerender(<History revision="first" mood="good" />);
+  expect(fetchSaid).toHaveBeenCalledTimes(1);
+  rerender(<History revision="second" />);
+  rerender(<History revision="third" />);
+  expect(fetchSaid).toHaveBeenCalledTimes(3);
+  await act(async () => finish(said));
+  expect(screen.getByText(/Latest version/)).toBeTruthy();
+});

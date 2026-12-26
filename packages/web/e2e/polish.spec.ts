@@ -89,6 +89,24 @@ for (const width of [1440, 390, 320]) {
     await expect.poll(async () => new Set(await clocks.allTextContents()).size).toBe(1);
     await noOverflow(page);
     await accessible(page);
+    await panel.getByRole("button", { name: "The room", exact: true }).click();
+    const rose = panel.getByRole("button", { name: "Rose", exact: true });
+    await rose.click();
+    const preview = panel.getByRole("button", { name: "Preview room" });
+    if (width < 1024) {
+      await expect(preview).toBeInViewport();
+      await preview.press("Enter");
+      await expect(page.locator("canvas").first()).toBeInViewport({ ratio: 0.99 });
+      const back = panel.getByRole("button", { name: "Back to edits" });
+      await expect(back).toBeFocused();
+      await expect(back).toBeInViewport();
+      await back.press("Enter");
+      await expect(rose).toBeFocused();
+      await expect(rose).toBeInViewport({ ratio: 0.99 });
+      await expect(rose).toHaveAttribute("aria-pressed", "true");
+      await expect(panel.getByRole("button", { name: "Save", exact: true })).toBeInViewport();
+    } else await expect(preview).toBeHidden();
+    await noOverflow(page);
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(edit).toBeFocused();
     const notes = page.getByRole("button", { name: "Write her notes", exact: true });
@@ -109,6 +127,14 @@ for (const width of [1440, 390, 320]) {
     await page.getByText("How this room works", { exact: true }).click();
     await expect(page.getByText(/The cat has declined a schedule/)).toBeVisible();
     await expect(page.getByRole("link", { name: "privacy", exact: true })).toBeVisible();
+    const links = page.getByRole("navigation", { name: "Help and information" }).getByRole("link");
+    await expect(links.first()).toBeVisible();
+    for (const link of await links.all()) {
+      const box = await link.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+    await noOverflow(page);
   });
 }
 
@@ -189,6 +215,8 @@ test("occupied rooms give the scene space while keeping both seats' controls rea
         [1440, 1000],
         [390, 844],
         [640, 360],
+        [667, 320],
+        [740, 320],
       ] as const) {
         await surface.setViewportSize({ width, height });
         const canvas = surface.locator("canvas").first();
@@ -202,7 +230,16 @@ test("occupied rooms give the scene space while keeping both seats' controls rea
           .toBe(true);
         const dock = surface.getByRole("region", { name, exact: true });
         const scene = (await canvas.boundingBox())!;
-        expect((await dock.boundingBox())!.y).toBeGreaterThanOrEqual(scene.y + scene.height);
+        const controls = (await dock.boundingBox())!;
+        if (height <= 500) {
+          expect(scene.height).toBeGreaterThanOrEqual(160);
+          expect(controls.x).toBeGreaterThanOrEqual(scene.x + scene.width);
+          expect(controls.y).toBeLessThan(scene.y + scene.height);
+          await expect(canvas).toBeInViewport({ ratio: 0.99 });
+          await expect(dock).toBeInViewport({ ratio: 0.99 });
+        } else {
+          expect(controls.y).toBeGreaterThanOrEqual(scene.y + scene.height);
+        }
         await expect(dock.locator("fieldset > :is(button, a):visible")).toHaveCount(4);
         for (const action of await dock.locator("button:visible, a:visible, summary:visible").all()) {
           expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);

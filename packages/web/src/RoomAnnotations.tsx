@@ -16,7 +16,7 @@ import { isNightChrome } from "./roomTheme.js";
 import type { RoomView } from "./types.js";
 import type { useRoomSharing } from "./useRoomSharing.js";
 
-const narrow = typeof matchMedia === "function" ? matchMedia("(max-width: 900px)") : null;
+const narrow = typeof matchMedia === "function" ? matchMedia("(max-width: 1023px)") : null;
 
 function onLayoutChange(update: () => void) {
   narrow?.addEventListener("change", update);
@@ -205,7 +205,7 @@ export function RoomAnnotations({
               {line}
             </p>
           ))}
-      {nudge === 0 && seated && !view.waitingForThem && !view.hideSeek && (
+      {nudge === 0 && seated && !view.waitingForThem && !view.hideSeek && !view.play && (
         <p className={s.sceneHint}>
           {iAmHim
             ? `Hold on ${view.cat.name} to pet her.`

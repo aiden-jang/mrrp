@@ -7,7 +7,25 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let noise: AudioBuffer | null = null;
 let muted = readMuted();
+const muteListeners = new Set<() => void>();
+
+export function subscribeMuted(notify: () => void) {
+  muteListeners.add(notify);
+  return () => muteListeners.delete(notify);
+}
+
+if (typeof window !== "undefined")
+  window.addEventListener("storage", (event) => {
+    if (event.key !== null && event.key !== MUTE_KEY) return;
+    if (event.storageArea && event.storageArea !== localStorage) return;
+    const next = readMuted();
+    if (next === muted) return;
+    muted = next;
+    applyMute();
+  });
+
 function applyMute() {
+  for (const notify of muteListeners) notify();
   if (!ctx || !master) return;
   master.gain.cancelScheduledValues(ctx.currentTime);
   master.gain.setTargetAtTime(muted ? 0 : MASTER_GAIN, ctx.currentTime, 0.04);
@@ -53,17 +71,18 @@ function graph(): { ctx: AudioContext; master: GainNode } | null {
     master.gain.value = MASTER_GAIN;
     master.connect(ctx.destination);
   }
-  if (ctx.state === "suspended") void ctx.resume();
+  if (ctx.state === "suspended") void ctx.resume().catch(primeOnFirstGesture);
   return master ? { ctx, master } : null;
 }
 
+const gestures = ["pointerdown", "keydown", "touchstart"] as const;
+function prime() {
+  for (const e of gestures) window.removeEventListener(e, prime);
+  graph();
+}
+
 export function primeOnFirstGesture(): void {
-  const events = ["pointerdown", "keydown", "touchstart"] as const;
-  const prime = () => {
-    for (const e of events) window.removeEventListener(e, prime);
-    graph();
-  };
-  for (const e of events) window.addEventListener(e, prime, { passive: true });
+  for (const e of gestures) window.addEventListener(e, prime, { passive: true });
 }
 
 function noiseBuffer(ac: AudioContext): AudioBuffer {

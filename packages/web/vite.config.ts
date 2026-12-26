@@ -4,6 +4,12 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
+  build: {
+    // Keep the cacheable React runtime stable across room art and copy updates.
+    rollupOptions: {
+      output: { manualChunks: { react: ["react", "react-dom", "react/jsx-runtime"] } },
+    },
+  },
   server: {
     port: 30005,
     strictPort: true,

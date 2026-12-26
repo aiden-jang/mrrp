@@ -134,3 +134,35 @@ it("guards a light reply through a pending request and confirms status on failur
   expect(onError).toHaveBeenCalledWith(expect.stringContaining("light"));
   expect(result.current.actions.lightPending).toBe(false);
 });
+
+it("suspends a brush in progress until shared play ends", () => {
+  const play: RoomView["play"] = {
+    kind: "piano",
+    id: "one",
+    remainingMs: 30000,
+    first: "you",
+    melody: [],
+    answer: [],
+  };
+  const { rerender, result } = renderHook(
+    (playing: boolean) =>
+      useRoomActions({
+        id: "test-room",
+        view: { play: playing ? play : null } as RoomView,
+        setView: vi.fn(),
+        load: vi.fn(),
+        onError: vi.fn(),
+        onDid: vi.fn(),
+        setNudge: vi.fn(),
+        setShelfAt: vi.fn(),
+      }),
+    { initialProps: false },
+  );
+  act(() => result.current.setStrokes(4));
+  rerender(true);
+  expect(result.current.strokes).toBeNull();
+  act(() => result.current.stroke());
+  expect(doAct).not.toHaveBeenCalled();
+  rerender(false);
+  expect(result.current.strokes).toBe(4);
+});

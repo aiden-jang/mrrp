@@ -46,15 +46,7 @@ export function propBounds(key: string, x: number, y: number, width: number, hei
 
 export function fitRoom(width: number, height: number, ratio: number, reserve: number, compact = false) {
   const d = Math.min(3, ratio || 1);
-  const roomHeight = compact
-    ? width >= 600 && height >= 800
-      ? 480
-      : width >= 440
-        ? 320
-        : Infinity
-    : width >= 700
-      ? 480
-      : Infinity;
+  const roomHeight = compact ? (width >= 600 && height >= 800 ? 480 : 320) : width >= 700 ? 480 : Infinity;
   const cap = Math.min(height > 0 ? Math.min(height * 0.78, height - reserve) : width, roomHeight);
   const available = Math.min(width > 0 ? width : Infinity, cap);
   if (!Number.isFinite(available) || available < 80) return null;
@@ -63,10 +55,12 @@ export function fitRoom(width: number, height: number, ratio: number, reserve: n
     const viewport = width > 0 ? Math.min(100, Math.floor(width * d)) : 80;
     return { scale: 1, viewport, width: viewport, height: 80, ratio: d };
   }
-  const target =
-    compact && width > 0 && width < 440
-      ? Math.floor((width * d) / (2 * 108)) * 2
-      : Math.round(((width > 0 ? width : cap) * d) / 160) * 2;
+  // Keep the height steady across phone widths. Leave two cells either side
+  // of the 100-cell room so the piano still has space for her beside the keys.
+  const phone = compact && width > 0 && width < 440;
+  const target = phone
+    ? Math.min(Math.round((267 * d) / 160) * 2, Math.floor((width * d) / (2 * 104)) * 2)
+    : Math.round(((width > 0 ? width : cap) * d) / 160) * 2;
   const scale = Math.max(2, Math.min(target, Math.floor((cap * d) / 160) * 2));
   const viewport = width > 0 ? Math.min(160, Math.floor((width * d) / (scale / 2)) / 2) : 80;
   return { scale, viewport, width: viewport * scale, height: 80 * scale, ratio: d };

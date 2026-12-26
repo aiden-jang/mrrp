@@ -34,6 +34,7 @@ export interface Room {
   run: (from: number, to: number, step?: number) => void;
   /* Change a prop mid-run, which is how anything happens to a room that is already open. */
   set: (next: Partial<Parameters<typeof Cat>[0]>) => void;
+  setReducedMotion: (reduce: boolean) => void;
   at: (x: number, y: number) => string | null;
   furSpan: () => [number, number] | null;
   count: (colour: string, y0: number, y1: number, x0?: number, x1?: number) => number;
@@ -63,12 +64,8 @@ export function room(
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as never);
 
   // What the room reaches for and jsdom lacks. Reduced motion off, or she skips most of this.
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: reducedMotion,
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
+  const preference = Object.assign(new EventTarget(), { matches: reducedMotion });
+  vi.stubGlobal("matchMedia", () => preference);
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -119,6 +116,10 @@ export function room(
   return {
     frame,
     run,
+    setReducedMotion(matches) {
+      preference.matches = matches;
+      preference.dispatchEvent(Object.assign(new Event("change"), { matches }));
+    },
     set: (next) => {
       live = { ...live, ...next };
       act(() => view.rerender(draw(live)));

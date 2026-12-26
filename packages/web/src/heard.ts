@@ -6,7 +6,7 @@ const ACTION_CUE: Record<Action, Cue> = { pet: "purr", brush: "brush", sit: "set
 /* The same cue their own tap makes, so a pet sounds the same from either side of it. */
 const CUE: Partial<Record<LogAction, Cue>> = {
   ...ACTION_CUE,
-  shelf: "thump",
+  // The canvas plays the shelf thump when the mug tips.
   box: "thump",
   boxout: "thump",
   leaveout: "settle",

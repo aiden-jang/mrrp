@@ -8,17 +8,12 @@ const lineOf = (needle: string): number => {
 };
 
 describe("the box's near wall", () => {
-  // BOX_FRONT is 28 wide and drawn at BOX_X, so it covers x 44-71 at floor level. TREAT_X is 68 and
-  // CATNIP_X is 54, both drawn at FLOOR + 18. Anything drawn before it there gets painted over.
+  // The front wall spans x 44–71, overlapping the treat, catnip and rolling yarn.
   it("is drawn before the floor props it would otherwise cover", () => {
     const front = lineOf("blit(BOX_FRONT");
     expect(lineOf("if (treating) {")).toBeGreaterThan(front);
-    expect(lineOf("if (catnipActive && catnipProgress < 0.28)")).toBeGreaterThan(front);
-    expect(lineOf("if (yarnPlaying) {")).toBeGreaterThan(front);
-    // The mug she knocks off the shelf lands at x 66, inside the box's near wall.
+    expect(lineOf("paintToy(rect,")).toBeGreaterThan(front);
     expect(lineOf("blit(MUG_DOWN")).toBeGreaterThan(front);
-    // Her mood props sit at kx +- 13, so they land inside the box whenever she is in it.
-    expect(lineOf("const activeMood = moodRef.current;")).toBeGreaterThan(front);
   });
 
   it("is tappable under the same condition it is drawn under", () => {

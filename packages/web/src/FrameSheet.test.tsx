@@ -162,3 +162,22 @@ it("previews the selected color and erases a pixel before attaching a reply", as
   expect(onSave).toHaveBeenCalledWith("03" + BLANK.slice(2));
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Draw a reply" }));
 });
+
+it.each(["frame", "reply"] as const)(
+  "stops %s drawing arrows at each edge without jumping rows or columns",
+  (purpose) => {
+    render(<FrameSheet purpose={purpose} current={null} saving={false} onSave={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Draw / }));
+    for (const [label, key] of [
+      [/^Row 1, column 2:/, "ArrowUp"],
+      [/^Row 2, column 1:/, "ArrowLeft"],
+      [/^Row 2, column 15:/, "ArrowRight"],
+      [/^Row 9, column 8:/, "ArrowDown"],
+    ] as const) {
+      const edge = screen.getByLabelText(label);
+      act(() => edge.focus());
+      fireEvent.keyDown(edge, { key });
+      expect(document.activeElement).toBe(edge);
+    }
+  },
+);

@@ -159,6 +159,7 @@ export function useRoomActions({
   const [keepingGift, setKeepingGift] = useState(false);
   const [keepGiftError, setKeepGiftError] = useState<string | null>(null);
   const [strokes, setStrokes] = useState<number | null>(null);
+  const brushPaused = !!(view?.play || view?.hideSeek);
   // One per prop per second. Somebody drumming on the plant is not a request per tap.
   const lastPoke = useRef<Record<string, number>>({});
   const sharePoke = useCallback(
@@ -173,6 +174,7 @@ export function useRoomActions({
   );
 
   const stroke = () => {
+    if (brushPaused) return;
     setStrokes((n) => {
       if (n === null) return null;
       const next = n + 1;
@@ -351,7 +353,7 @@ export function useRoomActions({
     keepGiftError,
     keepGift,
     setGiftWords,
-    strokes,
+    strokes: brushPaused ? null : strokes,
     setStrokes,
     ...memories,
     sharePoke,

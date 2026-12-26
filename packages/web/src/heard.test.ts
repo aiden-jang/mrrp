@@ -16,12 +16,13 @@ describe("hearing the other one do something", () => {
   it("gives a pet the same purr their own tap makes", () => {
     expect(heard(1, 2, "pet")).toBe("purr");
     expect(heard(1, 2, "brush")).toBe("brush");
-    expect(heard(1, 2, "shelf")).toBe("thump");
+    expect(heard(1, 2, "box")).toBe("thump");
   });
 
   it("still bounces for an action with no cue of its own", () => {
     // null is "no sound, but it happened". false is "nothing happened".
     expect(heard(1, 2, "photo")).toBe("shutter");
+    expect(heard(1, 2, "shelf")).toBe(null);
     expect(heard(1, 2, null)).toBe(null);
     expect(heard(1, null, "pet")).toBe(false);
   });

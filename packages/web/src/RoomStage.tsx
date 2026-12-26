@@ -134,18 +134,19 @@ export function RoomStage({
             )}
           </>
         )}
-        {game && (
-          <div ref={board} className={p.board}>
-            {game.kind === "piano" ? (
+        {view.play && (
+          <div ref={board} className={p.board} hidden={!active}>
+            {view.play.kind === "piano" ? (
               <SharedPiano
                 {...props}
-                game={game}
+                paused={!active}
+                game={view.play}
                 duet={view.duet}
                 save={actions.saveMemory}
                 saving={actions.memoryPending}
               />
             ) : (
-              <SharedBubbles {...props} game={game} />
+              active && <SharedBubbles {...props} game={view.play} />
             )}
           </div>
         )}

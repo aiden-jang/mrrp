@@ -115,6 +115,7 @@ function RoomPage({ id }: { id: string }) {
     setView,
     () => setNudge((v) => v + 1),
     (message) => setErr(message),
+    view?.herLine?.at,
   );
 
   const { setupTrigger, setupPanel, notesTrigger, notesPanel } = useEditorFocus(setup, notes.open);
@@ -171,7 +172,10 @@ function RoomPage({ id }: { id: string }) {
           data-editing={editing || undefined}
           data-waiting={view.waitingForThem || undefined}
         >
-          <div className={s.sceneColumn}>
+          <div
+            className={s.sceneColumn}
+            data-paired={(occupied && !editing && !view.play && !view.hideSeek) || undefined}
+          >
             {roomProps && !editing && (
               <a href="#room-actions" data-skip="">
                 {occupied ? "Skip to notes" : "Skip past the room"}
@@ -211,7 +215,8 @@ function RoomPage({ id }: { id: string }) {
             >
               <Cat
                 sharedGame={!editing && occupied ? view.play?.kind : undefined}
-                compact={!setup && (iAmHim || view.youAreHer)}
+                compact={iAmHim || view.youAreHer}
+                reserveBelow={occupied ? 96 : undefined}
                 collectionKey={id}
                 hideSeek={view.hideSeek}
                 windowArt={view.seat ? actions.windowArt : null}
@@ -304,6 +309,7 @@ function RoomPage({ id }: { id: string }) {
               <CatSetupPanel
                 cat={cat}
                 panelRef={setupPanel}
+                previewRef={stage}
                 onSaved={() => {
                   onDid("saved");
                 }}

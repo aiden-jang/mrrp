@@ -71,6 +71,8 @@ light and the shared glow after a reply.
 seat, round and move in one transaction. A duet consists of two three-note phrases, one per
 seat. Each bubble belongs to the first seat to pop it. Clients see relative ownership only.
 A shared round expires after two idle minutes and cannot overlap hide-and-seek.
+During a round the board owns pointer input and brushing pauses. The piano stays mounted
+while an editor is open so its local phrase survives until the round changes or ends.
 
 `useWindowDrawing.ts` keeps unsaved window strokes local and merges saved marks by stroke ID.
 The shared editor saves completed strokes; the server appends them transactionally and accepts
@@ -98,7 +100,10 @@ Account-link resumption belongs to `useSeatAccount.ts`, including blocked sessio
 
 Sharing coalesces pending requests and ignores work that finishes after cleanup.
 Failed link sharing keeps selectable text visible. Replies and gift messages preserve drafts
-on failure, and pending sends cannot be submitted repeatedly.
+on failure, and pending sends cannot be submitted repeatedly. A clear confirmation belongs
+to the open composer and its current draft. Seated snapshots include a history revision
+computed from visible notes, the note count and reply timestamps. An expanded history
+refreshes when this changes and ignores superseded reads.
 
 Gifts stay until the companion explicitly keeps one. Each placement has an ID, so keeping an older
 gift cannot collect its replacement. The Durable Object checks the seat and placement in a transaction;
@@ -124,6 +129,11 @@ they have an independent responsibility, not pieces of the loop merely to shorte
 Art is hand-authored code and whole-pixel sprites. The approved image references guide warmth
 and composition, not runtime assets. Reduced motion, touch targets and the accessible canvas
 controls are part of the renderer's contract.
+The loop observes live motion preferences. Offscreen it paints only for a resize,
+a preference change, a new drawing revision or a capture.
+Toy movement and catches use the same stride engine as ordinary walking. `catToys.ts`
+sets the chase targets and paints the toys. `moodArt.ts` anchors bedding at the resting
+spot and draws covers only after the cat settles.
 
 `sprites.ts` retains logical pose bounds and facial landmarks. `catArt.ts` supplies the finer
 cat artwork, round eyes and replaceable palette; `roomArt.ts` selects it alongside the prop art.
@@ -153,8 +163,9 @@ and surrounding light agree.
 letters and objects.
 
 `RoomActionDock.tsx` renders the seat's actions directly below the caption. The dock switches
-from a single row to a two-by-two grid at 900px. On desktop the role controls sit beside
-the scene. On phones they follow the dock.
+from a single row to a two-by-two grid below 1024px. Short landscape phones place the
+caption and dock beside the scene. The role controls follow the dock on phones and sit
+beside the scene on desktop.
 
 A single portal in `App.tsx` keeps the same `RoomAnnotations` instance below the scene
 on wide screens and after personal choices on phones. `useRoomShelf` moves the host

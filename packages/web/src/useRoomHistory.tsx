@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { doUnsay, fetchSaid } from "./api.js";
 import { SaidPanel } from "./screens.js";
 import type { RoomView, SaidSoFar } from "./types.js";
 import s from "./App.module.css";
+
+function revision(view: RoomView) {
+  return view.historyRevision ?? JSON.stringify([view.herLine, view.note, view.noteDay, view.notesInAll]);
+}
 
 export function useRoomHistory(
   id: string,
@@ -10,7 +14,6 @@ export function useRoomHistory(
   setView: Dispatch<SetStateAction<RoomView | null>>,
   onError: (message: string) => void,
 ) {
-  // The day this seat named. Each of them has one and neither is ever shown the other's.
   const [said, setSaid] = useState<SaidSoFar | null>(null);
   const [loading, setLoading] = useState(false);
   const [takingBack, setTakingBack] = useState<number | null>(null);
@@ -28,6 +31,32 @@ export function useRoomHistory(
   const saidPanel = useRef<HTMLElement>(null);
   const wasSaid = useRef(false);
 
+  const current = view?.them && view.seat !== null ? revision(view) : null;
+  const requested = useRef<string>();
+  const read = useCallback(
+    async (version: string) => {
+      const request = ++generation.current;
+      requested.current = version;
+      try {
+        const history = await fetchSaid(id);
+        if (request === generation.current) setSaid(history);
+      } catch (e) {
+        if (request === generation.current)
+          onError(e instanceof Error ? e.message : "Couldn’t load your notes and replies. Try again.");
+      }
+    },
+    [id, onError],
+  );
+
+  useEffect(() => {
+    if (current === null) {
+      generation.current += 1;
+      setSaid(null);
+    } else if (said && takingBack === null && current !== requested.current) {
+      void read(current);
+    }
+  }, [current, read, said, takingBack]);
+
   const takeBack = async (at: number) => {
     if (busy.current) return;
     busy.current = true;
@@ -37,8 +66,7 @@ export function useRoomHistory(
       const next = await doUnsay(id, at);
       if (!alive.current) return;
       setView(next);
-      const history = await fetchSaid(id);
-      if (alive.current && request === generation.current) setSaid(history);
+      if (request === generation.current) await read(revision(next));
     } catch (e) {
       if (alive.current) onError(e instanceof Error ? e.message : "Couldn't take that back.");
     } finally {
@@ -48,16 +76,11 @@ export function useRoomHistory(
   };
 
   const openSaid = async () => {
-    if (busy.current || said) return;
+    if (busy.current || said || current === null) return;
     busy.current = true;
     setLoading(true);
-    const request = ++generation.current;
     try {
-      const history = await fetchSaid(id);
-      if (alive.current && request === generation.current) setSaid(history);
-    } catch (e) {
-      if (alive.current)
-        onError(e instanceof Error ? e.message : "Couldn’t load your notes and replies. Try again.");
+      await read(current);
     } finally {
       busy.current = false;
       if (alive.current) setLoading(false);

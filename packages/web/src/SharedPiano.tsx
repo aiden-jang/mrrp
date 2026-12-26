@@ -15,6 +15,7 @@ type Props = {
   duet?: RoomView["duet"];
   save?: (command: MemoryCommand) => Promise<boolean>;
   saving?: boolean;
+  paused?: boolean;
 };
 const keys = [0, 1, 2, 3, 4];
 
@@ -40,8 +41,24 @@ export function SharedPiano(props: Props) {
   return props.game.remainingMs > 0 ? <Round key={props.game.id} {...props} /> : null;
 }
 
-function Round({ game, partner, pending, send, controls, duet, save, saving }: Props) {
+function Round(props: Props) {
+  // Editing hides the keys and stops playback without ending this round's draft.
   const [draft, setDraft] = useState<number[]>([]);
+  return props.paused ? null : <Board {...props} draft={draft} setDraft={setDraft} />;
+}
+
+function Board({
+  game,
+  partner,
+  pending,
+  send,
+  controls,
+  duet,
+  save,
+  saving,
+  draft,
+  setDraft,
+}: Props & { draft: number[]; setDraft: (notes: number[]) => void }) {
   const firstKey = useRef<HTMLButtonElement>(null);
   function clearDraft() {
     setDraft([]);

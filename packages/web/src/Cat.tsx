@@ -14,6 +14,7 @@ import { paintPropHighlight } from "./propHighlight.js";
 import { projectDrawing, paintWindowArt } from "./windowArt.js";
 import * as sceneArt from "./roomShell.js";
 import { roomPainter, type RasterView } from "./roomPainter.js";
+import { restingSpot, cover } from "./moodArt.js";
 import { roomArt } from "./roomArt.js";
 import * as catComfort from "./catComfort.js";
 import { boundCatTarget, createWalk, photoAnchor } from "./catMovement.js";
@@ -36,7 +37,7 @@ import { SHELF_REACH_X, shelfTrip } from "./shelftrip.js";
 import { BED_STRIPES, FRAME_CENTRE, FRAME_X, KNEAD, COLLAR } from "./overlays.js";
 import type { RoomView, RoomPhoto } from "./types.js";
 import { seasonFor, seasonalPlantColors } from "./season.js";
-import { mouseRunAt } from "./mouse.js";
+import { paintToy, toyAt, TOY_MS, type ToyPlay } from "./catToys.js";
 import { BUBBLE_GAME_MS, bubbleMomentAt, bubbleSeeds, type BubbleSeed } from "./bubbles.js";
 import { PIANO_MS, advancePawMelody, pianoKeyAt, pianoKeys } from "./piano.js";
 import {
@@ -87,7 +88,6 @@ const BOX_X = 44,
   BOX_Y = FLOOR + 9;
 /* Measured off the sprite, never written down. Its left edge puts her half out of the box. */
 const BOX_CENTRE = BOX_X + Math.round(BOX_FRONT.w / 2);
-const ZOOM_MS = 1600;
 const BIRD_MS = 5200;
 const SUN_CATCHER_MS = 3200;
 const STAR_MS = 900;
@@ -118,18 +118,13 @@ const ROOM_CODE = [
 ];
 const SUMMON_MS = 5200;
 const SECRET_BOX_MS = 8200;
-const YARN_MS = 5200;
 const TREAT_MS = 5600;
 const TREAT_X = 68;
-const CATNIP_MS = 6200;
-const CATNIP_X = 54;
 const MUSIC_MS = 5600;
-const MOUSE_MS = 7000;
 const BUBBLE_REWARD_MS = 2400;
 const PIANO_REWARD_MS = 4200;
 const CONSTELLATION_REWARD_MS = 7200;
 const STAR_FLIGHT_MS = 1300;
-const BOX_PLAY_MS = 2800;
 const SLOW_BLINK_WAIT_MS = 1800;
 const SLOW_BLINK_MS = 850;
 const STEP_FADE_MS = 4200;
@@ -315,8 +310,8 @@ export function Cat({
   const ref = useRef<HTMLCanvasElement>(null);
   const highlight = useRef<string | null>(null);
   const ink = useMemo(() => projectDrawing(windowArt?.strokes), [windowArt]);
-  const inkRef = useRef(ink);
-  inkRef.current = ink;
+  const inkRef = useRef({ ink, revision: windowArt?.revision });
+  inkRef.current = { ink, revision: windowArt?.revision };
   const capture = useCanvasCapture(ref, onCapture);
   const captureRef = useRef(capture);
   captureRef.current = capture;
@@ -401,14 +396,12 @@ export function Cat({
   }, [shelfAt]);
   const tidyRef = useRef(onTidy);
   tidyRef.current = onTidy;
-  const zoom = useRef({ next: 0, start: -1e9 });
+  const zoom = useRef({ next: 0, turn: -1e9, first: 23 });
   const bird = useRef(-1e9);
   const shootingStar = useRef(-1e9);
   const windowLightTouchedAt = useRef(-1e9);
   const windowTaps = useRef({ count: 0, last: -1e9, constellationUntil: -1e9, sunCatcherUntil: -1e9 });
   const enteredBox = useRef<number | null>(null);
-  const boxPeekUntil = useRef(-1e9);
-  const boxTaps = useRef({ count: 0, last: -1e9, playUntil: -1e9 });
   const bedNestUntil = useRef(-1e9);
   const fallingLeaf = useRef(-1e9);
   const plantTaps = useRef({ count: 0, last: -1e9, rainUntil: -1e9, rainbowUntil: -1e9, bloomUntil: -1e9 });
@@ -436,11 +429,9 @@ export function Cat({
   const secretBoxUntil = useRef(-1e9);
   const playedLeftOut = useRef<string | null>(null);
   const leftOutUntil = useRef(-1e9);
-  const yarnUntil = useRef(-1e9);
+  const toyPlay = useRef<ToyPlay | null>(null);
   const treatUntil = useRef(-1e9);
-  const catnipUntil = useRef(-1e9);
   const music = useRef({ until: -1e9, x: GW / 2 });
-  const mouseStartedAt = useRef(-1e9);
   const bubbleGame = useRef<{
     startedAt: number;
     seeds: BubbleSeed[];
@@ -622,10 +613,9 @@ export function Cat({
     playedLeftOut.current = leftOut;
     if (!leftOut) return;
     const now = performance.now();
-    const ms = leftOut === "yarn" ? YARN_MS : leftOut === "treat" ? TREAT_MS : CATNIP_MS;
-    if (leftOut === "yarn") yarnUntil.current = now + ms;
+    const ms = leftOut === "treat" ? TREAT_MS : TOY_MS[leftOut];
     if (leftOut === "treat") treatUntil.current = now + ms;
-    if (leftOut === "catnip") catnipUntil.current = now + ms;
+    else toyPlay.current = { kind: leftOut, start: now };
     leftOutUntil.current = now + ms;
     play("purr");
   }, [leftOut]);
@@ -647,21 +637,41 @@ export function Cat({
     const events = new window.AbortController();
     const signal = events.signal;
     const g = cv.getContext("2d")!;
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const lunar = moonPhase(new Date());
-    const season = seasonFor(new Date());
-    const seasonalPlant = seasonalPlantColors(season);
+    const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+    let reduce = motionPreference.matches;
+    let inView = true;
+    const observer =
+      typeof IntersectionObserver === "undefined"
+        ? null
+        : new IntersectionObserver(([entry]) => {
+            inView = entry?.isIntersecting ?? true;
+            if (!inView) captureRef.current.invalidate();
+          });
+    observer?.observe(cv);
+    let minute = -1;
+    let lunar: ReturnType<typeof moonPhase>;
+    let season: ReturnType<typeof seasonFor>;
+    let seasonalPlant: ReturnType<typeof seasonalPlantColors>;
 
     let cam = 0;
     let viewport = VW;
     const raster: RasterView = { scale: 6, camera: cam, width: viewport, layer: null };
-    const { px, rect, dither, blit } = roomPainter(g, raster, roomArt);
+    const painter = roomPainter(g, raster, roomArt);
+    const { px, rect, blit } = painter;
     const paintHidePeek = createHidePeek();
     const paintStride = createStridePainter();
     const advance = createWalk();
     const idleAt = createCatIdle();
 
     const box = cv.parentElement;
+    let visit: { double: boolean; waiting: boolean; expires: number; peekUntil: number } | null = null;
+    let lastTap = -Infinity;
+    const visitBox = (now: number, double: boolean) => {
+      visit = { double, waiting: waitingRef.current, expires: now + 4000, peekUntil: 0 };
+      bedNestUntil.current = 0;
+    };
+    let repaint = true;
+    let lastDrawing = inkRef.current.revision;
     let refit = 0;
     const fit = () => {
       cancelAnimationFrame(refit);
@@ -673,6 +683,7 @@ export function Cat({
         return;
       }
       raster.scale = fitted.scale;
+      repaint = true;
       viewport = raster.width = viewportRef.current = fitted.viewport;
       captureRef.current.invalidate();
       photoAnchor(cv);
@@ -826,8 +837,20 @@ export function Cat({
           return;
         }
       }
+      const boxIsHere =
+        !shared.current &&
+        (boxOutRef.current || boxRef.current || performance.now() < secretBoxUntil.current);
+      const hit = roomTargetAt(x, y, boxIsHere, intended);
       const b = catBox.current;
-      if (!intended && b && x >= b.x0 - 2 && x <= b.x1 + 2 && y >= b.y0 - 2 && y <= b.y1 + 3) {
+      if (
+        !intended &&
+        hit?.key !== "box" &&
+        b &&
+        x >= b.x0 - 2 &&
+        x <= b.x1 + 2 &&
+        y >= b.y0 - 2 &&
+        y <= b.y1 + 3
+      ) {
         const now = performance.now();
         if (roleRef.current === "him") {
           brushPressed = brushingRef.current;
@@ -886,9 +909,10 @@ export function Cat({
         }
         return;
       }
-      // Match `boxHere`: boxes he leaves out must also be tappable.
-      const boxIsHere = boxOutRef.current || boxRef.current || performance.now() < secretBoxUntil.current;
-      const hit = roomTargetAt(x, y, boxIsHere, intended);
+      if (hit?.key === "door" || hit?.key === "bed") {
+        lastTap = -Infinity;
+        visit = null;
+      }
       let rainStarted = false;
       if (hit?.key === "window") {
         const now = performance.now();
@@ -905,7 +929,7 @@ export function Cat({
           onWindowLightRef.current?.();
           play("glint");
         }
-        if (scene.sun < 0.12) {
+        if (lightMode(scene.lightPhase) === "night") {
           shootingStar.current = now;
           const taps = windowTaps.current;
           taps.count = now - taps.last < 1400 ? taps.count + 1 : 1;
@@ -964,20 +988,11 @@ export function Cat({
       }
       if (hit?.key === "box" && boxIsHere) {
         const now = performance.now();
-        const taps = boxTaps.current;
-        taps.count = now - taps.last < 1250 ? taps.count + 1 : 1;
-        taps.last = now;
-        if (taps.count >= 2) {
-          taps.count = 0;
-          taps.playUntil = now + BOX_PLAY_MS;
-          boxPeekUntil.current = taps.playUntil;
-          speakUntil.current = now + 1100;
-          play("twinkle");
-        } else {
-          boxPeekUntil.current = now + 1200;
-          speakUntil.current = now + 800;
-          play("mrrp");
-        }
+        const double = now - lastTap < 1250;
+        lastTap = double ? -Infinity : now;
+        visitBox(now, double);
+        speakUntil.current = now + (double ? 1100 : 800);
+        play(double ? "twinkle" : "mrrp");
       }
       if (hit?.key === "bed") {
         const now = performance.now();
@@ -1121,7 +1136,7 @@ export function Cat({
           togetherRef.current,
           spotRef.current,
         );
-        if (scene.sun < 0.12) {
+        if (lightMode(scene.lightPhase) === "night") {
           auroraUntil.current = now + AURORA_MS;
         } else {
           windowTaps.current.sunCatcherUntil = now + AURORA_MS;
@@ -1156,14 +1171,14 @@ export function Cat({
           case "box":
             secretBoxUntil.current = now + SECRET_BOX_MS;
             onFoundRef.current?.("box");
-            boxPeekUntil.current = now + 1200;
+            visitBox(now, false);
             lookAt.current = { x: BOX_X + 5, until: now + 2200 };
             speakUntil.current = now + 950;
             bounce.current = 1;
             play("thump");
             break;
           case "yarn":
-            yarnUntil.current = now + YARN_MS;
+            toyPlay.current = { kind: "yarn", start: now };
             onFoundRef.current?.("yarn");
             speakUntil.current = now + 900;
             bounce.current = 1;
@@ -1178,9 +1193,8 @@ export function Cat({
             play("settle");
             break;
           case "catnip":
-            catnipUntil.current = now + CATNIP_MS;
+            toyPlay.current = { kind: "catnip", start: now };
             onFoundRef.current?.("catnip");
-            lookAt.current = { x: CATNIP_X, until: now + CATNIP_MS };
             speakUntil.current = now + 1100;
             bounce.current = 1;
             play("chirp");
@@ -1193,9 +1207,8 @@ export function Cat({
             play("jingle");
             break;
           case "mouse":
-            mouseStartedAt.current = now;
+            toyPlay.current = { kind: "mouse", start: now };
             onFoundRef.current?.("mouse");
-            lookAt.current = { x: 14, until: now + MOUSE_MS };
             speakUntil.current = now + 1100;
             bounce.current = 1;
             play("chirp");
@@ -1254,17 +1267,50 @@ export function Cat({
     cv.addEventListener("keydown", onKey, { signal });
 
     let raf = 0;
-    const minFrameMs = reduce ? 250 : 0;
     let lastFrame = -Infinity;
+    motionPreference.addEventListener?.(
+      "change",
+      (event) => {
+        reduce = event.matches;
+        repaint = true;
+        if (reduce) {
+          steps.current = [];
+          steppedFrom.current = null;
+          mothSwipe.current.at = -Infinity;
+          zoom.current.turn = -Infinity;
+          if (toyPlay.current) toyPlay.current.still = true;
+          laserTrail.current = [];
+          bounce.current = 0;
+        }
+      },
+      { signal },
+    );
 
     const frame = (t: number) => {
-      if (t - lastFrame < minFrameMs) {
+      const exporting = captureRef.current.pending();
+      const changed = repaint || exporting || lastDrawing !== inkRef.current.revision;
+      if (!changed && (!inView || (reduce && t - lastFrame < 250))) {
         raf = requestAnimationFrame(frame);
         return;
       }
-      const elapsed = Number.isFinite(lastFrame) ? Math.min(250, t - lastFrame) : 16;
+      repaint = false;
+      const delta = Number.isFinite(lastFrame) ? t - lastFrame : 16;
+      const elapsed = Math.min(250, delta);
+      const resuming = delta > 1000;
+      if (resuming) {
+        steppedFrom.current = null;
+        zoom.current.next = 0;
+      }
       lastFrame = t;
       const nowMs = Date.now();
+      const nowMinute = Math.floor(nowMs / 60000);
+      if (minute !== nowMinute) {
+        minute = nowMinute;
+        const date = new Date(nowMs);
+        lunar = moonPhase(date);
+        season = seasonFor(date);
+        seasonalPlant = seasonalPlantColors(season);
+      }
       const openAt = doorRef.current;
       let doorProg: number;
       if (openAt) {
@@ -1330,7 +1376,7 @@ export function Cat({
       const occupied = togetherRef.current && sittingRef.current ? 1 : 0;
       companionDepth.current = reduce
         ? occupied
-        : companionDepth.current + (occupied - companionDepth.current) * 0.04;
+        : companionDepth.current + (occupied - companionDepth.current) * (1 - 0.96 ** (elapsed * 0.06));
       polish.companionCushion(rect, sc, togetherRef.current, companionDepth.current);
 
       const wy = (row: number) => 4 + 1 + row;
@@ -1347,14 +1393,14 @@ export function Cat({
       }
       const pk = poked.current;
       const shake = (key: string): number => {
-        if (!pk || pk.key !== key) return 0;
+        if (reduce || !pk || pk.key !== key) return 0;
         const age = t - pk.at;
         if (age < 0 || age > 620) return 0;
         return Math.round(Math.sin(age / 30) * (1 - age / 620) * 2);
       };
       const floorTap = pk?.key === "floor" && t - pk.at < 420;
 
-      const night = sc.lightPhase === "night";
+      const night = lightMode(sc.lightPhase) === "night";
       const wx = WIN_X + shake("window");
       const rainRemaining = plantTaps.current.rainUntil - t;
       if (raining && !reduce && rainRemaining > 700 && t > rainHeard.current) {
@@ -1395,7 +1441,7 @@ export function Cat({
       }
       windowSill(rect, sc, wx, glass, raining, snowing);
       glassSeasons(rect, wx, season, t, reduce || dull);
-      const birding = t - bird.current < BIRD_MS;
+      const birding = !night && t - bird.current < BIRD_MS;
       const starAge = t - shootingStar.current;
       const stargazing = !reduce && night && starAge >= 0 && starAge < STAR_MS;
       const constellating = night && t < windowTaps.current.constellationUntil;
@@ -1403,7 +1449,7 @@ export function Cat({
       const aurora = !reduce && night && t < auroraUntil.current;
       if (birding) {
         const hop = reduce ? 0 : Math.floor(t / 380) % 2;
-        blit(BIRD, wx + 4 + hop * 3, 16, { w: INK, b: "#8a6a48", o: "#e0a03f" });
+        blit(BIRD, wx + 4 + hop * 3, 10, { w: INK, b: "#8a6a48", o: "#e0a03f" });
         if (!reduce && sc.sleepy < 0.6 && chattered.current !== bird.current && t - bird.current > 500) {
           chattered.current = bird.current;
           play("chatter");
@@ -1484,9 +1530,8 @@ export function Cat({
       }
 
       raster.layer = null;
-      const drawing = inkRef.current;
-      const darkGlass = lightMode(sc.lightPhase) === "night";
-      const exporting = captureRef.current.pending();
+      const drawing = inkRef.current.ink;
+      lastDrawing = inkRef.current.revision;
       const starFlight = constellation.current.flight;
       if (starFlight) {
         const age = t - starFlight.startedAt;
@@ -1566,7 +1611,7 @@ export function Cat({
         }
       }
       raster.layer = null;
-      if (!exporting) paintWindowArt(rect, drawing, wx, darkGlass);
+      if (!exporting) paintWindowArt(rect, drawing, wx, night);
       raster.layer = "shelf";
       rect(79, FLOOR - 23, 18, 2, mixHex(sc.wallBottom, INK, 0.14));
       blit(SHELF, 80 + shake("shelf"), FLOOR - 24, polish.shelfPalette(sc));
@@ -1761,9 +1806,15 @@ export function Cat({
         }
       }
       const boxHere = !shared.current && (boxOutRef.current || boxRef.current || t < secretBoxUntil.current);
-      const inBox = (boxRef.current || t < secretBoxUntil.current) && boxHere && !sc.atDoor;
-      const peeking = !reduce && boxHere && t < boxPeekUntil.current;
-      const boxPlaying = !reduce && boxHere && t < boxTaps.current.playUntil;
+      if (
+        visit &&
+        (!boxHere || visit.waiting !== waitingRef.current || t >= (visit.peekUntil || visit.expires))
+      ) {
+        visit = null;
+        lastTap = -Infinity;
+      }
+      const headingForBox =
+        boxHere && (!!visit || (!sc.atDoor && (boxRef.current || t < secretBoxUntil.current)));
       if (boxHere) {
         blit(BOX_BACK, BOX_X + shake("box"), BOX_Y, { w: INK, k: "#c69a63", s: "#a97f4d" });
       }
@@ -1783,36 +1834,35 @@ export function Cat({
         }
       }
 
+      const showingLeftOut = t < leftOutUntil.current;
+      const doorBlocks = sc.atDoor && !showingLeftOut;
+      if (visit) toyPlay.current = null;
+      const playtime = toyPlay.current;
+      if (reduce && playtime) playtime.still = true;
+      const toy =
+        playtime && !doorBlocks && !shared.current && !hideSeekRef.current
+          ? toyAt(playtime, t, catX.current ?? sc.catX * GW)
+          : null;
       if (zoom.current.next === 0) zoom.current.next = t + 45_000 + Math.random() * 75_000;
-      const zooming = t - zoom.current.start < ZOOM_MS;
-      if (!zooming && t > zoom.current.next && !sc.atDoor && !reduce) {
-        zoom.current.start = t;
+      const busy =
+        reduce || sc.atDoor || toy || headingForBox || trip.going || shared.current || hideSeekRef.current;
+      if (busy) zoom.current.turn = -1e9;
+      else if (t > zoom.current.next) {
+        const from = catX.current ?? GW / 2;
+        zoom.current.first = from < GW / 2 ? 77 : 23;
+        // Leave the same short pause for the turn wherever the dash started.
+        zoom.current.turn = t + 320 + (Math.abs(zoom.current.first - from) * 1000) / 58;
         zoom.current.next = t + 120_000 + Math.random() * 120_000;
       }
 
-      const zp = (t - zoom.current.start) / ZOOM_MS;
+      const zooming = t < zoom.current.turn + 1250;
       const nesting = t < bedNestUntil.current && !sc.atDoor && !zooming;
       const laserPlaying = !reduce && t < laser.current.until && !sc.atDoor;
       const summoning = !reduce && t < summonUntil.current && !sc.atDoor;
-      const showingLeftOut = t < leftOutUntil.current;
-      const doorBlocks = sc.atDoor && !showingLeftOut;
-      const yarnPlaying = !reduce && t < yarnUntil.current && !doorBlocks;
       const treating = t < treatUntil.current && !doorBlocks;
       const treatProgress = treating ? 1 - (treatUntil.current - t) / TREAT_MS : 0;
-      const catnipActive = t < catnipUntil.current && !doorBlocks;
-      const catnipping = catnipActive && !reduce;
-      const catnipProgress = catnipActive ? 1 - (catnipUntil.current - t) / CATNIP_MS : 0;
-      const catnipX = reduce
-        ? CATNIP_X
-        : 12 + (Math.sin(catnipProgress * Math.PI * 6 - Math.PI / 2) * 0.5 + 0.5) * (GW - 28);
       const musicPlaying = t < music.current.until && !sc.atDoor;
       const musicDancing = musicPlaying && !reduce;
-      const mouseMoment =
-        reduce && t - mouseStartedAt.current < MOUSE_MS
-          ? { x: 72, y: FLOOR + 17, presence: 1, phase: "peek" as const }
-          : mouseRunAt(t - mouseStartedAt.current, MOUSE_MS);
-      const mouseVisiting = mouseMoment !== null && !sc.atDoor;
-      const mouseChasing = mouseVisiting && !reduce && mouseMoment.phase !== "peek";
       const bubbleElapsed = t - bubbleGame.current.startedAt;
       const liveBubbles = bubbleGame.current.seeds.flatMap((seed, index) => {
         if (bubbleGame.current.popped.has(index)) return [];
@@ -1829,10 +1879,7 @@ export function Cat({
       if (trip.going || catComfort.isReaction(gesture) || hideSeekRef.current || shared.current)
         nameCall.current = null;
       const call = nameCallAt(nameCall.current, t, GW / 2, reduce);
-      const yarnProgress = yarnPlaying ? 1 - (yarnUntil.current - t) / YARN_MS : 0;
-      const yarnLap = (yarnProgress * 2) % 2;
-      const yarnAcross = yarnLap <= 1 ? yarnLap : 2 - yarnLap;
-      const yarnX = 13 + yarnAcross * (GW - 26);
+      const pursuing = trip.going || call || bubblePlaying || musicPlaying || laserPlaying ? null : toy;
       const followingLight = Math.abs(sc.catX - sc.beam) < 0.001;
       if (!followingLight) warmSpot.current = null;
       const shade = season === "summer" ? (sc.beam > 0.5 ? -SUMMER_SHADE : SUMMER_SHADE) : 0;
@@ -1847,14 +1894,12 @@ export function Cat({
       if (trip.going) wantX = SHELF_REACH_X;
       else if (call) wantX = call.x;
       else if (bubblePlaying) wantX = bubbleTarget!.x;
-      else if (mouseChasing) wantX = Math.max(12, mouseMoment!.x - 8);
       else if (musicPlaying) wantX = music.current.x;
-      else if (catnipActive) wantX = catnipX;
-      else if (zooming) wantX = 10 + (Math.sin(zp * Math.PI * 2 - Math.PI / 2) * 0.5 + 0.5) * (GW - 34);
       else if (laserPlaying) wantX = laser.current.x;
-      else if (yarnPlaying) wantX = yarnX;
+      else if (pursuing) wantX = pursuing.goal ?? catX.current ?? wantX;
+      else if (zooming) wantX = t < zoom.current.turn ? zoom.current.first : GW - zoom.current.first;
       else if (treating) wantX = TREAT_X;
-      else if (inBox) wantX = BOX_CENTRE;
+      else if (headingForBox) wantX = BOX_CENTRE;
       else if (nesting) wantX = 24;
       else if (admiring) wantX = FRAME_CENTRE;
       else if (followingLight) wantX = warmSeat(wantX);
@@ -1862,19 +1907,33 @@ export function Cat({
         ? 50
         : catComfort.gestureTarget(boundCatTarget(wantX), catX.current, gesture);
       if (shared.current && !trip.going)
-        wantX = shared.current === "piano" ? cam + Math.max(12, viewport * 0.13) : 50;
-      if (catX.current === null) catX.current = firstEverRef.current ? 19 : wantX;
-      const chase = catnipping || zooming || mouseChasing;
-      const hurry = trip.going || !!shared.current || yarnPlaying || laserPlaying || bubblePlaying;
+        wantX = shared.current === "piano" ? cam + Math.max(12, viewport * 0.12) : 50;
+      if (catX.current === null)
+        catX.current = firstEverRef.current ? 19 : pursuing ? boundCatTarget(sc.catX * GW) : wantX;
+      const hurry = trip.going || !!shared.current || zooming || laserPlaying || bubblePlaying;
       const motion =
-        reduce || hideSeekRef.current ? "still" : call ? "call" : chase ? "chase" : hurry ? "hurry" : "walk";
+        reduce || resuming || hideSeekRef.current
+          ? "still"
+          : call
+            ? "call"
+            : hurry
+              ? "hurry"
+              : pursuing
+                ? pursuing.pace
+                : "walk";
       const stride = advance(catX.current, wantX, elapsed, motion);
       catX.current = stride.x;
+      const approaching = headingForBox && wantX === BOX_CENTRE && !call && !hideSeekRef.current;
+      if (!approaching || gesture) visit = null;
+      const inBox = approaching && stride.x === BOX_CENTRE;
+      if (inBox && visit && !visit.peekUntil) visit.peekUntil = t + (visit.double ? 2800 : 1200);
+      const peeking = inBox && !!visit;
+      const boxPlaying = peeking && !!visit?.double && !reduce;
       if (!call) nameCall.current = null;
       // Keep the camera independent of the private spot; the normal cat stays outside the scene.
       let kx = hideSeekRef.current ? -1000 : Math.round(stride.x * 2) / 2;
 
-      const m = reduce ? null : mothAt(t, beamX);
+      const m = reduce || trip.going ? null : mothAt(t, beamX);
       const mothVisit = Math.floor(t / MOTH_CYCLE_MS);
       if (
         m &&
@@ -1887,7 +1946,7 @@ export function Cat({
         mothSwipe.current = { visit: mothVisit, at: t };
         play("chirp");
       }
-      const swiping = t - mothSwipe.current.at < SWIPE_MS;
+      const swiping = !!m && stride.x === wantX && t - mothSwipe.current.at < SWIPE_MS;
 
       if (!reduce && call?.pose !== "pounce") {
         if (steppedFrom.current === null) steppedFrom.current = kx;
@@ -1901,17 +1960,17 @@ export function Cat({
       const ky = FLOOR + 19 + bedDepth;
 
       const want = ptr.in ? Math.max(0, 1 - Math.hypot(ptr.x - kx, ptr.y - (ky - 8)) / 44) : 0;
-      near.current += (want - near.current) * 0.07;
+      near.current += (want - near.current) * (1 - 0.93 ** (elapsed * 0.06));
       const n = near.current;
       const pet = petting.current || heldRef.current || petAtRef.current !== null;
       const booped = t < boopUntil.current;
-      bounce.current = Math.max(0, bounce.current - 0.02);
+      bounce.current = Math.max(0, bounce.current - elapsed * 0.0012);
 
       petDepth.current = Math.max(0, Math.min(1, petDepth.current + elapsed * (pet ? 0.00036 : -0.00018)));
 
       stayDepth.current = Math.max(
         0,
-        Math.min(1, stayDepth.current + (stayingRef.current ? 0.0016 : -0.004)),
+        Math.min(1, stayDepth.current + elapsed * (stayingRef.current ? 0.000096 : -0.00024)),
       );
       const staySettled = stayDepth.current > 0.2;
       if (!staySettled) stayPurred.current = false;
@@ -1961,17 +2020,15 @@ export function Cat({
       const focused =
         eyesRef.current ||
         !!call ||
-        mouseVisiting ||
+        !!toy ||
         bubblePlaying ||
         bubbleRewarding ||
         pianoPawing ||
         pianoRewarding ||
         (looking && !reduce) ||
         musicPlaying ||
-        catnipActive ||
         zooming ||
         laserPlaying ||
-        yarnPlaying ||
         treating ||
         summoning ||
         birding ||
@@ -1984,11 +2041,11 @@ export function Cat({
       const forced = focused || doorRef.current !== null;
       const alert = !sc.pose && sc.sleepy < 0.3 && !sc.inBed;
       const open = forced ? 1 : pet ? 0 : Math.max(sc.eyes, n, alert || catX.current !== wantX ? 1 : 0);
-      const awake = !call?.eyesClosed && !slowBlinking && (forced || (open > 0.4 && !blink));
+      const awake =
+        !call?.eyesClosed && (!slowBlinking || !!pursuing || zooming) && (forced || (open > 0.4 && !blink));
       const posed = open > 0.4;
       const noticing =
-        (mouseVisiting ||
-          doorRef.current !== null ||
+        (doorRef.current !== null ||
           t < watchDoorUntil.current ||
           t < glanceUntil.current ||
           birding ||
@@ -1999,10 +2056,11 @@ export function Cat({
           plantBlooming ||
           peeking) &&
         posed;
-      const pouncing = call ? call.pose === "pounce" : mouseChasing || laserPlaying || swiping;
-      const walking = call
-        ? call.pose === "walk"
-        : catX.current !== wantX && !zooming && !catnipping && !pouncing;
+      const reached = pursuing && catX.current === wantX && !gesture ? pursuing : null;
+      const pouncing = call
+        ? call.pose === "pounce"
+        : reached?.pose === "pounce" || laserPlaying || (!pursuing && !zooming && swiping);
+      const walking = call ? call.pose === "walk" : catX.current !== wantX && !pouncing;
 
       if (bothCalledRef.current && walking && !wasWalking.current && !reduce && t > belled.current) {
         belled.current = t + 2600;
@@ -2043,30 +2101,27 @@ export function Cat({
       else if (idle?.action === "stretch" && idle.age > 200 && idle.age < 1480) pose = "stretch";
       else if (pouncing) pose = "pounce";
       else if (walking) pose = "walk";
+      else if (reached) pose = reached.pose;
       else if (
         trip.reaching ||
         bubblePlaying ||
         pianoPawing ||
         pianoRewarding ||
         musicDancing ||
-        catnipping ||
         zooming ||
-        yarnPlaying ||
         summoning ||
         (treating && treatProgress < 0.6)
       )
         pose = "play";
-      else if (musicPlaying || catnipActive || treating) pose = "sit";
+      else if (musicPlaying || treating) pose = "sit";
       else if (noticing) pose = "perk";
       else if (flopped) pose = "flop";
       else if (admiring) pose = "sit";
       else if (sittingRef.current) pose = "loaf";
       else pose = sc.pose ?? (sc.atDoor ? "stand" : posed ? "sit" : "loaf");
-      const seatedBox =
-        inBox && !walking && !call && !gesture && !boxPlaying && !peeking && Math.abs(kx - BOX_CENTRE) < 1;
       if (!inBox) enteredBox.current = null;
-      else if (seatedBox) enteredBox.current ??= t;
-      const entry = seatedBox ? boxEntry(t - enteredBox.current!, reduce) : null;
+      else enteredBox.current ??= t;
+      const entry = inBox && !gesture && !peeking ? boxEntry(t - enteredBox.current!, reduce) : null;
       if (entry) pose = "peek";
       pose = catComfort.gesturePose(call?.pose ?? pose, gesture, t, inBox, reduce);
       const sp = POSES[pose]!;
@@ -2085,7 +2140,7 @@ export function Cat({
       const y =
         ky +
         (entry?.offset ?? 0) -
-        (pose === "walk" ? 0 : (call?.lift ?? 0)) -
+        (pose === "walk" ? 0 : (call?.lift ?? reached?.lift ?? 0)) -
         comfort.lift -
         (idle?.lift ?? 0) +
         catComfort.bodyOffset(t, {
@@ -2096,7 +2151,7 @@ export function Cat({
           dancing: musicDancing || pianoRewarding,
           boxPlaying,
           peeking,
-          peekUntil: boxPeekUntil.current,
+          peekUntil: visit?.peekUntil ?? 0,
           gesture,
           inBox,
         });
@@ -2125,39 +2180,10 @@ export function Cat({
         }
       }
 
-      if (mouseVisiting) {
-        const mx = Math.round(mouseMoment!.x);
-        const my = Math.round(mouseMoment!.y);
-        const alpha = mouseMoment!.presence;
-        const body = `rgba(142,119,99,${alpha})`;
-        const ear = `rgba(224,156,158,${alpha})`;
-        px(mx - 4, my, body);
-        px(mx - 3, my - 1, body);
-        px(mx - 2, my - 1, body);
-        rect(mx - 1, my - 2, 4, 3, body);
-        px(mx + 2, my - 3, ear);
-        px(mx + 2, my - 2, `rgba(74,53,32,${alpha})`);
-        if (!reduce && mouseMoment!.phase === "dash") {
-          px(mx, my + 1, `rgba(116,91,72,${alpha * 0.6})`);
-          px(mx + 3, my + 1, `rgba(116,91,72,${alpha * 0.6})`);
-        }
-      }
-
       polish.cozyLight(rect, sc, kx, ky);
-      if (sc.moodVisual === "warm-pool") {
-        const warmth = mixHex(sc.floorNear, "#f3c985", 0.62);
-        // prettier-ignore
-        for (const [dy, width] of [[-1, 16], [0, 24], [1, 28], [2, 24], [3, 16]] as const) {
-          rect(kx - (width >> 1), ky + dy, width, 1, warmth);
-        }
-      } else if (sc.moodVisual === "throw") {
-        const edge = mixHex(sc.floorNear, "#765d82", 0.7);
-        const cloth = mixHex(sc.floorNear, "#b58ca4", 0.72);
-        rect(kx + 5, ky - 3, 11, 5, edge);
-        rect(kx + 4, ky - 2, 13, 3, cloth);
-        px(kx + 6, ky - 1, mixHex(cloth, sc.beamWarm, 0.25));
-        px(kx + 14, ky + 2, edge);
-      } else if (sc.moodVisual === "door-light" || sc.moodVisual === "exit-line") {
+      const restX = Math.round(hourly.catX * GW);
+      restingSpot(painter, sc, restX, FLOOR, INK);
+      if (sc.moodVisual === "door-light" || sc.moodVisual === "exit-line") {
         const glow = sc.moodVisual === "exit-line" ? "#fff0c4" : mixHex(sc.floorFar, "#ffd58f", 0.72);
         rect(8, FLOOR, 8, 1, glow);
         px(7, FLOOR + 1, glow);
@@ -2238,15 +2264,7 @@ export function Cat({
         rect(kx + sp.ox + KNEAD.right, paws - (beat ? 0 : 1), KNEAD.w, 1, L.furDk);
       }
 
-      const at = mouseVisiting
-        ? mouseMoment!.x
-        : looking
-          ? la!.x
-          : m && sc.sun > 0.15
-            ? m.x
-            : ptr.in
-              ? ptr.x
-              : null;
+      const at = pursuing ? pursuing.x : looking ? la!.x : m && sc.sun > 0.15 ? m.x : ptr.in ? ptr.x : null;
       const gaze = pose === "stand" || at === null ? 0 : Math.sign(at - kx) * (Math.abs(at - kx) > 4 ? 1 : 0);
       if (!entry?.ears && pose !== "walk")
         paintCatEyes(rect, pose, kx, y, pal, {
@@ -2261,28 +2279,10 @@ export function Cat({
       catComfort.paintGesture(rect, pose, kx, y, pal, gesture, t, reduce, inBox);
       paintIdle(rect, pose, kx, y, pal, idle);
 
-      if (sc.moodVisual === "blanket") {
-        const blanket = mixHex(sc.floorNear, "#9c7799", 0.72);
-        const hem = mixHex(blanket, INK, 0.22);
-        rect(kx - 7, y - 6, 15, 5, hem);
-        rect(kx - 6, y - 6, 13, 4, blanket);
-        for (const x0 of [kx - 5, kx - 1, kx + 3]) px(x0, y - 3, mixHex(blanket, sc.beamWarm, 0.24));
-      } else if (sc.moodVisual === "quilt") {
-        const rose = mixHex(sc.floorNear, "#c78591", 0.7);
-        const sage = mixHex(sc.floorNear, "#83966f", 0.68);
-        rect(kx - 7, y - 6, 15, 5, INK);
-        for (let row = 0; row < 4; row++) {
-          for (let col = 0; col < 13; col++) {
-            px(
-              kx - 6 + col,
-              y - 6 + row,
-              (Math.floor(col / 3) + Math.floor(row / 2)) % 2 === 0 ? rose : sage,
-            );
-          }
-        }
-        px(kx - 7, y - 1, rose);
-        px(kx + 7, y - 1, sage);
-      } else if (sc.moodVisual === "paper") {
+      if (pose === "loaf" && !inBox && !sc.atDoor && Math.abs(kx - restX) <= 1) {
+        cover(painter, sc, restX, y, INK);
+      }
+      if (sc.moodVisual === "paper") {
         for (let i = 0; i < 6; i++) {
           const drift = reduce ? 0 : Math.round(Math.sin(t / 240 + i * 1.7) * 3);
           const lift = reduce ? i % 3 : Math.round(Math.abs(Math.sin(t / 330 + i)) * 9);
@@ -2368,7 +2368,7 @@ export function Cat({
           px(bx + 6, BOX_Y + 3, INK);
           px(bx + 13, BOX_Y + 3, INK);
           px(bx + 15, BOX_Y + 3, INK);
-          const remaining = boxTaps.current.playUntil - t;
+          const remaining = visit!.peekUntil - t;
           const fade = Math.min(1, remaining / 450);
           for (let i = 0; i < 5; i++) {
             const phase = (t / 430 + i * 0.73) % 1;
@@ -2395,26 +2395,8 @@ export function Cat({
         }
       }
       const activeMood = moodRef.current;
-      const moodLeft = kx - 13;
-      const moodRight = kx + 11;
-      if (activeMood === "sad") {
-        rect(moodRight, FLOOR + 17, 8, 1, mixHex(sc.floorNear, INK, 0.2));
-        rect(moodRight - 1, FLOOR + 14, 10, 3, "#c99291");
-        rect(moodRight + 1, FLOOR + 13, 6, 1, "#ddb0a8");
-        px(moodRight + 1, FLOOR + 15, "#b77b7d");
-        px(moodRight + 6, FLOOR + 15, "#b77b7d");
-      } else if (activeMood === "stressed") {
-        rect(moodLeft, FLOOR + 17, 28, 3, "#b68486");
-        dither(moodLeft + 2, FLOOR + 18, 24, 1, "#d5aaa0");
-        for (const x of [moodLeft + 2, moodLeft + 7, moodLeft + 20, moodLeft + 25]) {
-          px(x, FLOOR + 20, "#9d7077");
-        }
-      } else if (activeMood === "tired") {
-        rect(moodRight, FLOOR + 16, 9, 2, "#d3aaa0");
-        rect(moodRight + 1, FLOOR + 14, 7, 4, "#e2c0b4");
-        px(moodRight + 1, FLOOR + 15, "#bc8d8b");
-        px(moodRight + 7, FLOOR + 16, "#bc8d8b");
-      } else if (activeMood === "lonely") {
+      const moodRight = restX + 11;
+      if (activeMood === "lonely") {
         rect(7, FLOOR + 16, 5, 2, "#84646b");
         px(8, FLOOR + 15, "#a47b7b");
         rect(12, FLOOR + 17, 5, 2, "#6f5964");
@@ -2452,18 +2434,7 @@ export function Cat({
           px(TREAT_X + 4, ty + 1, "#c87958");
         }
       }
-      if (catnipActive && catnipProgress < 0.28) {
-        const cy = FLOOR + 18;
-        rect(CATNIP_X - 3, cy - 1, 7, 3, "#dbc499");
-        px(CATNIP_X - 2, cy - 2, "#6c9b57");
-        px(CATNIP_X, cy - 3, "#83ad64");
-        px(CATNIP_X + 2, cy - 2, "#5e8d4e");
-      }
-
-      if (yarnPlaying) {
-        const yarnY = FLOOR + 17 - Math.round(Math.abs(Math.sin(yarnProgress * Math.PI * 8)) * 2);
-        yarnBall(rect, Math.round(yarnX), yarnY, yarnLap < 1 ? -1 : 1);
-      }
+      if (toy) paintToy(rect, toy, kx, ky);
       if (treating && treatProgress > 0.7 && !reduce) {
         const heartProgress = ((treatProgress - 0.7) / 0.3) % 1;
         const hx = kx + 7;
@@ -2475,16 +2446,6 @@ export function Cat({
         rect(hx - 1, hy + 1, 5, 1, hc);
         rect(hx, hy + 2, 3, 1, hc);
         px(hx + 1, hy + 3, hc);
-      }
-      if (catnipping) {
-        for (let i = 0; i < 3; i++) {
-          const lp = (catnipProgress * 5 + i / 3) % 1;
-          const lx = Math.round(kx - 8 + i * 8 + Math.sin(t / 150 + i) * 3);
-          const ly = Math.round(y - lp * 15 + 2);
-          const lc = i === 1 ? "rgba(131,173,100,.85)" : "rgba(94,141,78,.72)";
-          px(lx, ly, lc);
-          px(lx + (i % 2 ? 1 : -1), ly + 1, lc);
-        }
       }
       if (musicPlaying) {
         const noteCount = reduce ? 2 : 4;
@@ -2690,8 +2651,8 @@ export function Cat({
       paintHidePeek(rect, hideSeekRef.current, lookRef.current, t, reduce, roleRef.current);
       // Only a clean frame can satisfy a postcard request. Restore the glass before the browser presents it.
       if (exporting || !drawing.length) captureRef.current.painted();
-      if (drawing.length || highlight.current) captureRef.current.invalidate();
-      if (exporting) paintWindowArt(rect, drawing, wx, darkGlass);
+      if (!inView || drawing.length || highlight.current) captureRef.current.invalidate();
+      if (exporting) paintWindowArt(rect, drawing, wx, night);
       paintPropHighlight(rect, highlight.current, t, reduce, boxHere);
       raf = requestAnimationFrame(frame);
     };
@@ -2701,6 +2662,7 @@ export function Cat({
       onLeave();
       cancelAnimationFrame(raf);
       ro.disconnect();
+      observer?.disconnect();
       cancelAnimationFrame(refit);
       events.abort();
     };

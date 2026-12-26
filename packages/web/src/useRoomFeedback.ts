@@ -27,7 +27,11 @@ export function useRoomFeedback(view: RoomView | null, setup: boolean, draftName
     const now = view?.bothHereNow ?? false;
     const prev = wasTogether.current;
     wasTogether.current = now;
-    if (prev === null || !now || prev) return;
+    if (!now) {
+      setArriving(false);
+      return;
+    }
+    if (prev === null || prev) return;
     play("mrrp");
     setNudge((v) => v + 1);
     setArriving(true);
@@ -74,29 +78,32 @@ export function useRoomFeedback(view: RoomView | null, setup: boolean, draftName
     return () => clearTimeout(t);
   }, [setup, draftName]);
 
+  // Null means no snapshot yet. Zero is an open room with no events so far.
   const heardMood = useRef<number | null>(null);
-  const moodAt = view?.catMoodAt ?? null;
+  const moodAt = view?.catMoodAt ?? 0;
+  const mine = view?.youAreHer;
   useEffect(() => {
-    if (moodAt === null) return;
+    if (!inRoom) return;
     const before = heardMood.current;
+    if (before !== null && moodAt <= before) return;
     heardMood.current = moodAt;
-    // Same rule as `heard`: the first view carries whatever she last said, possibly hours ago.
-    if (before === null || moodAt <= before) return;
+    if (before === null || mine) return;
     play("chirp");
     setNudge((v) => v + 1);
-  }, [moodAt]);
+  }, [inRoom, moodAt, mine]);
 
   const heardAt = useRef<number | null>(null);
-  const theirLastAt = view?.theirRecent[0]?.at ?? null;
+  const theirLastAt = view?.theirRecent[0]?.at ?? 0;
   const theirLastAction = view?.theirRecent[0]?.action ?? null;
   useEffect(() => {
+    if (!inRoom) return;
     const cue = heard(heardAt.current, theirLastAt, theirLastAction);
-    if (theirLastAt !== null) heardAt.current = theirLastAt;
+    heardAt.current = Math.max(heardAt.current ?? 0, theirLastAt);
     if (cue === false) return;
     if (theirLastAction === "shelf") setShelfAt(theirLastAt);
     if (cue) play(cue);
     setNudge((v) => v + 1);
-  }, [theirLastAt, theirLastAction]);
+  }, [inRoom, theirLastAt, theirLastAction]);
 
   return {
     nudge,

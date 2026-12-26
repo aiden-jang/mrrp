@@ -167,3 +167,18 @@ it("opens the search on his side and keeps focus on a checked spot", () => {
   fireEvent.click(curtain);
   expect(actions.seek).toHaveBeenCalledTimes(1);
 });
+
+it("disables brushing while the shared board covers the cat", () => {
+  const { actions, update } = dock();
+  actions.strokes = 2;
+  update({
+    play: { kind: "bubbles", id: "game", remainingMs: 30000, popped: [null, null, null, null, null] },
+  });
+  const brush = screen.getByRole("button", { name: "Brush her" });
+  expect(brush.hasAttribute("disabled")).toBe(true);
+  fireEvent.click(brush);
+  expect(actions.setStrokes).not.toHaveBeenCalled();
+  expect(screen.queryByText(/Brush her: drag/)).toBeNull();
+  update({ play: null });
+  expect(screen.getByRole("button", { name: "Brushing.." })).toBeTruthy();
+});

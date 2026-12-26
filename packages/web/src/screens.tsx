@@ -362,7 +362,7 @@ export function SayBox({
         </button>
       </div>
       {canClear && (
-        <button className={s.quiet} onClick={onClearTap} disabled={saving}>
+        <button className={s.quiet} onClick={onClearTap} disabled={saving || drawingOpen}>
           {clearing ? "Clear replies? Kept gift messages stay." : "Take back your replies"}
         </button>
       )}

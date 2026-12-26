@@ -28,6 +28,10 @@ it("one pending reply cannot be sent twice in the same render", async () => {
   vi.mocked(doSay).mockReturnValue(new Promise(() => {}));
   const hook = renderHook(() => useSayBox("abc123", vi.fn(), vi.fn(), vi.fn()));
   act(() => {
+    hook.result.current.start(null);
+    hook.result.current.setText("one reply");
+  });
+  act(() => {
     void hook.result.current.say();
     void hook.result.current.say();
   });
@@ -49,4 +53,33 @@ it("keeps a drawing-only reply after failure and sends it again on retry", async
   expect(hook.result.current.open).toBe(true);
   await act(() => hook.result.current.say());
   expect(doSay).toHaveBeenLastCalledWith("abc123", "", 0, drawing);
+});
+
+it("requires a fresh confirmation after editing, sending and reopening a reply", async () => {
+  vi.mocked(doSay).mockResolvedValue({} as never);
+  const { result } = renderHook(() => useSayBox("abc123", vi.fn(), vi.fn(), vi.fn()));
+  act(() => result.current.start(0));
+  await act(() => result.current.clearTap());
+  expect(result.current.clearing).toBe(true);
+  act(() => result.current.setText("Still thinking"));
+  expect(result.current.clearing).toBe(false);
+  await act(() => result.current.clearTap());
+  act(() => result.current.setDrawing("1" + "0".repeat(134)));
+  expect(result.current.clearing).toBe(false);
+  await act(() => result.current.clearTap());
+  await act(() => result.current.say());
+  act(() => result.current.start(null));
+  expect(result.current.clearing).toBe(false);
+  await act(() => result.current.clearTap());
+  expect(doSay).toHaveBeenCalledTimes(1);
+  await act(() => result.current.clearTap());
+  expect(doSay).toHaveBeenLastCalledWith("abc123", "");
+});
+
+it("never submits a blank draft as a clear-all command", async () => {
+  const { result } = renderHook(() => useSayBox("abc123", vi.fn(), vi.fn(), vi.fn()));
+  act(() => result.current.start(null));
+  act(() => result.current.setText("  "));
+  await act(() => result.current.say());
+  expect(doSay).not.toHaveBeenCalled();
 });

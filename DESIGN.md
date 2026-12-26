@@ -138,19 +138,24 @@ The caption sits immediately below the scene. Follow it with four role actions a
 Play together, Around the room and Keepsakes groups. Put letters and personal choices on
 the right. The invitation leads the waiting room with note and appearance shortcuts.
 
-At 900px and below, limit the room to 560px and move the name and presence below the header
+Below 1024px, limit the room to 560px and move the name and presence below the header
 utilities. Keep the scene first, followed by its caption and a two-by-two dock. Keep the incoming
 letter and reply together. Follow personal choices with the same tool groups, then settings.
 The waiting room puts sharing ahead of furniture and postcards. Preserve drafts and focus
 when crossing the breakpoint.
 
+In short landscape windows 640–1023px wide and up to 500px tall, use the extra width.
+Keep the header in one row and pair the scene with the caption and dock beside it.
+Give shared games the full width.
+
 ### Canvas fitting
 
 Keep the 100 by 80 interaction world centered inside a viewport that can widen to 160 logical
 units. Compact scenes can reach 480 CSS pixels tall when at least 600px wide in a window
-at least 800px tall. Otherwise the cap is 320px from 440px wide. Standard scenes use the
-480px cap from 700px wide. Use 14px page gutters on portrait phones to fit the door and window together in the compact
-scene. Preserve the height reserved for controls on short screens.
+at least 800px tall. Other compact scenes have a 320px cap. Standard scenes use the
+480px cap from 700px wide. Use 14px page gutters on portrait phones. Aim for a steady
+267px scene at 3× density with space for both the door and window. Reserve enough height
+for the entrance action on short screens.
 
 `roomGeometry.ts` and `roomPainter.ts` align half-cell art to whole device pixels. A short
 landscape window can use the coarse grid. Keep furniture and its hit area together. Always
@@ -201,7 +206,8 @@ illustrated buttons depth. Use line icons for utilities.
   Keep each day's draft while navigating. Preview the cat, furniture and room time as they
   change. Allow one Undo per unsaved window stroke. Show saved strokes on the glass in both
   seats. Give frame and reply drawings a live preview and group Undo and Redo by stroke.
-  Keep Save and Cancel close and preserve drafts on failure.
+  Keep Save and Cancel close and preserve drafts on failure. On narrow screens, let people
+  jump to the live room and return to the last choice they changed.
 - **Furniture.** Match each illustration to the room. Pointing, focusing or tapping an object
   highlights its location. Keep the corners still when reduced motion is on.
 - **Homecoming.** Show events in room time. Let either seat enlarge drawings and put away

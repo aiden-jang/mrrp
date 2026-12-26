@@ -223,20 +223,14 @@ export function FrameSheet({
                 disabled={saving}
                 onFocus={() => setActiveCell(i)}
                 onKeyDown={(e) => {
-                  const next =
-                    e.key === "ArrowRight"
-                      ? Math.min(i + 1, DOODLE_CELLS - 1)
-                      : e.key === "ArrowLeft"
-                        ? Math.max(i - 1, 0)
-                        : e.key === "ArrowDown"
-                          ? Math.min(i + DOODLE_W, DOODLE_CELLS - 1)
-                          : e.key === "ArrowUp"
-                            ? Math.max(i - DOODLE_W, 0)
-                            : null;
-                  if (next !== null) {
-                    e.preventDefault();
-                    cells.current[next]?.focus();
-                  }
+                  let next = i;
+                  if (e.key === "ArrowRight") next += x < DOODLE_W - 1 ? 1 : 0;
+                  else if (e.key === "ArrowLeft") next -= x > 0 ? 1 : 0;
+                  else if (e.key === "ArrowDown") next += y < DOODLE_H - 1 ? DOODLE_W : 0;
+                  else if (e.key === "ArrowUp") next -= y > 0 ? DOODLE_W : 0;
+                  else return;
+                  e.preventDefault();
+                  cells.current[next]?.focus();
                 }}
                 className={d.cell}
                 style={{ background: DOODLE_INK[at] || "transparent" }}

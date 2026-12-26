@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import { siteFooterLinks } from "@aidenjang/auth-client";
 import { AUTH_URL } from "./config.js";
 import s from "./App.module.css";
@@ -19,19 +18,16 @@ export function RoomFooter({ youAreHer, catName }: { youAreHer: boolean; catName
         </p>
       </details>
       <nav className={s.credit} aria-label="Help and information">
-        {siteFooterLinks(AUTH_URL).map((item, index) => (
-          <Fragment key={item.href}>
-            {index > 0 && " · "}
-            <a
-              href={item.href}
-              className={s.creditLink}
-              {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-            >
-              {item.label}
-            </a>
-          </Fragment>
+        {siteFooterLinks(AUTH_URL).map((item) => (
+          <a
+            key={item.href}
+            href={item.href}
+            className={s.creditLink}
+            {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+          >
+            {item.label}
+          </a>
         ))}
-        {" · "}
         <a className={s.creditLink} href="mailto:me@aidenjang.com">
           Help / feedback
         </a>

@@ -17,7 +17,8 @@ export function RoomActionDock({
   actions: ReturnType<typeof useRoomActions>;
   did: string | null;
 }) {
-  const { strokes, setStrokes, sitWith, act, waitAtDoor, settleIn, catAct } = actions;
+  const { setStrokes, sitWith, act, waitAtDoor, settleIn, catAct } = actions;
+  const strokes = view.play || view.hideSeek ? null : actions.strokes;
   const priority = actions.affection?.kind === "ask" ? "pet" : "sit";
   return (
     <section className={d.dock} aria-label={view.youAreHer ? "Be a cat about it" : "Keep her company"}>
@@ -61,7 +62,10 @@ export function RoomActionDock({
             return (
               <button
                 key={a.id}
-                disabled={a.id === "photo" && (actions.memoryPending || actions.drawing)}
+                disabled={
+                  (a.id === "photo" && (actions.memoryPending || actions.drawing)) ||
+                  (a.id === "brush" && !!view.play)
+                }
                 aria-pressed={on}
                 className={a.id === priority ? `${s.btn} ${s.btnGo}` : s.btn}
                 onClick={() => {
@@ -97,7 +101,7 @@ export function RoomActionDock({
           {view.box ? "Get out of the box" : "Get in the box"}
         </button>
       )}
-      {strokes !== null && !view.youAreHer && !view.hideSeek && (
+      {strokes !== null && !view.youAreHer && (
         <p className={d.feedback} aria-live="polite">
           Brush her: drag across {view.cat.name}, back and forth, or focus the scene and press Enter.
         </p>

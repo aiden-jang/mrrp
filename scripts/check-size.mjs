@@ -13,7 +13,7 @@ const MAX_STATE = 12;
  * back into, which is how the file got here.
  */
 const ALREADY_OVER = {
-  "packages/web/src/Cat.tsx": { lines: 2726 },
+  "packages/web/src/Cat.tsx": { lines: 2688 },
   "packages/worker/src/room.ts": { lines: 1364 },
   "packages/web/src/sprites.ts": { lines: 619 },
 };

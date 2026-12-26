@@ -24,7 +24,7 @@ describe("the finer room grid", () => {
     }
     for (const width of [224, 272, 320, 342, 390, 430]) {
       const phone = fitRoom(width, 844, ratio, 210, true)!;
-      expect(phone.viewport).toBeGreaterThanOrEqual(108);
+      expect(phone.viewport).toBeGreaterThanOrEqual(104);
       expect(phone.viewport).toBeLessThanOrEqual(160);
       expect(phone.scale % 2).toBe(0);
       expect(phone.width / ratio).toBeLessThanOrEqual(width);
@@ -51,6 +51,26 @@ describe("the finer room grid", () => {
       expect(fit.width / fit.ratio).toBeLessThanOrEqual(width);
       expect(fit.height / fit.ratio).toBeLessThanOrEqual(634);
       expect(fit.viewport).toBeGreaterThan(60);
+    }
+  });
+
+  it("holds the phone framing steady through the letter layout", () => {
+    for (let w = 375; w <= 430; w++) {
+      const fit = fitRoom(w - 28, 844, 3, 96, true)!;
+      expect(fit.height).toBe(800);
+      expect(fit.viewport).toBeGreaterThanOrEqual(100);
+      expect(fit.width / fit.ratio).toBeLessThanOrEqual(w - 28);
+      expect(fit.width / fit.ratio).toBeGreaterThan(w - 30);
+    }
+  });
+
+  it.each([1, 2, 3])("fits the whole scene beside the landscape controls at %sx", (d) => {
+    for (const w of [316, 380, 435]) {
+      const fit = fitRoom(w, 320, d, 96, true)!;
+      expect(fit.height / fit.ratio).toBeGreaterThanOrEqual(160);
+      expect(fit.height / fit.ratio).toBeLessThanOrEqual(224);
+      expect(fit.viewport).toBeGreaterThanOrEqual(100);
+      expect(fit.width / fit.ratio).toBeLessThanOrEqual(w);
     }
   });
 

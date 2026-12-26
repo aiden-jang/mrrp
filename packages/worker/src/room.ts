@@ -24,6 +24,7 @@ import {
   exportActivity,
   exportPeople,
   firstArrivals,
+  historyRevision,
   recentActivity,
   replyHistory,
 } from "./activity.js";
@@ -1237,8 +1238,7 @@ export class Room extends DurableObject<Env> {
     const catTold = seated ? await this.moodFor(her, clock.tz) : null;
     const herDay = seated ? await readHerDay(this.ctx.storage, her) : null;
     const hisDay = seated ? await this.ctx.storage.get<OurDay>("ourDay") : null;
-    // Null unless you have a seat. Without that a stranger holding the link counts as him, so `them`
-    // becomes her: her name, whether she is in the room this second, and when she was last in it.
+    // A visitor with the link must not see either seat’s name or presence.
     const otherId = seated ? (youAreHer ? him : her) : null;
     const them = otherId ? (people[otherId] ?? null) : null;
     const waitingForThem = !her;
@@ -1251,8 +1251,7 @@ export class Room extends DurableObject<Env> {
       ? await this.ctx.storage.get<company.StoredContact>(["held", "affection", SITTING, SETTLED, WAITING])
       : new Map<string, company.StoredContact>();
     const today = localDayNumber(Date.now(), clock.tz);
-    // When she last opened the room, from before this request touched it. On her own read her `lastSeen`
-    // is already now, so it has to come from `since`.
+    // On her own visit lastSeen is already now. Only since still holds the previous visit.
     const herLastLook = youAreHer ? (since ?? 0) : her ? (people[her]?.lastSeen ?? 0) : 0;
     const poke = seated ? await this.ctx.storage.get<company.Poke>("poke") : null;
     const reach = seated ? await this.ctx.storage.get<{ what: string; at: number }>("reach") : null;
@@ -1262,10 +1261,11 @@ export class Room extends DurableObject<Env> {
       Date.now(),
     );
 
+    const lines = seated ? await this.lines() : [];
     const arrivals: Arrival[] = [];
     if (since !== undefined && seated) {
       if (youAreHer && him) arrivals.push(...actionArrivals(log, him, since));
-      else if (her) arrivals.push(...catArrivals(log, await this.lines(), catTold, her, since));
+      else if (her) arrivals.push(...catArrivals(log, lines, catTold, her, since));
       const hung = await this.ctx.storage.get<Doodle>("doodle");
       if (hung && hung.by !== me && hung.at > since) {
         arrivals.push({ kind: "drawn", at: hung.at, cells: hung.cells });
@@ -1294,8 +1294,7 @@ export class Room extends DurableObject<Env> {
     }
 
     const note = await this.noteFor(clock, youAreHer, !waitingForThem);
-    // Him only, and only once she is at the end. `note.final` says the same thing but rides on her
-    // note, which never reaches him, so the notes running dry was his to notice or miss.
+    // Only the companion needs a separate last-note signal. Her note already carries it.
     const allNotes = await this.notes();
     const handedOver = Math.min((await this.ctx.storage.get<number>("noteIdx")) ?? 0, allNotes.length - 1);
     const sheHasReadAll = seated && !youAreHer && !!her && handedOver >= allNotes.length - 1;
@@ -1316,7 +1315,8 @@ export class Room extends DurableObject<Env> {
       ...seatNames(people, me, cat.name),
       themHereNow: !!otherId && this.hereNow(people, otherId),
       bothHereNow: (me === him || me === her) && this.bothHere(people),
-      herLine: seated ? ((await this.lines())[0] ?? null) : null,
+      herLine: lines[0] ?? null,
+      ...(seated && { historyRevision: await historyRevision(allNotes, lines, handedOver) }),
       ...(seated ? await album.view(this.ctx.storage, me) : { doodle: null, framed: false }),
       ...(seated && (await keepsView(this.ctx.storage, her, youAreHer))),
       note: youAreHer ? note : null,

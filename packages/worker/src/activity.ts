@@ -61,6 +61,14 @@ export function recentActivity(log: Visit[], other: string) {
     .map(({ at, action }) => ({ at, action }));
 }
 
+// Replies are immutable and identified by their timestamp. Never include unreleased note text.
+export async function historyRevision(all: string[], lines: Told2[], read: number) {
+  const visible = [all.length, all.slice(0, read + 1), lines.map((line) => line.at)];
+  const bytes = new TextEncoder().encode(JSON.stringify(visible));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return btoa(String.fromCharCode(...new Uint8Array(digest)));
+}
+
 export function replyHistory(all: string[], lines: Told2[], read: number): SaidSoFar {
   // A rewritten note must not inherit answers to its old words.
   const home = (line: Told2) =>

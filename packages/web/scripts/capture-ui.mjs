@@ -40,7 +40,7 @@ async function localContext(width, blockStorage = false) {
       Storage.prototype.setItem = () => {
         throw new DOMException("Blocked", "SecurityError");
       };
-    else localStorage.setItem("mrrp:muted", "1");
+    else localStorage.setItem("mrrp.muted.v1", "1");
     Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,

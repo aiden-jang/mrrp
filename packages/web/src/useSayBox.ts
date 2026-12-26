@@ -9,6 +9,7 @@ export function useSayBox(
   applyView: (view: RoomView) => void,
   onSaid: () => void,
   onError: (message: string) => void,
+  lastReplyAt?: number,
 ) {
   const [drawing, setDrawing] = useState<string | null>(null);
   const [drawingOpen, setDrawingOpen] = useState(false);
@@ -19,6 +20,8 @@ export function useSayBox(
   const [clearing, setClearing] = useState(false);
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const pending = useRef(false);
+
+  useEffect(() => setClearing(false), [id, open, text, drawing, drawingOpen, lastReplyAt]);
 
   useEffect(() => {
     const el = boxRef.current;
@@ -41,7 +44,8 @@ export function useSayBox(
   };
 
   const say = async () => {
-    if (pending.current || drawingOpen) return;
+    if (pending.current || drawingOpen || (!text.trim() && !drawing)) return;
+    setClearing(false);
     pending.current = true;
     setSaving(true);
     try {
@@ -59,7 +63,7 @@ export function useSayBox(
   };
 
   const clearTap = async () => {
-    if (pending.current) return;
+    if (pending.current || !open || drawingOpen) return;
     if (!clearing) return setClearing(true);
     pending.current = true;
     setClearing(false);

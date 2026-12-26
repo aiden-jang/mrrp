@@ -63,6 +63,7 @@ it("lets a tap call a Korean name without synthesizing keystrokes and pauses it 
 
 it.each([
   [292, 1],
+  [347, 3],
   [354, 2],
   [354, 3],
   [730, 1],

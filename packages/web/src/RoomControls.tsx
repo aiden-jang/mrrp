@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import s from "./App.module.css";
 import { Icon } from "./RoomMarks.js";
 import { copyText } from "./clipboard.js";
-import { isMuted, toggleMuted } from "./sound.js";
+import { isMuted, subscribeMuted, toggleMuted } from "./sound.js";
 import type { Scene } from "./hours.js";
 import { DEFAULT_DECOR, decorateScene } from "./roomDecor.js";
 import tray from "./RoomThings.module.css";
@@ -96,11 +96,11 @@ export function RoomThings({
 }
 
 export function SoundToggle() {
-  const [off, setOff] = useState(isMuted);
+  const off = useSyncExternalStore(subscribeMuted, isMuted);
   return (
     <button
       type="button"
-      onClick={() => setOff(toggleMuted())}
+      onClick={toggleMuted}
       aria-pressed={off}
       aria-label={off ? "Turn sound on" : "Turn sound off"}
       className={s.soundToggle}

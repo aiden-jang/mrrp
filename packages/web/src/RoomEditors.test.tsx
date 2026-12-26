@@ -26,9 +26,16 @@ const view = {
 
 function Editors() {
   const panelRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
   const cat = useCatSetup("room", view, vi.fn());
   const notes = useRoomNotes("room", vi.fn());
-  if (cat.open) return <CatSetupPanel cat={cat} panelRef={panelRef} onSaved={vi.fn()} />;
+  if (cat.open)
+    return (
+      <>
+        <div ref={previewRef} role="img" aria-label="Live room" />
+        <CatSetupPanel cat={cat} panelRef={panelRef} previewRef={previewRef} onSaved={vi.fn()} />
+      </>
+    );
   if (notes.open) return <RoomNotesPanel notes={notes} view={view} panelRef={panelRef} onSaved={vi.fn()} />;
   return (
     <>
@@ -75,6 +82,26 @@ it("allows the last day to be edited at the limit without adding a day the serve
   expect(button("Add a note").hasAttribute("disabled")).toBe(true);
   fireEvent.click(button("Next day"));
   expect(screen.getByLabelText(`Note for day ${NOTES_KEPT}`)).toBeTruthy();
+});
+
+it("returns from the live room to the swatch chosen before tabbing to Preview", () => {
+  render(<Editors />);
+  fireEvent.click(button("Customize"));
+  fireEvent.click(button("The room"));
+  const room = screen.getByRole("img", { name: "Live room" });
+  const rose = button("Rose");
+  room.scrollIntoView = vi.fn();
+  rose.scrollIntoView = vi.fn();
+  fireEvent.click(rose.querySelector("svg")!);
+  button("Ink").focus();
+  fireEvent.click(button("Preview room"));
+  expect(room.scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+  expect(document.activeElement).toBe(button("Back to edits"));
+  fireEvent.click(button("Back to edits"));
+  expect(document.activeElement).toBe(rose);
+  expect(rose.getAttribute("aria-pressed")).toBe("true");
+  expect(rose.scrollIntoView).toHaveBeenCalledWith({ block: "center" });
+  expect(saveCatSetup).not.toHaveBeenCalled();
 });
 
 it("previews the selected coat and eyes and preserves choices across all three sections", async () => {

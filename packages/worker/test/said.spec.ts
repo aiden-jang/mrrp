@@ -19,6 +19,31 @@ const handHer = async (upTo: number) => {
 };
 
 describe("looking back at what has passed between them", () => {
+  it("refreshes both seats' history only for changes they can read", async () => {
+    await seat();
+    await post("notes", { me: HIM, notes: ["one", "two", "later"] });
+    await handHer(1);
+    const first = (await view(HER)).historyRevision;
+    expect(first).toBeTruthy();
+    expect((await view(HIM)).historyRevision).toBe(first);
+    expect((await view(STRANGER)).historyRevision).toBeUndefined();
+    await post("notes", { me: HIM, notes: ["one", "two", "unreleased"] });
+    expect((await view(HER)).historyRevision).toBe(first);
+    await post("notes", { me: HIM, notes: ["edited", "two", "unreleased"] });
+    const edited = (await view(HER)).historyRevision;
+    expect(edited).not.toBe(first);
+    await post("say", { me: HER, text: "a reply" });
+    const replied = await view(HIM);
+    expect(replied.historyRevision).not.toBe(edited);
+    await post("gift", { me: HER, gift: "moth", text: "for the lamp" });
+    const gifted = await view(HIM);
+    expect(gifted.historyRevision).not.toBe(replied.historyRevision);
+    await post("unsay", { me: HER, at: replied.herLine!.at });
+    const after = await view(HIM);
+    expect(after.herLine?.text).toBe("for the lamp");
+    expect(after.historyRevision).not.toBe(gifted.historyRevision);
+  });
+
   it("stops at the note the room has handed her, for him as well as her", async () => {
     await seat();
     await post("notes", { me: HIM, notes: ["one", "two", "three", "four"] });

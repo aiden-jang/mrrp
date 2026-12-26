@@ -178,11 +178,8 @@ describe("the box's near wall", () => {
   it("does not cover her mood while she is sitting in it", () => {
     const stressedMat = "#b68486";
     r = room({ boxOut: true, box: true, mood: "stressed" });
-    // Long enough for her to have eased all the way into it: her mood props ride at kx +- 13, so
-    // they only land inside the box once she is actually sitting in it.
     r.run(16, 1400);
-    // Twenty, not one. Three cells of the mat peek past the box whichever order they are drawn in,
-    // so "greater than zero" passes with her mood entirely hidden.
+    // The mat is tucked under the box. Its stitched edge should still show below the near wall.
     expect(r.count(stressedMat, 55, 75), "her mood survives the box").toBeGreaterThan(20);
   });
 });

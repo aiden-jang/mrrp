@@ -315,6 +315,7 @@ export type PlayCommand =
 export interface RoomView {
   picture?: AlbumItem | null;
   albumRevision?: string | null;
+  historyRevision?: string;
   displayGift?: GiftKeepsake | null;
   garden?: { flowers: number; by: "you" | "them" } | null;
   duet?: { round: string; first: "you" | "them"; notes: number[] } | null;

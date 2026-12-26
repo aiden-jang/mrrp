@@ -1,4 +1,4 @@
-import { useState, type RefObject } from "react";
+import { useRef, useState, type RefObject, type SyntheticEvent } from "react";
 import s from "./App.module.css";
 import { catArtwork, catPalette, paintCatEyes } from "./catArt.js";
 import editor from "./CatSetupPanel.module.css";
@@ -157,25 +157,52 @@ function Day({ draft, setDraft, saving }: Fields) {
 export function CatSetupPanel({
   cat,
   panelRef,
+  previewRef,
   onSaved,
 }: {
   cat: Setup;
   panelRef: RefObject<HTMLDivElement>;
+  previewRef: RefObject<HTMLDivElement>;
   onSaved: () => void;
 }) {
   const { draft, setDraft, saving, error } = cat;
   const [section, setSection] = useState<(typeof sections)[number][0]>("cat");
+  const [previewing, setPreviewing] = useState(false);
+  const lastEdit = useRef<HTMLElement | null>(null);
   if (!draft) return null;
+  // Tabbing past another swatch on the way to Preview must not change the return point.
+  const rememberEdit = (event: SyntheticEvent) => {
+    if (!(event.target instanceof Element)) return;
+    const field = event.target.closest<HTMLElement>("button[aria-pressed], input, select");
+    if (!field) return;
+    lastEdit.current = field;
+    setPreviewing(false);
+  };
+  const returnToEdit = () => {
+    setPreviewing(false);
+    const target = lastEdit.current?.isConnected ? lastEdit.current : panelRef.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "center" });
+  };
   return (
     <div
       className={editor.panel}
       role="region"
       id="setup-panel"
       ref={panelRef}
+      onClickCapture={rememberEdit}
+      onChangeCapture={rememberEdit}
       tabIndex={-1}
       aria-label="Edit cat appearance and room"
     >
-      <h2 className={editor.title}>Cat &amp; room</h2>
+      <div className={editor.heading}>
+        <h2 className={editor.title}>Cat &amp; room</h2>
+        {previewing && (
+          <button type="button" className={editor.back} autoFocus onClick={returnToEdit} disabled={saving}>
+            Back to edits
+          </button>
+        )}
+      </div>
       <p className={s.small}>Preview changes in the room. Save to keep them.</p>
       <div className={editor.tabs} role="group" aria-label="Customize">
         {sections.map(([key, label]) => (
@@ -206,6 +233,18 @@ export function CatSetupPanel({
             {error}
           </p>
         )}
+        <button
+          type="button"
+          className={`${s.btn} ${editor.preview}`}
+          aria-label="Preview room"
+          onClick={() => {
+            previewRef.current?.scrollIntoView({ block: "start" });
+            setPreviewing(true);
+          }}
+          disabled={saving}
+        >
+          Preview
+        </button>
         <button type="button" className={s.btn} onClick={cat.close} disabled={saving}>
           Cancel
         </button>

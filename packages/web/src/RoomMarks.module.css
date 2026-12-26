@@ -1,5 +1,7 @@
 .brand {
   display: inline-flex;
+  flex: none;
+  white-space: nowrap;
   align-items: center;
   gap: 10px;
   color: var(--ink);
@@ -25,7 +27,7 @@
 .time svg {
   color: var(--honey);
 }
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .brand {
     font-size: 29px;
     gap: 7px;
