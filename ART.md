@@ -134,9 +134,27 @@ Custom coats and eyes still use palette roles rather than baked colors. The icon
 same head as the room; installed icons, the tab icon and the sharing mark belong to the same cat.
 
 `catComfort.ts` gives brushing a small lean and chin lift, a pleased expression, then composure.
-Company softens the expression without adding a need to maintain it. On box entry one ear appears, then its partner, then the eyes hold above the rim.
+Company softens the expression without adding a need to maintain it. On box entry one ear
+appears, then its partner, then the eyes hold above the folded cardboard rim.
 A turn of the ear anticipates a name call. A nuzzle brings the chin up and curls the tail
 after the cheek starts to lean. Use the selected coat for each detail. Reduced motion keeps content expressions and still purr marks.
 Sage curtains, a quilted cushion and the mug's small maker's mark carry the room's softer materials.
 Folded note edges and tactile dock controls echo the room without changing touch targets.
 Postcards retain the captured scene, local day/night treatment, actual name and date.
+
+## Small moments
+
+Read the motion from the face first. One ear turns twice before it settles. For a yawn the lids
+close before the mouth opens, then stay closed while the chin comes back down. A gift draws
+the eyes before a hop. A return earns a lean and a small heart. Leave room between gestures.
+An active touch, name call or game always takes precedence. Skip these extra movements with
+reduced motion.
+
+Give objects weight. A soft shadow touches the paws and fades on a jump. Feet crossing a
+sunlit rug stir a few flecks of dust. The blanket and pillow keep their stitching after dark.
+The shelf lamp sits next to the mug in daylight and lights the wood at dusk. Keep rain, distant
+birds and passing clouds behind the drawing on the glass.
+
+The room can show time together through small changes. Pin miniature landscapes as the room
+ages and embroider the bear once both people have called the cat. Use existing room signals
+for these details. Keep private photos, notes and drawings in their own places.

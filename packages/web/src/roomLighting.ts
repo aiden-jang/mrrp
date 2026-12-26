@@ -2,6 +2,7 @@ import { RAIN_STREAKS, SNOW_FLAKES } from "./overlays.js";
 import { mixHex } from "./hours.js";
 import type { LightPhase, Scene } from "./hours.js";
 import { moonPixelLit } from "./moon.js";
+export { curtains, windowSill } from "./windowTrim.js";
 
 export type Paint = (x: number, y: number, w: number, h: number, color: string) => void;
 type Stroke = Parameters<Paint>;
@@ -11,7 +12,20 @@ export function lightMode(phase: LightPhase) {
   return phase === "golden" || phase === "dawn" ? "amber" : "day";
 }
 
-// Build in projected pixels and clip against the four panes before converting to the window layer.
+// Clip the view and weather in room pixels before converting to the window layer.
+function panes(rect: Paint, wx: number): Paint {
+  return (x, y, w, h, c) => {
+    for (const a of [0, 24])
+      for (const b of [0, 15]) {
+        const x1 = Math.max(a, x),
+          x2 = Math.min(a + 21, x + w);
+        const y1 = Math.max(b, y),
+          y2 = Math.min(b + 12, y + h);
+        if (x1 < x2 && y1 < y2) rect(wx + 1 + x1 / 3, 5 + y1 / 3, (x2 - x1) / 3, (y2 - y1) / 3, c);
+      }
+  };
+}
+
 const skylines = new Map<string, Stroke[]>();
 
 function skyline(phase: LightPhase, dull: boolean, lunar: number) {
@@ -19,22 +33,15 @@ function skyline(phase: LightPhase, dull: boolean, lunar: number) {
   const dawn = phase === "dawn";
   const night = mode === "night";
   const warm = mode === "amber";
-  const key = dawn ? "dawn" + dull : dull ? mode + "-cloud" : night ? mode + lunar : mode;
+  const key = dull ? phase + "-cloud" : night ? phase + lunar : phase;
   const cached = skylines.get(key);
   if (cached) return cached;
   const strokes: Stroke[] = [];
-  const p: Paint = (x, y, w, h, c) => {
-    for (const a of [0, 24])
-      for (const b of [0, 15]) {
-        const x1 = Math.max(a, x),
-          x2 = Math.min(a + 21, x + w);
-        const y1 = Math.max(b, y),
-          y2 = Math.min(b + 12, y + h);
-        if (x1 < x2 && y1 < y2) strokes.push([1 + x1 / 3, 5 + y1 / 3, (x2 - x1) / 3, (y2 - y1) / 3, c]);
-      }
-  };
+  const p = panes((...stroke) => strokes.push(stroke), 0);
   const sky = night
-    ? ["#222c55", "#303b6b", "#424b7f", "#615e90", "#8d789b", "#ad88a1"]
+    ? phase === "evening"
+      ? ["#424774", "#505a8f", "#72699c", "#966fa0", "#e0a09f", "#ffbe98"]
+      : ["#222c55", "#303b6b", "#424b7f", "#615e90", "#8d789b", "#ad88a1"]
     : dawn
       ? ["#968ab4", "#b49bbc", "#dbacb8", "#ffbea0", "#ffd7a8", "#ffeac1"]
       : warm
@@ -59,8 +66,6 @@ function skyline(phase: LightPhase, dull: boolean, lunar: number) {
       [41, 15],
     ] as const)
       p(x, y, 1, 1, (x + y) % 3 ? "#ffefba" : "#afb9dd");
-    p(30, 3, 1, 3, "#ffeaac");
-    p(29, 4, 3, 1, "#ffeaac");
 
     if (lunar !== 0) {
       p(6, 1, 10, 10, "#f5eab508");
@@ -73,34 +78,19 @@ function skyline(phase: LightPhase, dull: boolean, lunar: number) {
         }
       }
     }
-  } else if (!night) {
-    if (warm && !dull) {
-      p(4, 3, 14, 9, "#ffe2791e");
-      p(5, 4, 12, 8, "#ffe2792a");
-      p(6, 5, 10, 8, "#ffe59042");
-      for (const [i, w] of [4, 6, 8, 8, 8, 8, 6, 4].entries()) p(11 - w / 2, 6 + i, w, 1, "#fff1b0");
-    }
-    const bright = warm ? "#ffd395" : "#fff8df";
-    const shade = warm ? "#f5b588" : "#e9f1e8";
-    for (const [x, y, w] of [
-      [0, 5, 6],
-      [2, 4, 3],
-      [0, 6, 8],
-      [16, 8, 10],
-      [30, 6, 15],
-      [34, 4, 5],
-      [32, 5, 9],
-      [40, 3, 4],
-      [41, 2, 2],
-      [27, 8, 8],
-    ] as const)
-      p(x, y, w, 1, y === 8 || y === 6 ? shade : bright);
-    p(2, 9, 5, 1, bright);
-    p(28, 2, 3, 1, bright);
+  } else if (!night && !dull) {
+    const cx = dawn ? 8 : warm ? 13 : 34;
+    const top = dawn ? 6 : warm ? 4 : 1;
+    p(cx - 8, top - 3, 16, 13, "#ffe89215");
+    p(cx - 6, top - 2, 12, 11, "#ffe19126");
+    p(cx - 5, top - 1, 10, 9, "#ffeda62b");
+    const widths = warm ? [4, 6, 8, 8, 8, 8, 6, 4] : [3, 5, 6, 6, 5, 3];
+    for (const [i, w] of widths.entries())
+      p(cx - w / 2, top + i, w, 1, dawn ? "#fff3cf" : warm ? "#fff1b0" : "#fff7cc");
   }
-  const ridge = night ? "#58567c" : warm ? "#d78569" : "#9fb8aa";
-  const far = night ? "#3d4265" : warm ? "#b86d62" : "#839c90";
-  const near = night ? "#262c4d" : warm ? "#875059" : "#5f8077";
+  const ridge = night ? "#58567c" : dawn ? "#bd93a3" : warm ? "#d78569" : "#a6c2b5";
+  const far = night ? "#3d4265" : dawn ? "#947c94" : warm ? "#b86d62" : "#83a494";
+  const near = night ? "#262c4d" : dawn ? "#75647c" : warm ? "#875059" : "#5c8274";
   for (const [x, y, w] of [
     [0, 17, 6],
     [5, 18, 4],
@@ -126,80 +116,126 @@ function skyline(phase: LightPhase, dull: boolean, lunar: number) {
     [44, 18, 1],
   ] as const)
     p(x, y, w, 27 - y, far);
-  p(18, 16, 1, 3, far);
-  p(5, 18, 2, 1, far);
+  const roof = night ? "#30334f" : dawn ? "#a86f79" : warm ? "#9c5252" : "#ac7460";
+  const cottage = night ? "#494466" : dawn ? "#dbad9c" : warm ? "#e28c69" : "#ecc69b";
+  for (const [x, y] of [
+    [4, 21],
+    [14, 20],
+    [26.5, 20],
+  ] as const) {
+    p(x, y, 5, 5, cottage);
+    p(x + 3.5, y - 3.5, 1, 3, roof);
+    p(x + 1.5, y - 2.5, 2, 1, roof);
+    p(x + 0.5, y - 1.5, 4, 1, roof);
+    p(x - 0.5, y - 0.5, 6, 1, roof);
+    p(x + 1, y + 1, 1, 1.5, night ? "#ffc269" : far);
+    p(x + 3, y + 1, 1, 1.5, night ? "#ffde98" : far);
+  }
   for (const [x, y, w] of [
     [0, 22, 4],
-    [3, 23, 5],
+    [3, 24, 5],
     [8, 25, 8],
     [14, 23, 5],
     [19, 24, 7],
     [26, 23, 4],
-    [30, 21, 7],
+    [30, 23, 7],
     [37, 24, 5],
     [42, 20, 3],
   ] as const)
     p(x, y, w, 27 - y, near);
   for (const [x, y, w] of [
     [0, 21, 3],
-    [4, 22, 3],
-    [5, 21, 1],
-    [15, 22, 3],
-    [16, 21, 1],
-    [31, 20, 5],
-    [32, 19, 3],
-    [35, 18, 1],
+    [1, 20, 2],
+    [1.5, 19, 1],
+    [8, 24, 3],
+    [31, 22, 6],
+    [32, 21, 4],
+    [33, 20, 2],
+    [38, 23, 3],
     [43, 19, 2],
   ] as const)
     p(x, y, w, 1, near);
   for (const [x, y] of [
     [1, 23],
-    [6, 24],
-    [5, 20],
-    [15, 24],
-    [17, 24],
-    [19, 19],
-    [26, 22],
     [28, 24],
     [31, 23],
-    [33, 23],
-    [35, 25],
-    [37, 20],
     [43, 22],
   ] as const)
-    p(
-      x,
-      y,
-      1,
-      1,
-      night
-        ? x === 15 || x === 33
-          ? "#ffc269"
-          : (x + y) % 2
-            ? "#dfaa69"
-            : "#ebca8c"
-        : warm
-          ? "#efad74"
-          : "#adc0a1",
-    );
-  for (const x of [0, 24])
-    for (const y of [0, 15]) {
-      p(x, y, 21, 0.5, "#141a3c36");
-      p(x, y, 0.5, 12, "#141a3c29");
-      p(x + 1, y + 11.5, 20, 0.5, "#fff2c435");
-    }
-
+    p(x, y, 1, 1, night ? "#d4a475" : dawn ? "#ac8696" : warm ? "#efad74" : "#adc0a1");
   skylines.set(key, strokes);
   return strokes;
 }
 
-export function windowSky(rect: Paint, sc: Scene, x: number, glass: string, dull: boolean, lunar: number) {
+const half = (n: number) => Math.round(n * 2) / 2;
+
+function passingSky(p: Paint, phase: LightPhase, dull: boolean, t: number) {
+  const mode = lightMode(phase);
+  if (mode === "night" && !dull) {
+    const gleam = Math.sin(t / 1900) > 0.66 ? "#ffeaac" : "#c1c5d8";
+    p(30, 3, 1, 3, gleam);
+    p(29, 4, 3, 1, gleam);
+    p(30, 4, 1, 1, "#fff3c6");
+    return;
+  }
+  const highlight = dull
+    ? "#dce4f758"
+    : phase === "dawn"
+      ? "#ffdbc7"
+      : mode === "amber"
+        ? "#ffcf91"
+        : "#fff9e8";
+  const shade = dull ? "#58658866" : phase === "dawn" ? "#f3b6ad" : mode === "amber" ? "#f6ae80" : "#d9eaec";
+  for (const [start, y, speed] of [
+    [15, 5, 1900],
+    [42, 9, 2500],
+    [62, 3, 1550],
+  ] as const) {
+    const x = half(((start + t / speed) % 66) - 16);
+    p(x + 5, y - 2.5, 3, 1, highlight);
+    p(x + 3, y - 1.5, 6, 1, highlight);
+    p(x + 10, y - 1, 2, 1, highlight);
+    p(x + 1.5, y - 0.5, 11, 1, highlight);
+    p(x, y + 0.5, 14, 1, shade);
+    p(x - 4, y + 2, 5, 0.5, highlight);
+  }
+  // A brief pair of distant swallows leaves most of the view still.
+  const flight = (t % 49000) - 14000;
+  if (dull || flight < 0 || flight >= 7000) return;
+  const wing = mode === "day" ? "#597680" : "#905a64";
+  for (const delay of [0, 550]) {
+    const x = half((flight - delay) / 120) - 4;
+    const y = 4 + (delay ? 2 : 0) + half(Math.sin(x / 6));
+    const lift = Math.floor((flight + delay) / 270) % 3 === 1 ? 0 : 0.5;
+    p(x, y - lift, 1, 0.5, wing);
+    p(x + 1, y, 1, 0.5, wing);
+    p(x + 2, y - lift, 1, 0.5, wing);
+  }
+}
+
+export function windowSky(
+  rect: Paint,
+  sc: Scene,
+  x: number,
+  glass: string,
+  dull: boolean,
+  lunar: number,
+  t: number,
+  reduce: boolean,
+) {
   const mode = lightMode(sc.lightPhase);
   for (const [dx, y, w, h, color] of skyline(sc.lightPhase, dull, lunar)) rect(x + dx, y, w, h, color);
+  const p = panes(rect, x);
+  passingSky(p, sc.lightPhase, dull, reduce ? 0 : t);
   if (dull) {
     const haze = glass + "88";
     for (const dx of [1, 9]) for (const y of [5, 10]) rect(x + dx, y, 7, 4, haze);
   }
+  for (const dx of [0, 24])
+    for (const y of [0, 15]) {
+      p(dx, y, 21, 0.5, "#141a3c36");
+      p(dx, y, 0.5, 12, "#141a3c29");
+      p(dx + 1, y + 11.5, 20, 0.5, "#fff2c435");
+    }
   const wood = mode === "night" ? ["#725347", "#583f37", "#45322e"] : ["#a77958", "#8e6042", "#734a37"];
   for (const [i, color] of wood.entries()) {
     rect(x + 8 + i / 3, 5, 1 / 3, 9, color);
@@ -207,60 +243,58 @@ export function windowSky(rect: Paint, sc: Scene, x: number, glass: string, dull
   }
 }
 
-export function lightFinish(p: Paint, sc: Scene, dull: boolean) {
-  const mode = lightMode(sc.lightPhase);
-  const warm = mode === "amber" && !dull;
-  if (mode === "night") {
-    // Draw after the shelf projection so light can spill over the cabinet and wall.
-    for (const [width, height, color] of [
-      [38, 24, "#ff935409"],
-      [30, 20, "#ff894418"],
-      [24, 15, "#ff9e4821"],
-      [16, 11, "#ffae5325"],
-      [10, 7, "#ffbc642b"],
+function tableLamp(p: Paint, lit: boolean) {
+  if (lit) {
+    for (const [r, color] of [
+      [14, "#ff93540c"],
+      [11, "#ff894419"],
+      [8, "#ff9e4825"],
+      [5, "#ffae5333"],
     ] as const) {
-      p(34 - width / 2, 36 - height / 2 + 2, width, height - 4, color);
-      p(36 - width / 2, 36 - height / 2, width - 4, 2, color);
-      p(36 - width / 2, 36 + height / 2 - 2, width - 4, 2, color);
+      p(26 - r, 35 - r / 2, r * 2, r, color);
+      for (const side of [-1, 1]) {
+        p(26 - r + 2, 35 + (side < 0 ? -r / 2 - 2 : r / 2), 2 * r - 4, 2, color);
+        p(26 - r + 4, 35 + (side < 0 ? -r / 2 - 4 : r / 2 + 2), 2 * r - 8, 2, color);
+      }
     }
-    p(32, 34, 4, 0.5, "#ffe795");
-    p(32, 34.5, 4, 1, "#eda05c");
-    p(31.5, 35.5, 5, 1, "#ffc770");
-    p(31, 36.5, 6, 0.5, "#ffe8a0");
-    p(32, 37, 4, 0.5, "#ffda7d");
-    p(33.5, 37.5, 1, 2, "#875542");
-    p(32, 39.5, 4, 0.5, "#673c37");
-    p(31.5, 40, 6, 0.5, "#ffc16b");
-    p(29, 40.5, 10, 0.5, "#ffb75c7c");
-    p(35, 42, 0.5, 3, "#f9a66288");
-    p(26, 48, 13, 0.5, "#ffd17865");
-    p(54, 37, 51, 0.5, "#bccdff5a");
-    p(54, 38, 51, 0.5, "#14172941");
+    p(24, 40, 11, 0.5, "#ffb75c7c");
+    p(25, 48, 13, 0.5, "#ffd17865");
   } else {
     p(24, 40, 17, 0.5, "#ffe7a68e");
     p(39.5, 40, 1, 5.5, "#ffe29e4a");
-    p(30, 35.5, 1.5, 0.5, "#fff8cb");
-    p(54, 37, 51, 0.5, warm ? "#ffdb82ce" : "#fff6bd99");
-    p(54, 38, 51, 0.5, "#76433236");
-    p(57, 41, 24, 0.5, "#ffe5ab48");
-    if (dull) return;
-    const motes = warm ? "#ffe29dcf" : "#fffce3ab";
-    for (const [x, y] of [
-      [37, 38],
-      [47, 34],
-      [49, 27],
-      [52, 36],
-      [44, 42],
-      [50, 46],
-      [60, 46],
-      [63, 41],
-      [59, 50],
-      [45, 53],
-      [72, 45],
-      [35, 55],
-      [43, 51],
-    ] as const)
-      p(x, y, 0.5, 0.5, motes);
+  }
+  p(25.5, 36, 1, 3.5, "#744739");
+  p(24.5, 39, 3, 1, "#693e35");
+  p(24.5, 39, 3, 0.5, lit ? "#e5a364" : "#ae7957");
+  p(24.5, 32, 3, 1.5, lit ? "#f4ac69" : "#b17968");
+  p(25, 32, 2, 0.5, lit ? "#ffe595" : "#dfb884");
+  p(24, 33, 4, 1.5, lit ? "#ffbf68" : "#d99977");
+  p(23.5, 34.5, 5, 1.5, lit ? "#ffdb80" : "#e5a982");
+  p(25, 33, 1, 2, lit ? "#ffe8a0" : "#f4c38a");
+  p(23.5, 36, 5, 0.5, lit ? "#bc7350" : "#975c47");
+  p(24, 36, 4, 0.5, lit ? "#fff1ac" : "#c8825f");
+  p(27.5, 36.5, 0.5, 1.5, "#b66d4b");
+  p(27.5, 38, 0.5, 0.5, lit ? "#ffd67f" : "#9f6750");
+}
+
+export function lightFinish(
+  rect: Paint,
+  sc: Scene,
+  dull: boolean,
+  t: number,
+  reduce: boolean,
+  shelfShift = 0,
+) {
+  const mode = lightMode(sc.lightPhase);
+  tableLamp(shelfShift ? (x, y, w, h, c) => rect(x + shelfShift, y, w, h, c) : rect, mode === "night");
+  if (dull || mode === "night") return;
+  const time = reduce ? 0 : t;
+  const motes = mode === "amber" ? ["#ffdfa367", "#ffedaac7"] : ["#fff9c960", "#fffce3ac"];
+  for (let i = 0; i < 12; i++) {
+    const progress = (time / (11000 + i * 440) + i * 0.37) % 1;
+    const y = 57 - half(progress * 15);
+    const x = 50 + ((i * 11) % 26) - half((1 - progress) * 13) + half(Math.sin(i + time / 2100));
+    rect(x, y, 0.5, 0.5, motes[progress < 0.18 || progress > 0.8 ? 0 : 1]!);
   }
 }
 
@@ -273,22 +307,32 @@ export function glassWeather(
   t: number,
   reduce: boolean,
 ) {
+  const p = panes(rect, wx);
+  const time = reduce ? 0 : t;
   if (raining) {
-    const wet = mixHex(glass, "#e8f1f4", 0.55);
+    const wet = mixHex(glass, "#fcfeff", 0.7);
+    const trail = wet + "b0";
+    const reflection = mixHex(glass, "#435d7b", 0.56) + "a0";
     for (const [sx, phase] of RAIN_STREAKS) {
-      const height = reduce ? phase : (t / 3900 + phase) % 1;
-      const y = 5 + Math.round(height * 24) / 3;
-      if (y > 8 && y < 10) continue;
-      rect(wx + sx, y, 1 / 3, reduce ? 1 / 3 : 1, wet);
-      rect(wx + sx + 1 / 3, y + (reduce ? 0 : 2 / 3), 1 / 3, 1 / 3, wet);
+      const x = (sx - 1) * 3;
+      const y = half(((time / (2650 + 1800 * phase) + phase) % 1) * 31) - 2;
+      p(x + 0.5, y - 1, 0.5, 1.5, trail);
+      p(x, y + 0.5, 0.5, 1.5, wet);
+      p(x - 0.5, y + 1.5, 0.5, 0.5, trail);
+      const bead = half(((time / (13000 + sx * 610) + phase + 0.55) % 1) * 28);
+      p(x + 3, bead - 1.5, 0.5, 1.5, trail);
+      p(x + 3, bead + 0.5, 1, 0.5, reflection);
+      p(x + 3, bead, 1, 0.5, wet);
     }
   }
   if (snowing) {
     const flake = mixHex(glass, "#ffffff", 0.8);
     for (const [sx, phase] of SNOW_FLAKES) {
-      const y = reduce ? 4 + phase * 6 : ((t / 1500 + phase) % 1) * 10;
-      const drift = reduce ? 0 : Math.round(Math.sin(t / 1100 + phase * 6) * 2) / 3;
-      rect(wx + sx + drift, 5 + Math.round(y * 3) / 3, 1 / 3, 1 / 3, flake);
+      const y = half(((time / (6700 + 3100 * phase) + phase) % 1) * 28);
+      const drift = half(Math.sin(time / 1600 + phase * 6) * 1.5);
+      const x = (sx - 1) * 3 + drift;
+      p(x, y, 1, 1, flake);
+      p(x - 3, (y + 9) % 28, 0.5, 0.5, flake);
     }
   }
 }

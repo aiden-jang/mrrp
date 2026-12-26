@@ -95,6 +95,9 @@ describe("the walking silhouette", () => {
         c,
       ).toBe(true);
     }
+    const area = (color: string) => marks.reduce((size, m) => size + (m.color === color ? m.w * m.h : 0), 0);
+    expect(area(palette.e)).toBe(7);
+    expect(area(palette.h)).toBe(2.5);
     expect(draw(frame, { awake: false }).marks.some((m) => m.color === palette.e)).toBe(false);
   });
 

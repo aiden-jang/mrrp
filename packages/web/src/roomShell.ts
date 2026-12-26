@@ -1,5 +1,6 @@
 import { mixHex, type Scene } from "./hours.js";
 import { lightMode, type Paint } from "./roomLighting.js";
+import { seasonalPlantColors, type Season } from "./season.js";
 import type { Sprite } from "./sprites.js";
 
 export function catWarmth(scene: Scene, x: number, sprite: Sprite, beam: number, scale: number) {
@@ -14,82 +15,95 @@ export function catWarmth(scene: Scene, x: number, sprite: Sprite, beam: number,
 
 const INK = "#4a3520";
 
+export { books, keepsakes } from "./keepsakes.js";
+
 export function shell(paint: Paint, scene: Scene) {
   const dawn = scene.lightPhase === "dawn";
-  paint(-40, 0, 180, 48, dawn ? mixHex(scene.wallTop, "#ffd1ab", 0.22) : scene.wallTop);
-  paint(-40, 39, 180, 9, mixHex(scene.wallBottom, "#896c57", 0.14));
-  paint(-40, 39, 180, 0.5, mixHex(scene.wallBottom, scene.beamWarm, 0.23));
-  for (const x of [-38, -17, 4, 25, 46, 67, 88, 109, 130]) {
-    paint(x, 40, 0.5, 7, mixHex(scene.wallBottom, INK, 0.1));
-    paint(x + 0.5, 40, 0.5, 7, mixHex(scene.wallBottom, scene.beamWarm, 0.08));
-  }
-  paint(-40, 47, 180, 1, mixHex(scene.wallBottom, INK, 0.22));
-  paint(-40, 47, 180, 0.5, mixHex(scene.wallBottom, scene.beamWarm, 0.28));
-  paint(-40, 48, 180, 32, scene.floorNear);
-  paint(-40, 48, 180, 6, mixHex(scene.floorFar, dawn ? "#8b729d" : INK, dawn ? 0.24 : 0.08));
-  paint(-40, 48, 180, 0.5, mixHex(scene.floorFar, INK, 0.2));
-  const plaster = mixHex(scene.wallTop, scene.wallBottom, 0.14);
-  for (const [x, y, width] of [
-    [8, 9, 3],
-    [38, 5, 2],
-    [41, 30, 4],
-    [19, 32, 2],
-    [80, 7, 3],
-  ] as const) {
-    paint(x, y, width, 0.5, plaster);
-    paint(x + 1, y + 0.5, width - 1, 0.5, plaster);
-  }
+  const plaster = dawn ? mixHex(scene.wallTop, "#ffd1ab", 0.22) : scene.wallTop;
+  paint(-40, 0, 180, 39, plaster);
+  paint(-40, 0, 180, 1, mixHex(plaster, INK, 0.16));
+  paint(-40, 1, 180, 0.5, mixHex(plaster, scene.beamWarm, 0.42));
+  const stripe = mixHex(plaster, scene.wallBottom, 0.16);
+  for (let x = -39; x < 140; x += 6) paint(x, 1.5, 1, 37, stripe);
+  paint(-40, 39, 180, 9, mixHex(scene.wallBottom, "#875736", 0.18));
 }
 
-export function floor(paint: Paint, scene: Scene) {
-  const seam = mixHex(scene.floorNear, INK, 0.095);
-  const edge = mixHex(scene.floorNear, scene.beamWarm, 0.05);
-  const jointEdge = mixHex(scene.floorNear, scene.beamWarm, 0.03);
-  const bands = [48, 51, 55, 61, 69, 79, 80];
-  for (let band = 1; band < bands.length - 1; band++) {
-    const y = bands[band]!;
-    paint(-40, y, 180, 0.5, seam);
-    paint(-40, y + 0.5, 180, 0.5, edge);
-  }
-  for (let band = 0; band < bands.length - 1; band++) {
-    for (let y = bands[band]!; y < bands[band + 1]!; y += 0.5) {
+const bands = [48, 51, 55, 61, 69, 79, 80];
+const joints = [-90, -50, -10, 30, 70, 110, 150, 190];
+const half = (value: number) => Math.round(2 * value) / 2;
+
+export function floor(paint: Paint, scene: Scene, months: number) {
+  const wood = mixHex(scene.floorNear, "#bc693f", 0.11 * scene.sun);
+  const far = mixHex(scene.floorFar, wood, 0.12);
+  const seam = mixHex(wood, "#542b27", 0.26);
+  const edge = mixHex(wood, scene.beamWarm, 0.18);
+  const jointEdge = mixHex(wood, scene.beamWarm, 0.11);
+  const bleach = Math.min(1, months / 12) * 0.16;
+  const dawn = scene.lightPhase === "dawn";
+  const boards = [
+    mixHex(far, dawn ? "#8b729d" : INK, dawn ? 0.24 : 0.14),
+    far,
+    mixHex(wood, far, 0.28),
+    wood,
+    mixHex(wood, far, 0.11),
+    wood,
+  ];
+  for (const [band, color] of boards.entries()) {
+    const top = bands[band]!;
+    const bottom = bands[band + 1]!;
+    paint(-40, top, 180, bottom - top, color);
+    if (band && bleach > 0) paint(36, top, 26, bottom - top, mixHex(color, scene.beamWarm, bleach));
+    paint(-40, top, 180, 0.5, band ? seam : mixHex(far, INK, 0.42));
+    paint(-40, top + 0.5, 180, 0.5, band > 1 ? edge : mixHex(far, scene.beamWarm, 0.16));
+    for (let y = top + 0.5; y < bottom; y += 0.5) {
       const depth = 0.62 + ((y - 48) / 32) * 0.55;
-      for (const joint of [-90, -50, -10, 30, 70, 110, 150, 190]) {
-        const x = Math.round((50 + (joint + (band % 2) * 20 - 50) * depth) * 2) / 2;
+      for (const joint of joints) {
+        const x = half(50 + (joint + (band % 2) * 20 - 50) * depth);
         if (x < -40 || x > 140) continue;
         paint(x, y, 0.5, 0.5, seam);
         paint(x + 0.5, y, 0.5, 0.5, jointEdge);
       }
     }
   }
-  const grain = mixHex(scene.floorNear, INK, 0.032);
+  const grain = mixHex(wood, "#662b1d", 0.11);
   for (const [x, y, width] of [
-    [7, 53, 4],
-    [35, 57, 6],
-    [70, 58, 5],
-    [13, 65, 7],
-    [57, 66, 5],
-    [86, 73, 8],
-    [22, 75, 7],
-    [46, 77, 5],
+    [-9, 57, 6],
+    [17, 58, 8],
+    [44, 56, 5],
+    [69, 59, 11],
+    [92, 57, 4],
+    [-3, 64, 8],
+    [18, 65, 6],
+    [97, 63, 11],
+    [3, 74, 8],
+    [34, 77, 6],
+    [86, 74, 9],
+    [102, 71, 7],
   ] as const) {
     paint(x, y, width, 0.5, grain);
-    paint(x + 1, y + 0.5, Math.max(1, width - 3), 0.5, grain);
+    paint(x + 1.5, y + 0.5, width - 3, 0.5, jointEdge);
+    paint(x + width + 1, y, 1.5, 0.5, grain);
   }
 }
 
 export function joinery(paint: Paint, scene: Scene) {
-  const seam = mixHex(scene.wallBottom, INK, 0.12);
-  for (const x of [-38, -17, 4, 25, 46, 67, 88, 109, 130]) paint(x, 40, 0.5, 7, seam);
-  paint(-40, 39, 180, 0.5, mixHex(scene.wallBottom, scene.beamWarm, 0.28));
-  paint(-40, 47, 180, 1, mixHex(scene.wallBottom, INK, 0.22));
-  paint(-40, 47, 180, 0.5, mixHex(scene.wallBottom, scene.beamWarm, 0.24));
+  const oak = mixHex(scene.wallBottom, "#864737", 0.26);
+  const seam = mixHex(oak, INK, 0.28);
+  const edge = mixHex(oak, scene.beamWarm, 0.26);
+  for (let x = -40; x < 140; x += 8) {
+    paint(x, 40, 0.5, 7, seam);
+    paint(x + 0.5, 40, 0.5, 7, edge);
+  }
+  paint(-40, 38.5, 180, 1.5, oak);
+  paint(-40, 38.5, 180, 0.5, edge);
+  paint(-40, 39.5, 180, 0.5, seam);
+  paint(-40, 46.5, 180, 1.5, oak);
+  paint(-40, 46.5, 180, 0.5, edge);
+  paint(-40, 47.5, 180, 0.5, seam);
 }
 
 export const poolScale = (scene: Scene) =>
   scene.lightPhase === "golden" ? 1.14 : scene.lightPhase === "dawn" ? 0.72 : 1;
-
-const half = (value: number) => Math.round(2 * value) / 2;
 
 // Transparent panes let the same patch of light cross the rug, its stitching and the floorboards.
 export function sunlight(p: Paint, scene: Scene, beam: number, window: number, dull: boolean) {
@@ -169,74 +183,93 @@ export function sunlight(p: Paint, scene: Scene, beam: number, window: number, d
   p(23, 49, 19, 0.5, "#2f183518");
   p(83, 48, 13, 1, "#2f183539");
   p(82, 49, 13, 1, "#2f18351e");
-  p(32, 75, 45, 0.5, "#2a1c3225");
-  p(31, 74, 3, 1, "#2a1c321f");
-}
-
-export function curtains(paint: Paint, scene: Scene, x: number, hem: number) {
-  const cloth = mixHex(scene.wallTop, "#cbd2b7", scene.lightPhase === "night" ? 0.3 : 0.78);
-  const shadow = mixHex(cloth, "#8f7655", 0.23);
-  const fold = mixHex(cloth, scene.beamWarm, 0.15 + scene.sun * 0.12);
-  const casing = mixHex("#806044", scene.wallBottom, 0.18);
-  paint(x - 1, 3, 19, 13, mixHex(scene.wallBottom, INK, 0.22));
-  paint(x - 5, 2, 27, 1 / 3, INK);
-  paint(x - 5.5, 5 / 3, 2 / 3, 1, casing);
-  paint(x + 21.5, 5 / 3, 2 / 3, 1, casing);
-  for (const left of [x - 5, x + 17]) {
-    paint(left, 3, 5, 14, cloth);
-    paint(left, 3, 1 / 3, 13, shadow);
-    paint(left + 1, 3, 2 / 3, 13, fold);
-    paint(left + 3, 3, 1 / 3, 14, shadow);
-    paint(left + 4, 3, 1 / 3, 13, fold);
-    paint(left + 1 / 3, 17, 4, 1 / 3, shadow);
-    paint(left + 1 + hem / 3, 17 + 1 / 3, 1, 1 / 3, cloth);
-    paint(left + 3 - hem / 3, 17 + 1 / 3, 1, 1 / 3, cloth);
-    paint(left, 13, 5, 1 / 3, mixHex(cloth, "#d2ad74", 0.45));
-  }
-  paint(x - 1, 15, 19, 1, casing);
-  paint(x - 2, 16, 21, 1 / 3, mixHex(casing, scene.beamWarm, 0.3));
-}
-
-export function hangingPlant(paint: Paint, scene: Scene, x: number, seasonal: string) {
-  const leaf = mixHex(seasonal, "#6e865f", 0.72);
-  const light = mixHex(leaf, scene.beamWarm, 0.2);
-  const dark = mixHex(leaf, "#3b4e38", 0.3);
-  paint(x, 4, 0.5, 6, INK);
-  paint(x - 2, 8, 0.5, 5, "#806044");
-  paint(x + 2, 8, 0.5, 5, "#806044");
-  paint(x - 3, 12, 6, 3, "#a9754e");
-  paint(x - 2.5, 12, 5, 0.5, "#d6aa77");
-  paint(x - 2, 15, 4, 1, "#6e4c38");
-  for (const [dx, dy, width] of [
-    [-6, -1, 4],
-    [-3, -4, 5],
-    [1, -5, 4],
-    [3, -2, 5],
-    [-5, 2, 4],
-    [2, 1, 5],
-    [-6, 6, 3],
-    [3, 5, 4],
-    [-5, 10, 3],
-  ] as const) {
-    paint(x + dx + 0.5, 11 + dy, width - 1, 0.5, leaf);
-    paint(x + dx, 11.5 + dy, width, 1, leaf);
-    paint(x + dx + 0.5, 12.5 + dy, width - 1, 0.5, dark);
-    paint(x + dx + 1, 11.5 + dy, 1, 0.5, light);
-    paint(x + dx + (dx < 0 ? 0 : width - 1), 11 + dy, 1, 0.5, light);
-  }
-  paint(x - 4, 13, 0.5, 9, dark);
-  paint(x + 4, 12, 0.5, 6, dark);
 }
 
 export function plantPalette(scene: Scene, seasonal: string) {
-  const leaf = mixHex(seasonal, "#6f865f", 0.72);
+  const leaf = mixHex(seasonal, "#507853", 0.66);
   return {
     g: leaf,
-    l: mixHex(leaf, scene.beamWarm, 0.2),
-    s: mixHex(leaf, "#344332", 0.3),
-    d: "#ad774f",
-    f: "#d3a16f",
-    c: "#79513b",
-    w: INK,
+    l: mixHex(leaf, scene.beamWarm, 0.34),
+    s: mixHex(leaf, "#293f32", 0.5),
+    d: mixHex("#c67148", scene.wallBottom, 0.2),
+    f: mixHex("#edaa68", scene.wallBottom, 0.24),
+    h: mixHex("#ffe6b9", scene.wallBottom, 0.24),
+    c: "#88503c",
+    w: "#653e32",
   };
+}
+
+function sprig(p: Paint, colors: ReturnType<typeof plantPalette>, x: number, y: number, reverse: boolean) {
+  p(x + 0.5, y, 2, 0.5, colors.g);
+  p(x, y + 0.5, 3, 1.5, colors.s);
+  p(x + 0.5, y + 2, 2, 0.5, colors.s);
+  p(x + (reverse ? 0 : 0.5), y + 0.5, 2.5, 1, colors.g);
+  p(x + (reverse ? 0.5 : 1.5), y + 0.5, 1, 0.5, colors.l);
+  p(x + (reverse ? 0 : 2.5), y + 1.5, 0.5, 1.5, colors.g);
+}
+
+export function hangingPlant(p: Paint, scene: Scene, x: number, seasonal: string) {
+  const colors = plantPalette(scene, seasonal);
+  p(x, 0, 0.5, 4.5, colors.w);
+  for (let i = 0; i < 7; i++) {
+    p(x - i * 0.5, 4 + i, 0.5, 1, colors.c);
+    p(x + i * 0.5, 4 + i, 0.5, 1, colors.c);
+  }
+  p(x - 4, 10.5, 8, 2, colors.c);
+  p(x - 3.5, 11, 7, 1, colors.f);
+  p(x - 3, 12.5, 6, 2.5, colors.d);
+  p(x - 3, 13.5, 6, 0.5, colors.h);
+  p(x - 2.5, 15, 5, 0.5, colors.c);
+  p(x - 2, 15.5, 4, 0.5, colors.w);
+  p(x - 4, 10, 0.5, 13, colors.s);
+  p(x + 4, 10, 0.5, 9, colors.s);
+  for (const [dx, y] of [
+    [-3, 7.5],
+    [0, 8],
+    [-5.5, 9],
+    [2, 8.5],
+    [-2, 9.5],
+    [0.5, 10],
+    [-6, 11.5],
+    [3, 11],
+    [-4, 13.5],
+    [2, 14],
+    [-6, 16],
+    [3.5, 17],
+    [-4, 18.5],
+    [-6, 21],
+    [-4, 23],
+  ] as const)
+    sprig(p, colors, x + dx, y, dx < 0);
+}
+
+export function newLeaves(
+  p: Paint,
+  scene: Scene,
+  leaf: string,
+  months: number,
+  shake: number,
+  season: Season,
+) {
+  const colors = plantPalette(scene, leaf);
+  if (months >= 3) {
+    sprig(p, colors, 86.5 + shake, 29, true);
+    sprig(p, colors, 94 + shake, 28.5, false);
+  }
+  if (months >= 8) {
+    sprig(p, colors, 84 + shake, 28.5, true);
+    sprig(p, colors, 91 + shake, 28, false);
+    sprig(p, colors, 96.5 + shake, 29.5, false);
+  }
+  if (season === "spring" || season === "winter") {
+    const petals = seasonalPlantColors(season).detail;
+    for (const [x, y] of [
+      [90, 29.5],
+      [95.5, 31],
+    ] as const) {
+      p(x + shake, y - 0.5, 1, 2, petals);
+      p(x + shake - 0.5, y, 2, 1, petals);
+      p(x + shake, y + 0.5, 1, 0.5, colors.f);
+    }
+  }
 }

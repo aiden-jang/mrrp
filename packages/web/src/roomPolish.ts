@@ -2,38 +2,73 @@ import { mixHex, type Scene } from "./hours.js";
 import type { Paint } from "./roomLighting.js";
 import type { Mood } from "./types.js";
 
-export function rugSurface(paint: Paint, scene: Scene, body: string, edge: string) {
-  const binding = mixHex(body, edge, 0.45);
-  const inset = mixHex(body, edge, 0.15);
-  paint(34, 60, 42, 15, binding);
-  paint(32, 61, 46, 13, binding);
-  paint(34.5, 60.5, 41, 14, inset);
-  paint(32.5, 61.5, 45, 12, inset);
-  paint(35, 61, 40, 13, body);
-  paint(35.5, 61, 39, 0.5, mixHex(body, scene.beamWarm, 0.08));
-  paint(35.5, 73.5, 39, 0.5, mixHex(body, edge, 0.2));
-  const thread = mixHex(body, scene.beamWarm, 0.12);
-  for (const x of [37, 43, 49, 55, 61, 67, 73]) {
-    paint(x, 61.5, 1, 0.5, thread);
-    paint(x, 73, 1, 0.5, thread);
+export function rugSurface(p: Paint, scene: Scene, body: string, edge: string) {
+  const binding = mixHex(edge, "#4b3523", 0.25);
+  const cream = mixHex(body, scene.beamWarm, 0.58);
+  const rose = mixHex(body, "#b76054", 0.47);
+  const thread = mixHex(body, cream, 0.4);
+  p(31, 75.5, 48, 1, "#341a2528");
+  p(29.5, 73.5, 51, 2, "#341a2528");
+  for (const side of [29, 79]) {
+    for (let y = 61; y < 75; y += 1.5) {
+      p(side, y, 2, 1, edge);
+      p(side + (side < 50 ? -0.5 : 0.5), y, 2, 0.5, cream);
+    }
   }
-  const weave = mixHex(body, scene.beamWarm, 0.06);
-  for (const x of [39, 47, 55, 63, 71]) {
-    paint(x, 66, 1.5, 0.5, weave);
-    paint(x + 1, 68, 1, 0.5, mixHex(body, edge, 0.08));
+  p(32, 59, 46, 17, binding);
+  p(30.5, 60, 49, 15, binding);
+  p(30, 61, 50, 13, binding);
+  p(32, 59.5, 46, 15, edge);
+  p(32, 74.5, 46, 0.5, thread);
+  p(31, 60.5, 48, 14, edge);
+  p(30.5, 61, 49, 12.5, edge);
+  p(32.5, 61, 45, 12.5, body);
+  p(34, 60.5, 42, 14, body);
+  for (const top of [60, 73.5]) {
+    p(33, top + 0.5, 44, 0.5, cream);
+    for (let x = 35; x < 77; x += 5) {
+      p(x, top, 1, 1.5, cream);
+      p(x - 0.5, top + 0.5, 2, 0.5, rose);
+    }
   }
-  for (const x of [35, 40, 69, 74]) paint(x, 75, 1, 0.5, binding);
+  for (const left of [31.5, 78]) {
+    p(left, 61, 0.5, 12.5, cream);
+    for (const y of [63, 67, 71]) {
+      p(left - 0.5, y, 1.5, 1, cream);
+      p(left, y, 0.5, 1, rose);
+    }
+  }
+  for (const x of [34, 74.5]) {
+    p(x, 62, 1.5, 0.5, thread);
+    p(x + 0.5, 61.5, 0.5, 1.5, thread);
+    p(x, 72, 1.5, 0.5, thread);
+    p(x + 0.5, 71.5, 0.5, 1.5, thread);
+  }
+}
+
+export function doorPalette(scene: Scene) {
+  const shade = mixHex("#613627", scene.wallBottom, 0.22);
+  const wood = mixHex("#a56844", scene.wallBottom, 0.22);
+  return {
+    w: "#4a3520",
+    d: wood,
+    f: mixHex(wood, scene.beamWarm, 0.36),
+    s: shade,
+    b: mixHex(wood, shade, 0.45),
+    h: "#ffe9a8",
+    o: mixHex("#ffd68e", "#fff8e8", scene.sun),
+  };
 }
 
 export function shelfPalette(scene: Scene) {
   return {
     w: "#4a3520",
     d: "#8a6a48",
-    f: mixHex("#8a6a48", scene.beamWarm, 0.18 + scene.sun * 0.12),
+    f: mixHex("#a05f3d", scene.beamWarm, 0.22 + scene.sun * 0.12),
     c: mixHex("#8a6a48", "#4a3520", 0.34),
     b: "#c5a36c",
-    p: "#aa7383",
-    g: "#82917b",
+    p: "#bc7363",
+    g: "#76947c",
     h: "#e9d5b5",
   };
 }
@@ -47,11 +82,32 @@ export function mugPalette(glaze: { c: string; d: string }) {
   };
 }
 
-export function bedPalette(palette: Record<string, string>) {
+export function bedPalette(palette: Record<string, string>, scene: Scene) {
+  const shade = (1 - scene.sun) ** 2 * 0.48;
+  const tint = (color: string) => mixHex(color, scene.floorNear, shade);
   return {
-    ...palette,
-    w: mixHex(palette.d!, "#4a3520", 0.28),
-    h: mixHex(palette.f!, "#fff1cf", 0.14),
+    d: tint(palette.d!),
+    f: tint(palette.f!),
+    b: tint(palette.b!),
+    w: tint(mixHex(palette.d!, "#562d2d", 0.54)),
+    c: tint(mixHex(palette.f!, "#fff6e1", 0.84)),
+    t: tint(mixHex(palette.f!, "#fff1cf", 0.54)),
+    h: tint(mixHex(palette.f!, "#fff1cf", 0.3)),
+  };
+}
+
+export function printPalette(scene: Scene) {
+  const tint = (color: string) => mixHex(color, scene.wallTop, (1 - scene.sun) ** 2 * 0.38);
+  return {
+    w: "#4a3520",
+    f: tint("#c69a63"),
+    h: tint("#cfe0e4"),
+    g: tint("#e2926f"),
+    c: tint("#fff4d4"),
+    k: tint("#636788"),
+    y: tint("#fac56d"),
+    p: tint("#d87577"),
+    v: tint("#657953"),
   };
 }
 
@@ -90,28 +146,40 @@ export function cozyLight(paint: Paint, scene: Scene, x: number, floor: number) 
   }
 }
 
-export function companionCushion(paint: Paint, scene: Scene, here: boolean, depth: number) {
-  const ink = "#4a3520";
-  const cloth = mixHex(scene.floorNear, "#c1a6b8", 0.78);
-  const edge = mixHex(cloth, "#65515f", 0.22);
-  const dip = Math.round(depth * 4) / 2;
-  const top = 65 + dip;
-  paint(65, 73, 20, 1, mixHex(scene.floorNear, ink, 0.08));
-  paint(67, 72.5, 16, 0.5, mixHex(scene.floorNear, ink, 0.13));
-  paint(66, top, 18, 7.5 - dip, edge);
-  paint(65, top + 0.5, 20, 6.5 - dip, edge);
-  paint(64.5, top + 1.5, 21, 4.5 - dip, edge);
-  paint(66, top + 0.5, 18, 6.5 - dip, cloth);
-  paint(65.5, top + 1, 19, 5.5 - dip, cloth);
-  paint(65, top + 2, 20, 3.5 - dip, cloth);
-  paint(66, 70.5, 18, 1.5, mixHex(cloth, ink, 0.08));
-  paint(68, top + 0.5, 14, 0.5, mixHex(cloth, scene.beamWarm, here ? 0.16 : 0.08));
-  if (depth > 0) {
-    const dent = mixHex(cloth, ink, depth * 0.12);
-    paint(70, top + 1.5, 10, 0.5, dent);
-    paint(71, top + 2, 8, 0.5, dent);
+export function companionCushion(p: Paint, scene: Scene, here: boolean, depth: number) {
+  const ink = "#58333b";
+  const plum = mixHex(scene.floorNear, "#ad7880", 0.73);
+  const cloth = mixHex(plum, scene.beamWarm, 0.38);
+  const seam = mixHex(plum, ink, 0.46);
+  const top = 64 + Math.round(depth * 4) / 2;
+  const thread = mixHex(cloth, scene.beamWarm, here ? 0.74 : 0.5);
+  p(65, 72, 20, 1, "#47243a30");
+  p(66.5, 73, 17, 0.5, "#47243a26");
+  p(66, top, 18, 72.5 - top, seam);
+  p(65, top + 0.5, 20, 71.5 - top, seam);
+  p(64.5, top + 1.5, 21, 69.5 - top, seam);
+  p(66, top + 0.5, 18, 71 - top, plum);
+  p(65.5, top + 1, 19, 70 - top, plum);
+  p(65, top + 1.5, 20, 69 - top, plum);
+  p(66, top + 0.5, 18, 69 - top, cloth);
+  p(65.5, top + 1, 19, 67.5 - top, cloth);
+  p(65, top + 2, 20, 66.5 - top, cloth);
+  const patch = mixHex(cloth, "#ae5960", 0.52);
+  const sage = mixHex(cloth, "#7b8e6a", 0.64);
+  const colors = [patch, thread, sage, thread, patch];
+  const mid = 67 + Math.round(depth * 2) / 2;
+  for (const [i, color] of colors.entries()) {
+    const x = 66.5 + i * 3.5;
+    p(x, top + 0.5, 3, mid - top - 0.5, color);
+    p(x, mid + 0.5, 3, 69 - mid, colors[(i + 1) % colors.length]!);
+    p(x + 0.5, 70.5, 1, 0.5, cloth);
   }
-  paint(66.5, 71, 17, 0.5, mixHex(cloth, ink, 0.12));
-  const thread = mixHex(cloth, scene.beamWarm, 0.12);
-  for (const x of [67, 72, 78, 83]) paint(x, 71, 0.5, 0.5, thread);
+  p(66.5, top + 0.5, 17, 0.5, thread);
+  p(65.5, 69, 19, 0.5, thread);
+  p(66, 71.5, 18, 0.5, mixHex(plum, ink, 0.22));
+  if (depth > 0) {
+    const dent = mixHex(cloth, ink, depth * 0.24);
+    p(70, mid - 1, 10, 1.5, dent);
+    p(71, mid + 0.5, 8, 0.5, dent);
+  }
 }

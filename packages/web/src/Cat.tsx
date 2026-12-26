@@ -3,10 +3,13 @@ import { createHidePeek, hideSeekLabel } from "./hideSeekArt.js";
 import { DEFAULT_DECOR, decorateScene, mugColors, ROOM_ART, rugColors, rugPattern } from "./roomDecor.js";
 import { useEffect, useMemo, useRef } from "react";
 import { useCanvasCapture, type CaptureReady } from "./useCanvasCapture.js";
+import { yarnBall, parcel, glassSeasons, contactShadow, pawDust } from "./roomLife.js";
+import { createCatIdle } from "./catIdle.js";
+import { paintIdle } from "./catIdleArt.js";
 import * as polish from "./roomPolish.js";
 import { windowGlass } from "./windowGlass.js";
 import { boxEars, boxEntry, curledTail, listeningEar, paintRim } from "./catDetails.js";
-import { glassWeather, windowSky, lightFinish, lightMode } from "./roomLighting.js";
+import { curtains, windowSill, glassWeather, windowSky, lightFinish, lightMode } from "./roomLighting.js";
 import { paintPropHighlight } from "./propHighlight.js";
 import { projectDrawing, paintWindowArt } from "./windowArt.js";
 import * as sceneArt from "./roomShell.js";
@@ -30,17 +33,7 @@ import { cellAt, DOODLE_INK } from "./doodle.js";
 import { blanketPalette } from "./blanket.js";
 import { legible } from "./legible.js";
 import { SHELF_REACH_X, shelfTrip } from "./shelftrip.js";
-import {
-  BED_STRIPES,
-  EAR,
-  faceShift,
-  FRAME_CENTRE,
-  FRAME_X,
-  GROOM,
-  KNEAD,
-  YAWN,
-  COLLAR,
-} from "./overlays.js";
+import { BED_STRIPES, FRAME_CENTRE, FRAME_X, KNEAD, COLLAR } from "./overlays.js";
 import type { RoomView, RoomPhoto } from "./types.js";
 import { seasonFor, seasonalPlantColors } from "./season.js";
 import { mouseRunAt } from "./mouse.js";
@@ -183,14 +176,7 @@ const INK = "#4a3520";
 const PINK = "#e79ba3";
 const WHITE = "#fffdf6";
 
-const YAWN_MS = 900;
-
-const GROOM_MS = 1900;
-const GROOM_LICK_MS = 220;
-
 const KNEAD_BEAT_MS = 460;
-
-const EAR_FLICK_MS = 110;
 
 export function Cat({
   label,
@@ -207,6 +193,7 @@ export function Cat({
   doodle = null,
   blanket = null,
   sky = "clear",
+  expectAt = null,
   decor = DEFAULT_DECOR,
   spot = null,
   doorOpenAt = null,
@@ -218,6 +205,8 @@ export function Cat({
   firstEver = false,
   monthsOld = 0,
   gift = null,
+  giftId = null,
+  keptAt = null,
   cake = false,
   windowLight = false,
   onWindowLight,
@@ -267,6 +256,7 @@ export function Cat({
   doodle?: string | null;
   blanket?: RoomView["blanket"];
   sky?: RoomView["sky"];
+  expectAt?: number | null;
   reserveBelow?: number;
   compact?: boolean;
   staying?: boolean;
@@ -278,6 +268,8 @@ export function Cat({
   firstEver?: boolean;
   monthsOld?: number;
   gift?: Gift | null;
+  giftId?: string | null;
+  keptAt?: number | null;
   cake?: boolean;
   windowLight?: boolean;
   onWindowLight?: () => void;
@@ -347,6 +339,8 @@ export function Cat({
   blanketRef.current = blanket;
   const skyRef = useRef(sky);
   skyRef.current = sky;
+  const expectAtRef = useRef(expectAt);
+  expectAtRef.current = expectAt;
   const spotRef = useRef(spot);
   spotRef.current = spot;
   const doorRef = useRef(doorOpenAt);
@@ -376,6 +370,8 @@ export function Cat({
   const steppedFrom = useRef<number | null>(null);
   const giftRef = useRef(gift);
   giftRef.current = gift;
+  const exchange = useRef({ gift: giftId ?? gift, kept: keptAt });
+  exchange.current = { gift: giftId ?? gift, kept: keptAt };
   const cakeRef = useRef(cake);
   cakeRef.current = cake;
   const windowLightRef = useRef(windowLight);
@@ -477,10 +473,7 @@ export function Cat({
   const slowBlink = useRef({ until: -1e9, answered: false, greeted: false });
   const warmSpot = useRef<number | null>(null);
   const rainHeard = useRef(-1e9);
-  const yawn = useRef({ at: -1e9, next: -1e9 });
-  const groom = useRef({ at: -1e9, next: 24000 + Math.random() * 30000 });
   const chattered = useRef(-1);
-  const earFlick = useRef({ at: -1e9, next: 6000, side: 1 });
   const wasWalking = useRef(false);
   const belled = useRef(-1e9);
   const wetPaws = useRef(-1e9);
@@ -625,8 +618,9 @@ export function Cat({
   const fitRef = useRef({ reserve: reserveBelow, compact });
   fitRef.current = { reserve: reserveBelow, compact };
   useEffect(() => {
-    if (!leftOut || playedLeftOut.current === leftOut) return;
+    if (playedLeftOut.current === leftOut) return;
     playedLeftOut.current = leftOut;
+    if (!leftOut) return;
     const now = performance.now();
     const ms = leftOut === "yarn" ? YARN_MS : leftOut === "treat" ? TREAT_MS : CATNIP_MS;
     if (leftOut === "yarn") yarnUntil.current = now + ms;
@@ -665,6 +659,7 @@ export function Cat({
     const paintHidePeek = createHidePeek();
     const paintStride = createStridePainter();
     const advance = createWalk();
+    const idleAt = createCatIdle();
 
     const box = cv.parentElement;
     let refit = 0;
@@ -1258,12 +1253,6 @@ export function Cat({
     window.addEventListener("pointercancel", onCancel, { signal });
     cv.addEventListener("keydown", onKey, { signal });
 
-    const motes = Array.from({ length: 12 }, () => ({
-      dx: Math.floor(Math.random() * 15) - 7,
-      y: Math.random() * FLOOR,
-      sp: 0.04 + Math.random() * 0.06,
-    }));
-
     let raf = 0;
     const minFrameMs = reduce ? 250 : 0;
     let lastFrame = -Infinity;
@@ -1299,7 +1288,15 @@ export function Cat({
       camRef.current = cam;
       const L = lookRef.current;
       const hourly = decorateScene(
-        sceneFor(clockRef.current, Date.now(), moodRef.current, togetherRef.current, spotRef.current),
+        sceneFor(
+          clockRef.current,
+          nowMs,
+          moodRef.current,
+          togetherRef.current,
+          spotRef.current,
+          skyRef.current,
+          expectAtRef.current,
+        ),
         decorRef.current,
       );
       const sc = waitingRef.current ? { ...hourly, catX: DOOR_X, atDoor: true, sleepy: 0.1 } : hourly;
@@ -1311,15 +1308,9 @@ export function Cat({
       const overcast = outside === "cloud";
       const dull = raining || snowing || overcast;
       sceneArt.shell(rect, sc);
-      const bleach = Math.min(1, monthsOldRef.current / 12);
-      if (bleach > 0.02) {
-        const faded = mixHex(sc.floorNear, sc.beamWarm, bleach * 0.16);
-        rect(36, FLOOR + 4, 26, GH - FLOOR - 4, faded);
-      }
-
       const poolScale = sceneArt.poolScale(sc);
       sceneArt.joinery(rect, sc);
-      sceneArt.floor(rect, sc);
+      sceneArt.floor(rect, sc, monthsOldRef.current);
 
       const { edge: rugEdge, body: rugBody } = rugColors(sc, decorRef.current);
       const under = rugBody;
@@ -1335,6 +1326,7 @@ export function Cat({
 
       rugPattern(rect, decorRef.current, rugBody);
       sceneArt.sunlight(rect, sc, beamX, WINDOW_CENTER_X, dull);
+      sceneArt.keepsakes(rect, sc, season, monthsOldRef.current, bothCalledRef.current);
       const occupied = togetherRef.current && sittingRef.current ? 1 : 0;
       companionDepth.current = reduce
         ? occupied
@@ -1371,11 +1363,10 @@ export function Cat({
       }
 
       raster.layer = "window";
-      const curtainHem = reduce ? 0 : Math.round(Math.sin(t / 2400));
-      sceneArt.curtains(rect, sc, wx, curtainHem);
+      curtains(rect, sc, wx, t, reduce);
       const glass = windowGlass(sc, raining, snowing);
       blit(WINDOW, wx, 4, polish.windowPalette(sc, glass));
-      windowSky(rect, sc, wx, glass, dull, lunar.index);
+      windowSky(rect, sc, wx, glass, dull, lunar.index, t, reduce);
 
       glassWeather(rect, wx, glass, raining, snowing, t, reduce);
       const atTheGlass = Math.abs(sc.catX * GW - WINDOW_CENTER_X) < 9 && sc.sleepy < 0.5;
@@ -1402,37 +1393,8 @@ export function Cat({
           px(wx + 11, wy(7), glass);
         }
       }
-      rect(wx - 1, 15, WINDOW.w + 2, 1, mixHex(sc.wallBottom, INK, 0.24));
-      rect(wx - 2, 16, WINDOW.w + 4, 1, mixHex(sc.wallBottom, "#a77a58", 0.42));
-      if (raining) {
-        rect(wx, 15, WINDOW.w, 1, mixHex(glass, "#dce7e6", 0.5));
-        px(wx + 3, 17, mixHex(sc.wallBottom, glass, 0.5));
-        px(wx + 12, 17, mixHex(sc.wallBottom, glass, 0.5));
-      }
-      if (snowing) {
-        const settled = mixHex(glass, "#ffffff", 0.86);
-        rect(wx, 14, WINDOW.w, 1, settled);
-        px(wx, 13, settled);
-        px(wx + WINDOW.w - 1, 13, settled);
-        px(wx + 4, 13, settled);
-      }
-      if (season === "spring") {
-        px(wx + 3, wy(8), "#efb0ba");
-        px(wx + 13, wy(3), "#f5c5ca");
-      } else if (season === "summer") {
-        px(wx + 3, wy(8), "#7fa965");
-        px(wx + 4, wy(7), "#9bbb76");
-        px(wx + 13, wy(8), "#7fa965");
-      } else if (season === "autumn") {
-        px(wx + 3, wy(3), "#d88945");
-        px(wx + 13, wy(7), "#bd633b");
-        px(wx + 6, wy(8), "#e0a14d");
-      } else {
-        rect(wx + 1, 13 + 2 / 3, 7, 1 / 3, "#edf0e8");
-        rect(wx + 9, 13 + 2 / 3, 7, 1 / 3, "#edf0e8");
-        px(wx + 4, wy(3), "#f8faf4", 1 / 3);
-        px(wx + 13, wy(5), "#f8faf4", 1 / 3);
-      }
+      windowSill(rect, sc, wx, glass, raining, snowing);
+      glassSeasons(rect, wx, season, t, reduce || dull);
       const birding = t - bird.current < BIRD_MS;
       const starAge = t - shootingStar.current;
       const stargazing = !reduce && night && starAge >= 0 && starAge < STAR_MS;
@@ -1440,7 +1402,7 @@ export function Cat({
       const sunCatching = !reduce && !night && t < windowTaps.current.sunCatcherUntil;
       const aurora = !reduce && night && t < auroraUntil.current;
       if (birding) {
-        const hop = Math.floor(t / 380) % 2;
+        const hop = reduce ? 0 : Math.floor(t / 380) % 2;
         blit(BIRD, wx + 4 + hop * 3, 16, { w: INK, b: "#8a6a48", o: "#e0a03f" });
         if (!reduce && sc.sleepy < 0.6 && chattered.current !== bird.current && t - bird.current > 500) {
           chattered.current = bird.current;
@@ -1517,7 +1479,7 @@ export function Cat({
       const keptStars = [[3, 7], [6, 3], [9, 7], [12, 3], [14, 7], [8, 5]] as const;
       for (let index = 0; index < constellation.current.found.size; index++) {
         const [sx, sy] = keptStars[index]!;
-        const glow = 0.58 + Math.sin(t / 720 + index * 1.7) * 0.18;
+        const glow = reduce ? 0.58 : 0.58 + Math.sin(t / 720 + index * 1.7) * 0.18;
         px(wx + sx, wy(sy), `rgba(255,232,166,${glow})`);
       }
 
@@ -1525,7 +1487,6 @@ export function Cat({
       const drawing = inkRef.current;
       const darkGlass = lightMode(sc.lightPhase) === "night";
       const exporting = captureRef.current.pending();
-      if (!exporting) paintWindowArt(rect, drawing, wx, darkGlass);
       const starFlight = constellation.current.flight;
       if (starFlight) {
         const age = t - starFlight.startedAt;
@@ -1580,14 +1541,7 @@ export function Cat({
         !reduce && t >= plantTaps.current.rainbowUntil && t < plantTaps.current.bloomUntil;
       raster.layer = "window";
       if (!reduce && rainRemaining > 0) {
-        const drift = Math.floor(t / 90);
         const a = Math.min(1, rainRemaining / 750);
-        for (let i = 0; i < 8; i++) {
-          const rx = wx + 2 + ((i * 5 + drift) % 12);
-          const ry = wy(1) + ((i * 3 + Math.floor(t / 170)) % 8);
-          px(rx, ry, night ? `rgba(157,178,216,${a})` : `rgba(141,180,199,${a})`);
-          px(rx - 1, ry + 1, night ? `rgba(111,136,178,${a})` : `rgba(111,157,173,${a})`);
-        }
         if (Math.floor(t / 1700) % 3 === 0 && t % 1700 < 90) {
           px(wx + 11, wy(2), `rgba(255,248,210,${a})`);
           px(wx + 10, wy(3), `rgba(255,248,210,${a})`);
@@ -1611,11 +1565,12 @@ export function Cat({
           colors.forEach((color, band) => px(wx + x, wy(1 + band + curve), color));
         }
       }
+      raster.layer = null;
+      if (!exporting) paintWindowArt(rect, drawing, wx, darkGlass);
       raster.layer = "shelf";
       rect(79, FLOOR - 23, 18, 2, mixHex(sc.wallBottom, INK, 0.14));
       blit(SHELF, 80 + shake("shelf"), FLOOR - 24, polish.shelfPalette(sc));
-      rect(92 + shake("shelf"), FLOOR - 28, 2, 4, "#7d6b86");
-      rect(94 + shake("shelf"), FLOOR - 29, 2, 5, "#b87868");
+      sceneArt.books(rect, sc, shake("shelf"));
       if (!downRef.current || trip.mugStillUp) {
         blit(MUG, 84 + shake("shelf"), FLOOR - 29, polish.mugPalette(mugColors(decorRef.current)));
         const steamAge = t - mugSteamedAt.current;
@@ -1639,25 +1594,19 @@ export function Cat({
         }
       }
       raster.layer = null;
-      lightFinish(rect, sc, dull);
+      lightFinish(rect, sc, dull, t, reduce, shake("shelf"));
       {
         const prog = doorProg;
         const dx = 6 + shake("door");
-        blit(DOOR_FRAMES[Math.round(prog)] ?? DOOR, dx, FLOOR - 16, {
-          w: INK,
-          f: sc.wallBottom,
-          d: "#8a6a48",
-          h: "#ffe9a8",
-          o: "#fff8e8",
-        });
+        blit(DOOR_FRAMES[Math.round(prog)] ?? DOOR, dx, FLOOR - 16, polish.doorPalette(sc));
         const ajar = prog / 3;
         if (ajar > 0.05) {
-          const cxd = dx + 6;
-          for (let i = 0; i < 8; i++) {
-            const w = Math.round((5 + i * 1.6) * ajar);
-            if (w > 0) rect(cxd - (w >> 1), FLOOR + 1 + i, w, 1, "#fff1cf");
+          const cxd = dx + 7;
+          for (let i = 0; i < 11; i++) {
+            const w = Math.round((7 + i * 1.5) * ajar);
+            const glow = ajar * (1 - i / 11) ** 2;
+            if (w > 0) rect(cxd - w / 2, FLOOR + i, w, 1, `rgba(255,218,146,${glow * 0.58})`);
           }
-          dither(cxd - 12, FLOOR + 4, 24, 7, "#fff1cf");
         }
       }
       const noteRemaining = doorTaps.current.noteUntil - t;
@@ -1698,7 +1647,7 @@ export function Cat({
           n: PINK,
         });
       } else {
-        blit(ROOM_ART[decorRef.current.art], fx, 12, { w: INK, f: "#c69a63", h: "#cfe0e4", g: "#e2926f" });
+        blit(ROOM_ART[decorRef.current.art], fx, 12, polish.printPalette(sc));
       }
       const glintAge = t - photoGlint.current;
       if (!reduce && framedRef.current && glintAge >= 0 && glintAge < PHOTO_GLINT_MS) {
@@ -1732,29 +1681,7 @@ export function Cat({
       blit(PLANT, 87 + shake("plant"), FLOOR - 13, sceneArt.plantPalette(sc, seasonalPlant.leaf));
 
       const grown = monthsOldRef.current;
-      if (grown >= 3) {
-        const px2 = (x: number, y: number) => px(x + shake("plant"), y, seasonalPlant.leaf);
-        px2(84, FLOOR - 20);
-        px2(85, FLOOR - 19);
-        px2(94, FLOOR - 21);
-        px2(93, FLOOR - 20);
-      }
-      if (grown >= 8) {
-        const px2 = (x: number, y: number) => px(x + shake("plant"), y, seasonalPlant.leaf);
-        px2(82, FLOOR - 17);
-        px2(83, FLOOR - 18);
-        px2(96, FLOOR - 18);
-        px2(95, FLOOR - 19);
-        px2(89, FLOOR - 24);
-        px2(90, FLOOR - 23);
-      }
-      if (season === "spring") {
-        px(91, FLOOR - 19, seasonalPlant.detail);
-        px(95, FLOOR - 17, seasonalPlant.detail);
-      } else if (season === "winter") {
-        px(90, FLOOR - 18, seasonalPlant.detail);
-        px(94, FLOOR - 19, seasonalPlant.detail);
-      }
+      sceneArt.newLeaves(rect, sc, seasonalPlant.leaf, grown, shake("plant"), season);
       if (plantBlooming) {
         const a = Math.min(1, (plantTaps.current.bloomUntil - t) / 700);
         const c = `rgba(236,151,169,${a})`;
@@ -1774,8 +1701,8 @@ export function Cat({
         }
       }
       rect(13, FLOOR + 23, 22, 2, mixHex(sc.floorNear, INK, 0.18));
-      const bedPal = blanketPalette(blanketRef.current?.key ?? null);
-      blit(BED, 24 + shake("bed"), FLOOR + 22, polish.bedPalette(bedPal));
+      const bedPal = polish.bedPalette(blanketPalette(blanketRef.current?.key ?? null), sc);
+      blit(BED, 24 + shake("bed"), FLOOR + 22, bedPal);
       if (blanketRef.current?.stripe) {
         const bx = 24 + shake("bed") + BED.ox;
         for (const i of BED_STRIPES) {
@@ -1839,21 +1766,6 @@ export function Cat({
       const boxPlaying = !reduce && boxHere && t < boxTaps.current.playUntil;
       if (boxHere) {
         blit(BOX_BACK, BOX_X + shake("box"), BOX_Y, { w: INK, k: "#c69a63", s: "#a97f4d" });
-      }
-
-      if (!reduce && !dull) {
-        for (const m of motes) {
-          m.y -= m.sp;
-          if (m.y < 14) {
-            m.y = FLOOR - 1;
-            m.dx = Math.floor(Math.random() * 15) - 7;
-          }
-          if (sc.sun > 0.25) {
-            const k = Math.max(0, (m.y - 14) / (FLOOR - 14));
-            const cx = Math.round(WINDOW_CENTER_X + (beamX - WINDOW_CENTER_X) * k);
-            px(cx + m.dx, Math.floor(m.y), sc.beamWarm);
-          }
-        }
       }
 
       const roomPartyRemaining = roomTour.current.partyUntil - t;
@@ -2035,17 +1947,18 @@ export function Cat({
       }
       if (!togetherRef.current) slowBlink.current.greeted = false;
       const ready = t >= Math.max(slowBlink.current.until, watchDoorUntil.current);
-      if (togetherRef.current && !slowBlink.current.greeted && ready) {
+      const greeting = togetherRef.current && !slowBlink.current.greeted && ready;
+      if (greeting) {
         slowBlink.current.greeted = true;
         slowBlink.current.until = t + SLOW_BLINK_MS;
       }
 
-      const slowBlinking = t < slowBlink.current.until;
+      const slowBlinking = !reduce && t < slowBlink.current.until;
       const expression = polish.facialMoment(t, moodRef.current);
       const blink = !reduce && expression.blink;
       const la = lookAt.current;
       const looking = !!la && t < la.until;
-      const forced =
+      const focused =
         eyesRef.current ||
         !!call ||
         mouseVisiting ||
@@ -2054,7 +1967,6 @@ export function Cat({
         pianoPawing ||
         pianoRewarding ||
         (looking && !reduce) ||
-        doorRef.current !== null ||
         musicPlaying ||
         catnipActive ||
         zooming ||
@@ -2069,7 +1981,9 @@ export function Cat({
         rainbowing ||
         plantBlooming ||
         peeking;
-      const open = forced ? 1 : pet ? 0 : Math.max(sc.eyes, n, catX.current !== wantX ? 1 : 0);
+      const forced = focused || doorRef.current !== null;
+      const alert = !sc.pose && sc.sleepy < 0.3 && !sc.inBed;
+      const open = forced ? 1 : pet ? 0 : Math.max(sc.eyes, n, alert || catX.current !== wantX ? 1 : 0);
       const awake = !call?.eyesClosed && !slowBlinking && (forced || (open > 0.4 && !blink));
       const posed = open > 0.4;
       const noticing =
@@ -2085,9 +1999,6 @@ export function Cat({
           plantBlooming ||
           peeking) &&
         posed;
-      const stretchCycle = t % 40_000;
-      const stretching =
-        !reduce && awake && sc.play < 0.5 && !inBox && catX.current === wantX && stretchCycle < 1400;
       const pouncing = call ? call.pose === "pounce" : mouseChasing || laserPlaying || swiping;
       const walking = call
         ? call.pose === "walk"
@@ -2098,9 +2009,38 @@ export function Cat({
         play("bell");
       }
       wasWalking.current = walking;
+      const idle = idleAt(t, {
+        ...exchange.current,
+        mood: moodRef.current,
+        company: togetherRef.current,
+        greeting,
+        returning:
+          !!roleRef.current && !firstEverRef.current && doorRef.current !== null && !watchDoorUntil.current,
+        receiving: showingLeftOut,
+        sleepy: sc.sleepy,
+        reduced: reduce,
+        busy: !!(
+          walking ||
+          pouncing ||
+          trip.going ||
+          hideSeekRef.current ||
+          shared.current ||
+          gesture ||
+          inBox ||
+          pet ||
+          booped ||
+          staySettled ||
+          brushingRef.current ||
+          admiring ||
+          focused ||
+          showingLeftOut ||
+          pianoPlaying
+        ),
+      });
+      if (idle?.action === "treasure" && idle.age === 0) giftGlint.current = t;
       let pose: Pose;
       if (boxPlaying || peeking) pose = "peek";
-      else if (stretching) pose = "stretch";
+      else if (idle?.action === "stretch" && idle.age > 200 && idle.age < 1480) pose = "stretch";
       else if (pouncing) pose = "pounce";
       else if (walking) pose = "walk";
       else if (
@@ -2141,19 +2081,19 @@ export function Cat({
         touch: petting.current ? catComfort.touchResponse(catBox.current, ptr) : null,
         affection: gesture,
       });
-      kx += comfort.lean;
+      kx += comfort.lean + (idle?.lean ?? 0);
       const y =
         ky +
         (entry?.offset ?? 0) -
         (pose === "walk" ? 0 : (call?.lift ?? 0)) -
-        comfort.lift +
+        comfort.lift -
+        (idle?.lift ?? 0) +
         catComfort.bodyOffset(t, {
           reduced: reduce,
           loaf: pose === "loaf",
           settled: settledRef.current,
           bounce: walking ? 0 : bounce.current,
           dancing: musicDancing || pianoRewarding,
-          play: call || walking ? 0 : sc.play,
           boxPlaying,
           peeking,
           peekUntil: boxPeekUntil.current,
@@ -2227,12 +2167,7 @@ export function Cat({
           px(14, FLOOR + 2, mixHex(sc.floorFar, glow, 0.55));
         }
       } else if (sc.moodVisual === "floor-toys") {
-        const ballX = kx - 14;
-        rect(ballX - 2, ky - 2, 5, 4, INK);
-        rect(ballX - 1, ky - 3, 3, 6, "#9a718b");
-        px(ballX, ky - 2, "#d1a7bc");
-        // prettier-ignore
-        for (const [dx, dy] of [[3, 1], [5, 2], [7, 2], [8, 1], [10, 1]] as const) px(ballX + dx, ky + dy, INK);
+        yarnBall(rect, kx - 12 - (idle?.paw ?? 0), ky - 1, 1);
       }
 
       for (const step of steps.current) {
@@ -2241,20 +2176,18 @@ export function Cat({
         const ink = mixHex(sc.floorNear, INK, 0.1 * life);
         px(step.x - 2, ky + 2, ink);
         px(step.x + 2, ky + 2, ink);
+        if (!dull) pawDust(rect, step.x, ky, t - step.at, sc.sun);
       }
 
       const lean = (beamX - WINDOW_CENTER_X) / GW;
       const cast = Math.round(lean * 7 * Math.min(1, sc.sun * 1.4));
-      const shadowX = kx - (sp.w >> 1);
-      rect(shadowX + 1, ky + 1, sp.w - 2, 1, mixHex(sc.floorNear, INK, 0.1));
-      rect(shadowX + 3 + Math.round(cast * 0.5), ky + 2, sp.w - 6, 1, mixHex(sc.floorNear, INK, 0.2));
-      rect(shadowX + 6 + cast, ky + 3, sp.w - 12, 1, mixHex(sc.floorNear, INK, 0.12));
+      contactShadow(rect, kx, ky, sp.w, ky - y, dull ? 0 : cast);
 
       const wag = call?.tail ?? catComfort.tailWag(t, sc.play, n, comfort.tailEase, reduce);
       const showTail = !inBox && pose !== "peek" && pose !== "walk";
-      if (showTail && !curledTail(rect, pose, kx, y, comfort.curl, wag, pal)) {
+      if (showTail && !curledTail(rect, pose, kx, y, Math.max(comfort.curl, idle?.curl ?? 0), wag, pal)) {
         const tail = catComfort.tailAnchor(pose, kx, y);
-        blit(TAIL, tail.x, tail.y + wag, pal, tail.flip);
+        blit(TAIL, tail.x, tail.y + wag / 2, pal, tail.flip);
       }
       if (raining && atTheGlass && awake) wetPaws.current = t + WET_PAWS_MS;
       if (walking && t < wetPaws.current && t > nextPrint.current) {
@@ -2274,7 +2207,7 @@ export function Cat({
       const rimOnLeft = beamX > WINDOW_CENTER_X;
       const rim =
         warmth > 0.06 ? mixHex(sc.beamWarm, WHITE, 0.4) : night ? mixHex(pal.f, "#d3d3ff", 0.42) : null;
-      const eyes = catComfort.gestureEyes(gesture, booped || (awake && !comfort.softEyes));
+      const eyes = catComfort.gestureEyes(gesture, booped || (awake && !comfort.softEyes && !idle?.blink));
       if (entry?.ears) catBox.current = null;
       else if (pose === "walk") {
         catBox.current = paintStride(rect, kx, y, pal, stride, {
@@ -2298,18 +2231,6 @@ export function Cat({
         }
         if (rim) paintRim(rect, roomArt(sp), kx, y, rim, rimOnLeft);
       }
-      if (
-        !reduce &&
-        awake &&
-        sc.sleepy < 0.5 &&
-        !pet &&
-        stayDepth.current < 0.2 &&
-        t - yawn.current.at > YAWN_MS + 600 &&
-        t > groom.current.next
-      ) {
-        groom.current.at = t;
-        groom.current.next = t + 52000 + Math.random() * 60000;
-      }
       if (pose === "loaf" && !reduce && stayDepth.current > 0.34 && awake) {
         const beat = Math.floor(t / KNEAD_BEAT_MS) % 2;
         const paws = y + sp.oy + KNEAD.y;
@@ -2317,19 +2238,6 @@ export function Cat({
         rect(kx + sp.ox + KNEAD.right, paws - (beat ? 0 : 1), KNEAD.w, 1, L.furDk);
       }
 
-      if (!reduce && awake && t > earFlick.current.next) {
-        earFlick.current = {
-          at: t,
-          next: t + 7000 + Math.random() * 15000,
-          side: Math.random() < 0.5 ? 1 : -1,
-        };
-      }
-      if (!entry?.ears && !walking && !reduce && awake && t - earFlick.current.at < EAR_FLICK_MS) {
-        const ex = earFlick.current.side > 0 ? EAR.right : EAR.left;
-        px(kx + sp.ox + ex, y + sp.oy + EAR.y, INK);
-      }
-
-      const grooming = !entry?.ears && !catComfort.isReaction(gesture) && t - groom.current.at < GROOM_MS;
       const at = mouseVisiting
         ? mouseMoment!.x
         : looking
@@ -2345,35 +2253,13 @@ export function Cat({
           awake: eyes,
           innocent: gesture?.kind === "innocent",
           crossed: booped,
-          wink: !reduce && awake && expression.wink && !forced && !walking && !grooming,
-          gaze,
+          wink: !reduce && awake && expression.wink && !forced && !walking && idle?.action !== "groom",
+          gaze: idle?.gaze || gaze,
         });
       if (call?.listen) listeningEar(rect, kx + sp.ox, y + sp.oy, call.listen, pal);
       if (entry?.ears) boxEars(rect, kx, BOX_Y + 3, entry.ears, pal);
       catComfort.paintGesture(rect, pose, kx, y, pal, gesture, t, reduce, inBox);
-      if (!walking && grooming && awake) {
-        const faceX = kx + sp.ox;
-        // `perk` has its face a row lower than every other pose. Assuming otherwise puts the yawn on her nose.
-        const faceY = y + sp.oy + faceShift(pose);
-        rect(faceX + GROOM.pawX, faceY + GROOM.pawY, 2, 2, L.fur);
-        px(faceX + GROOM.tipX, faceY + GROOM.tipY, INK);
-        if ((t - groom.current.at) % (GROOM_LICK_MS * 2) < GROOM_LICK_MS) {
-          px(faceX + GROOM.tongueX, faceY + GROOM.tongueY, PINK);
-        }
-      }
-
-      if (!reduce && awake && sc.sleepy > 0.25 && sc.sleepy < 0.75 && t > yawn.current.next) {
-        yawn.current.at = t;
-        yawn.current.next = t + 42000 + Math.random() * 48000;
-      }
-      const yawning = !entry?.ears && !catComfort.isReaction(gesture) && t - yawn.current.at < YAWN_MS;
-      if (!walking && yawning && awake) {
-        const faceX = kx + sp.ox;
-        const jawY = y + sp.oy + YAWN.y + faceShift(pose);
-        rect(faceX + YAWN.x, jawY, YAWN.w, 1, INK);
-        rect(faceX + YAWN.x + 1, jawY + 1, YAWN.w - 2, 1, INK);
-        px(faceX + YAWN.x + 2, jawY + 1, PINK);
-      }
+      paintIdle(rect, pose, kx, y, pal, idle);
 
       if (sc.moodVisual === "blanket") {
         const blanket = mixHex(sc.floorNear, "#9c7799", 0.72);
@@ -2471,7 +2357,9 @@ export function Cat({
 
       if (call) paintNameCall(rect, call, kx + 8, y + sp.oy);
       if (boxHere) {
-        blit(BOX_FRONT, BOX_X + shake("box"), BOX_Y + 3, { w: INK, k: "#d8ab72" });
+        const front = BOX_X + shake("box");
+        blit(BOX_FRONT, front, BOX_Y + 3, { w: INK, k: "#d8ab72" });
+        parcel(rect, front, BOX_Y + 3);
         if (boxPlaying) {
           const bx = BOX_X + shake("box");
           rect(bx + 4, BOX_Y + 3, 3, 2, L.fur);
@@ -2526,12 +2414,6 @@ export function Cat({
         rect(moodRight + 1, FLOOR + 14, 7, 4, "#e2c0b4");
         px(moodRight + 1, FLOOR + 15, "#bc8d8b");
         px(moodRight + 7, FLOOR + 16, "#bc8d8b");
-      } else if (activeMood === "bored") {
-        rect(moodLeft + 2, FLOOR + 16, 6, 2, "#c8a77d");
-        rect(moodLeft + 1, FLOOR + 15, 2, 2, "#c8a77d");
-        px(moodLeft + 3, FLOOR + 15, "#ead5b1");
-        px(moodLeft + 8, FLOOR + 18, "#8fa172");
-        px(moodLeft + 9, FLOOR + 18, "#8fa172");
       } else if (activeMood === "lonely") {
         rect(7, FLOOR + 16, 5, 2, "#84646b");
         px(8, FLOOR + 15, "#a47b7b");
@@ -2580,15 +2462,7 @@ export function Cat({
 
       if (yarnPlaying) {
         const yarnY = FLOOR + 17 - Math.round(Math.abs(Math.sin(yarnProgress * Math.PI * 8)) * 2);
-        const yc = "#d78aa0";
-        rect(Math.round(yarnX) - 2, yarnY - 1, 5, 3, yc);
-        rect(Math.round(yarnX) - 1, yarnY - 2, 3, 5, yc);
-        px(Math.round(yarnX) - 1, yarnY - 1, "#a95d76");
-        px(Math.round(yarnX) + 1, yarnY + 1, "#efb3c0");
-        const direction = yarnLap < 1 ? -1 : 1;
-        px(Math.round(yarnX) + direction * 3, yarnY + 1, "#b86c84");
-        px(Math.round(yarnX) + direction * 4, yarnY + 2, "#b86c84");
-        px(Math.round(yarnX) + direction * 5, yarnY + 2, "#d78aa0");
+        yarnBall(rect, Math.round(yarnX), yarnY, yarnLap < 1 ? -1 : 1);
       }
       if (treating && treatProgress > 0.7 && !reduce) {
         const heartProgress = ((treatProgress - 0.7) / 0.3) % 1;
@@ -2643,17 +2517,8 @@ export function Cat({
         px(mx + 1, my - flap, `rgba(232,214,180,${a2})`);
       }
 
-      if (sc.play > 0.5) {
-        px(85, FLOOR + 7, INK);
-        px(86, FLOOR + 7, INK);
-        px(85, FLOOR + 8, PINK);
-        px(86, FLOOR + 8, PINK);
-        px(85, FLOOR + 9, INK);
-        px(86, FLOOR + 9, INK);
-      }
-
       if (pet) {
-        const p = (t / 1100) % 1;
+        const p = reduce ? 0.25 : (t / 1100) % 1;
         const hy = Math.round(y + sp.oy - 4 - p * 10);
         const hx = kx + 8;
         const c = `rgba(232,120,140,${1 - p})`;

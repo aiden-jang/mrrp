@@ -14,6 +14,7 @@ import {
   type Sprite,
 } from "./sprites.js";
 import { enlarge, fill, grid, pixels, type PixelArt } from "./pixelArt.js";
+import { ROOM_ART } from "./roomDecor.js";
 import { catArtwork } from "./catArt.js";
 
 const cache = new Map<Sprite, PixelArt>();
@@ -37,25 +38,29 @@ function windowArt() {
   return pixels(cells, 1 / 3);
 }
 
-function cabinetArt() {
-  const cells = grid(36, 16);
-  fill(cells, 0, 0, 36, 14, "w");
-  fill(cells, 1, 1, 33, 12, "d");
-  fill(cells, 1, 1, 33, 1, "f");
-  fill(cells, 33, 2, 2, 11, "c");
-  fill(cells, 2, 4, 15, 8, "w");
-  fill(cells, 3, 6, 3, 6, "p");
-  fill(cells, 7, 5, 4, 7, "g");
-  fill(cells, 12, 7, 3, 5, "b");
-  fill(cells, 4, 7, 1, 4, "h");
-  fill(cells, 8, 6, 1, 5, "f");
-  fill(cells, 20, 4, 11, 8, "c");
-  fill(cells, 21, 5, 9, 6, "d");
-  fill(cells, 22, 8, 1, 2, "h");
-  fill(cells, 1, 13, 33, 1, "c");
-  fill(cells, 2, 14, 4, 2, "w");
-  fill(cells, 29, 14, 4, 2, "w");
-  return pixels(cells, 0.5);
+function cabinetArt(): PixelArt {
+  // prettier-ignore
+  return {
+    rows: [
+      "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "fhhhhffffffbbbbbbbbfffffhhhhhhhhhbfw",
+      "wdddddddddddddddddddddddddddddddddcw",
+      ".wcwwwwwwwwwwwwwwwccwwwwwwwwwwwwcdw.",
+      ".wdwwwwwwwwwwwwwwwdcfffffffffffdcdw.",
+      ".wdwwwwwgggwwwwwwwdchbbbbbbbbbfdcdw.",
+      ".wdwwppwhggwcbbwwwdchdddddddddcdcdw.",
+      ".wdwwhpwgggwcbbwwwdchdddwwddddcdcdw.",
+      ".wdwwppwgggwchhwwwdchddwhhwdddcdcdw.",
+      ".wdwwppwghgwcbbwwwdchdddbbddddcdcdw.",
+      ".wdwwhpwgggwcbbwwwdchdddddddddcdcdw.",
+      ".wdwwppwgggwcbbwwwdccccccccccccdcdw.",
+      ".wfdddddddddddddddfffddddddddddddcw.",
+      ".wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww.",
+      "..wcddw......................wcddw..",
+      "..wwww.......................wwww...",
+    ],
+    step: 0.5, ox: 0, oy: 0,
+  };
 }
 
 function mugArt(down: boolean) {
@@ -95,75 +100,80 @@ function mugArt(down: boolean) {
   return pixels(cells, 0.5);
 }
 
-function bedArt() {
-  const cells = grid(40, 16);
-  const spans = [
-    [9, 30],
-    [6, 33],
-    [3, 36],
-    [2, 37],
-    [1, 38],
-    [0, 39],
-    [0, 39],
-    [0, 39],
-    [0, 39],
-    [1, 38],
-    [2, 37],
-    [3, 36],
-    [5, 34],
-    [7, 32],
-    [10, 29],
-    [13, 26],
-  ] as const;
-  spans.forEach(([left, right], y) => {
-    fill(cells, left, y, right - left + 1, 1, y > 10 ? "w" : "d");
-    if (y > 1 && y < 12) fill(cells, left + 2, y, right - left - 3, 1, "f");
-    if (y > 3 && y < 10) fill(cells, left + 5, y, right - left - 9, 1, "b");
-  });
-  fill(cells, 10, 1, 20, 1, "h");
-  // Quilted cushion: lifted patches, a soft dip and sparse stitches instead of flat stripes.
-  for (const [x, y] of [
-    [9, 5],
-    [17, 4],
-    [25, 5],
-    [13, 8],
-    [22, 8],
-  ] as const) {
-    fill(cells, x, y, 5, 1, "h");
-    fill(cells, x + 1, y + 2, 4, 1, "f");
-  }
-  for (const x of [6, 10, 14, 18, 22, 26, 30]) fill(cells, x, 11, 2, 1, "h");
-  for (const x of [8, 14, 25, 31]) fill(cells, x, 10, 1, 2, "d");
-  return pixels(cells, 0.5, BED.ox, BED.oy);
+function bedArt(): PixelArt {
+  // prettier-ignore
+  return {
+    rows: [
+      "........wwww..wwwwwwwwwwww..wwww........",
+      ".....wwwccccwwccccccccccccwwccccwww.....",
+      "...wwcccccccccccccttttcccccccccccccww...",
+      "..wccttccctttttttddddddtttttttcccttccw..",
+      ".wcccccttdddbbbbbbbbbbbbbbbbdddttcccccw.",
+      ".wccttddbbbbbbbbbbbbbbbbbbbbbbbbddttccw.",
+      "wccctdbbbbffffffbbbbbbbbffffffbbbbdtcccw",
+      "wcctctbbbbbbffffbbbbbbbbffffbbbbbbtctccw",
+      "wtcccttttbbbbbbbbbbbbbbbbbbbbbbttttccctw",
+      "wfctcccccttttttttttttttttttttttccccctcfw",
+      "wdffhttccctccccccccddcccccccctccctthffdw",
+      ".wdfffhhttctttcttddffddttctttctthhfffdw.",
+      ".wwbdfffdfffffhffdffffdffhfffffdfffdbww.",
+      "...wdbddfddfffffffdffdfffffffddfddbdw...",
+      ".....wwdddddfddddffddffddddfdddddww.....",
+      "........wwwwwwwwwwwwwwwwwwwwwwww........",
+    ],
+    step: 0.5, ox: BED.ox, oy: BED.oy,
+  };
 }
 
 function plantArt() {
   const cells = grid(32, 40);
-  fill(cells, 16, 12, 1, 18, "s");
-  for (const [x, y, width] of [
-    [6, 3, 8],
-    [16, 0, 8],
-    [21, 7, 9],
-    [1, 13, 9],
-    [10, 10, 10],
-    [19, 16, 10],
-    [5, 20, 8],
-    [15, 22, 8],
-  ] as const) {
-    fill(cells, x + 2, y, width - 4, 1, "g");
-    fill(cells, x + 1, y + 1, width - 2, 1, "g");
-    fill(cells, x, y + 2, width, 2, "g");
-    fill(cells, x + 1, y + 4, width - 2, 1, "s");
-    fill(cells, x + 2, y + 1, 2, 1, "l");
+  fill(cells, 15, 6, 2, 24, "s");
+  for (let i = 0; i < 8; i++) {
+    fill(cells, 8 + i, 11 + i, 2, 2, "s");
+    fill(cells, 22 - i, 14 + i, 2, 2, "s");
+    fill(cells, 8 + i, 19 + i, 2, 2, "s");
   }
-  fill(cells, 10, 28, 14, 2, "w");
-  fill(cells, 11, 28, 12, 1, "f");
-  fill(cells, 11, 30, 12, 7, "d");
-  fill(cells, 11, 30, 1, 6, "w");
-  fill(cells, 22, 30, 1, 6, "c");
-  fill(cells, 13, 31, 2, 5, "f");
-  fill(cells, 12, 37, 10, 2, "c");
-  fill(cells, 13, 39, 8, 1, "w");
+  // prettier-ignore
+  const leaf = [
+    "lllllggg.....",
+    ".lgllllggg...",
+    ".lggggllggg..",
+    ".ggsgggggggg.",
+    "..ggssggggggs",
+    "..sgggssggggs",
+    "...sggggssggs",
+    "....ssggggsss",
+    "......sssssss",
+  ];
+  for (const [x, y, flip] of [
+    [6, 0, false],
+    [18, 4, true],
+    [1, 7, false],
+    [12, 10, true],
+    [0, 15, false],
+    [19, 14, true],
+    [9, 17, false],
+    [16, 20, true],
+  ] as const) {
+    for (const [dy, line] of leaf.entries())
+      for (const [dx, key] of [...line].entries())
+        if (key !== ".") cells[y + dy]![x + (flip ? line.length - dx - 1 : dx)] = key;
+  }
+  fill(cells, 7, 27, 18, 4, "w");
+  fill(cells, 8, 28, 16, 2, "f");
+  fill(cells, 20, 28, 3, 2, "h");
+  fill(cells, 8, 31, 16, 5, "w");
+  fill(cells, 9, 31, 14, 6, "c");
+  fill(cells, 10, 32, 13, 4, "d");
+  fill(cells, 10, 36, 12, 1, "d");
+  fill(cells, 20, 32, 2, 4, "f");
+  for (const x of [11, 15, 19]) {
+    fill(cells, x, 33, 2, 1, "h");
+    fill(cells, x + 1, 34, 2, 1, "h");
+  }
+  fill(cells, 9, 37, 14, 1, "c");
+  fill(cells, 10, 38, 12, 2, "w");
+  fill(cells, 11, 38, 10, 1, "d");
   return pixels(cells, 0.5, -3, -7);
 }
 
@@ -192,6 +202,103 @@ function birdArt() {
   return pixels(cells, 1 / 3);
 }
 
+function doorArt(frame: number) {
+  const cells = grid(24, 32);
+  fill(cells, 1, 0, 22, 32, "w");
+  fill(cells, 0, 1, 24, 31, "w");
+  fill(cells, 1, 1, 22, 30, "f");
+  fill(cells, 2, 2, 20, 29, "s");
+  fill(cells, 3, 3, 18, 28, "o");
+  const leaf = 18 - frame * 4;
+  fill(cells, 3, 3, leaf, 28, "d");
+  fill(cells, leaf + 2, 3, 1, 28, "b");
+  if (leaf > 6) {
+    for (const [y, height] of [
+      [5, 10],
+      [20, 9],
+    ] as const) {
+      fill(cells, 5, y, leaf - 5, height, "b");
+      fill(cells, 6, y + 1, leaf - 6, height - 1, "f");
+      fill(cells, 6, y + 1, leaf - 7, height - 2, "d");
+      fill(cells, 7, y + 2, 1, height - 4, "b");
+    }
+  }
+  const knob = leaf - 1;
+  fill(cells, knob, 15, 2, 4, "s");
+  fill(cells, knob - 1, 16, 4, 2, "s");
+  fill(cells, knob, 15, 2, 3, "h");
+  fill(cells, knob - 1, 16, 1, 1, "f");
+  fill(cells, 2, 9, 1, 3, "w");
+  fill(cells, 2, 23, 1, 3, "w");
+  fill(cells, 1, 31, 22, 1, "s");
+  return pixels(cells, 0.5);
+}
+
+function printArt(sprite: Sprite) {
+  const cells = enlarge(FRAME_EMPTY);
+  // prettier-ignore
+  const moon = [
+    "............yyyy.........",
+    "...c......yyyyyy.........",
+    "..ccc....yyyc........c...",
+    "...c....yyy.........ccc..",
+    "........yyc..........c...",
+    ".......yyyc..............",
+    ".......yyy...............",
+    ".......yyyc.........c....",
+    "...c...yyyy..............",
+    ".......cyyyy......y......",
+    ".....c..cyyyyyyyyyc......",
+    ".........cyyyyyyyc.......",
+    "...........ccccc.....c...",
+  ];
+  // prettier-ignore
+  const flower = [
+    "..........ggggg..........",
+    ".........gpppppg.........",
+    "........ggpppppgg........",
+    "......gppppyyyppppg......",
+    "......gpppyycyypppg......",
+    "......gppppyyyppppg......",
+    "........ggpppppgg........",
+    "....vv...gpppppg.........",
+    "....vvvv..ggggg..........",
+    ".....vvvvv.vv...vvvvv....",
+    ".......vvvvvv.vvvvvv.....",
+    "...........vvvvvv........",
+    "...........vv............",
+  ];
+  // prettier-ignore
+  const koi = [
+    "..........ggggg............",
+    ".........gggggg.........ff.",
+    "......ggggffggggg......ggf.",
+    "....ggggggccggggggg...gggf.",
+    "...gggggggcccgggggggggggg..",
+    "..ggwwggggcccgggggggggf....",
+    "..ggwwggggcccggggffffgf....",
+    "...gggggggccggggggggggggg..",
+    "....fgggggcccgggggg...gggf.",
+    "......ffffggfffff......ggf.",
+    "........gggg............ff.",
+    "........ggg................",
+  ];
+  const print = sprite === FRAME ? koi : sprite === ROOM_ART.moon ? moon : flower;
+  if (print === moon) fill(cells, 6, 6, 30, 18, "k");
+  if (print === koi) {
+    fill(cells, 9, 10, 1, 1, "f");
+    fill(cells, 11, 8, 1, 1, "f");
+  }
+  const top = print === koi ? 9 : 8;
+  for (const [y, line] of print.entries())
+    for (const [x, key] of [...line].entries()) if (key !== ".") cells[top + y]![8 + x] = key;
+  for (const side of [0, 41]) {
+    fill(cells, side, 0, 1, 1, ".");
+    fill(cells, side, 29, 1, 1, ".");
+  }
+  return pixels(cells, 0.5);
+}
+
 function outlined(sprite: Sprite) {
   const cells = enlarge(sprite);
   const original = cells.map((row) => [...row]);
@@ -205,28 +312,29 @@ function outlined(sprite: Sprite) {
   return pixels(cells, 0.5, sprite.ox, sprite.oy);
 }
 
+const drawings = new Map<Sprite, () => PixelArt>([
+  [WINDOW, windowArt],
+  [SHELF, cabinetArt],
+  [MUG, () => mugArt(false)],
+  [MUG_DOWN, () => mugArt(true)],
+  [BED, bedArt],
+  [PLANT, plantArt],
+  [BIRD, birdArt],
+]);
+for (const print of Object.values(ROOM_ART)) drawings.set(print, () => printArt(print));
+for (const [i, door] of DOOR_FRAMES.entries()) drawings.set(door, () => doorArt(i));
+for (const sprite of [FRAME_EMPTY, BOX_BACK, BOX_FRONT]) drawings.set(sprite, () => outlined(sprite));
+
 export function roomArt(sprite: Sprite): PixelArt {
   const saved = cache.get(sprite);
   if (saved) return saved;
-  const art =
-    catArtwork(sprite) ??
-    (sprite === WINDOW
-      ? windowArt()
-      : sprite === SHELF
-        ? cabinetArt()
-        : sprite === MUG
-          ? mugArt(false)
-          : sprite === MUG_DOWN
-            ? mugArt(true)
-            : sprite === BED
-              ? bedArt()
-              : sprite === PLANT
-                ? plantArt()
-                : sprite === BIRD
-                  ? birdArt()
-                  : [FRAME, FRAME_EMPTY, BOX_BACK, BOX_FRONT, ...DOOR_FRAMES].includes(sprite)
-                    ? outlined(sprite)
-                    : { rows: sprite.rows, step: 1, ox: sprite.ox, oy: sprite.oy });
+  const art = catArtwork(sprite) ??
+    drawings.get(sprite)?.() ?? {
+      rows: sprite.rows,
+      step: 1,
+      ox: sprite.ox,
+      oy: sprite.oy,
+    };
   cache.set(sprite, art);
   return art;
 }

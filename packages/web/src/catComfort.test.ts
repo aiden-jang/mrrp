@@ -8,9 +8,11 @@ import {
   peekRise,
   paintRaisedPaw,
   recordBrush,
+  tailAnchor,
   touchResponse,
 } from "./catComfort.js";
-import { POSES, type Pose } from "./sprites.js";
+import { roomArt } from "./roomArt.js";
+import { POSES, TAIL, type Pose } from "./sprites.js";
 import { NUZZLE_MS } from "./types.js";
 
 const rest = {
@@ -50,12 +52,53 @@ describe("pleasure without a needs meter", () => {
     const palette = { w: "#402010", f: "#987654", b: "#ffeedd", p: "#e79ba3" };
     for (const inBox of [false, true]) {
       const cells: { y: number; color: string }[] = [];
-      paintRaisedPaw((_x, y, _w, _h, color) => cells.push({ y, color }), 50, 67, palette, inBox);
+      const pads = new Set<string>();
+      paintRaisedPaw(
+        (x, y, w, h, color) => {
+          cells.push({ y, color });
+          for (let row = y; row < y + h; row += 0.5) {
+            for (let col = x; col < x + w; col += 0.5) {
+              const key = `${col},${row}`;
+              if (color === palette.p) pads.add(key);
+              else pads.delete(key);
+            }
+          }
+        },
+        50,
+        67,
+        palette,
+        inBox,
+      );
       expect(cells.length).toBeGreaterThan(0);
       expect(cells.every((cell) => Object.values(palette).includes(cell.color))).toBe(true);
-      expect(cells.find((cell) => cell.color === palette.b)!.y).toBe(inBox ? 54.5 : 59.5);
+      const top = inBox ? 54.5 : 59.5;
+      expect(cells.find((cell) => cell.color === palette.b)!.y).toBe(top);
+      const line = (y: number) =>
+        Array.from({ length: 8 }, (_, i) => (pads.has(`${54.5 + i / 2},${top + y}`) ? "p" : ".")).join("");
+      expect(line(1)).toBe(".p.pp.p.");
+      expect(line(2.5)).toBe("..pppp..");
     }
   });
+  it.each(["play", "stand", "pounce", "stretch", "flop"] as const)(
+    "keeps the free tail connected to her %s silhouette even at full wag",
+    (pose) => {
+      const body = roomArt(POSES[pose]);
+      const tail = roomArt(TAIL);
+      const at = tailAnchor(pose, 0, 0);
+      for (let wag = -4; wag <= 4; wag++) {
+        const overlaps = tail.rows.some((row, y) => {
+          const line = body.rows[(at.y - body.oy) * 2 + y + wag];
+          if (!line) return false;
+          return [...row].some((key, x) => {
+            const col = (at.x - body.ox) * 2 + (at.flip ? row.length - x - 1 : x);
+            return key !== "." && line[col] !== undefined && line[col] !== ".";
+          });
+        });
+        expect(overlaps, `wag ${wag}`).toBe(true);
+      }
+    },
+  );
+
   it("makes a single nuzzle lean and settle, with a still reduced-motion expression", () => {
     const affection = { kind: "nuzzle" as const, at: 1, until: 3600 };
     const options = { ...rest, affection };
@@ -148,7 +191,6 @@ describe("pleasure without a needs meter", () => {
       settled: true,
       bounce: 1,
       dancing: true,
-      play: 1,
       boxPlaying: false,
       peeking: false,
       peekUntil: 0,

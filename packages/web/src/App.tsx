@@ -227,6 +227,7 @@ function RoomPage({ id }: { id: string }) {
                 doodle={view.doodle?.cells ?? null}
                 blanket={view.blanket}
                 sky={view.sky}
+                expectAt={view.expectAt}
                 spot={view.personality ? HER_SPOT : null}
                 doorOpenAt={doorway.openAt}
                 watchDoorAt={doorway.watchAt}
@@ -238,6 +239,8 @@ function RoomPage({ id }: { id: string }) {
                 firstEver={view.firstEver}
                 monthsOld={view.monthsOld}
                 gift={view.gift}
+                giftId={view.giftId}
+                keptAt={view.keptGift?.at}
                 leftOut={view.forHer}
                 windowLight={view.windowLight}
                 onWindowLight={() => void touchWindowLight()}

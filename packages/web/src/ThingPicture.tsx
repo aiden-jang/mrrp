@@ -6,7 +6,7 @@ import { BED_STRIPES } from "./overlays.js";
 import { Pixel } from "./Pixels.js";
 import { roomArt } from "./roomArt.js";
 import { DEFAULT_DECOR, ROOM_ART } from "./roomDecor.js";
-import { bedPalette, shelfPalette, windowPalette } from "./roomPolish.js";
+import { bedPalette, doorPalette, printPalette, shelfPalette, windowPalette } from "./roomPolish.js";
 import { plantPalette } from "./roomShell.js";
 import { seasonFor, seasonalPlantColors } from "./season.js";
 import { BED, DOOR, FRAME_CAT, FRAME_EMPTY, FRAME_HOLE, PLANT, SHELF, WINDOW } from "./sprites.js";
@@ -16,7 +16,7 @@ import { windowGlass } from "./windowGlass.js";
 const ink = "#4a3520";
 const frame = { w: ink, f: "#c69a63", h: "#cfe0e4", g: "#e2926f" };
 
-function framePicture(view: RoomView) {
+function framePicture(view: RoomView, scene: Scene) {
   const cells = view.doodle?.cells;
   if (cells) {
     const { x, y, w, h } = FRAME_HOLE;
@@ -33,7 +33,12 @@ function framePicture(view: RoomView) {
       <EditorSprite rows={FRAME_CAT.rows} colors={{ ...frame, c: view.cat.fur, e: ink, n: "#e79ba3" }} />
     );
   }
-  return <EditorSprite rows={roomArt(ROOM_ART[(view.decor ?? DEFAULT_DECOR).art]).rows} colors={frame} />;
+  return (
+    <EditorSprite
+      rows={roomArt(ROOM_ART[(view.decor ?? DEFAULT_DECOR).art]).rows}
+      colors={printPalette(scene)}
+    />
+  );
 }
 
 const bed = roomArt(BED);
@@ -53,16 +58,11 @@ export function ThingPicture({ item, view, scene }: { item: string; view: RoomVi
       return <EditorSprite rows={roomArt(WINDOW).rows} colors={windowPalette(scene, glass)} />;
     }
     case "frame":
-      return framePicture(view);
+      return framePicture(view, scene);
     case "shelf":
       return <EditorSprite rows={roomArt(SHELF).rows} colors={shelfPalette(scene)} />;
     case "door":
-      return (
-        <EditorSprite
-          rows={roomArt(DOOR).rows}
-          colors={{ w: ink, f: scene.wallBottom, d: "#8a6a48", h: "#ffe9a8" }}
-        />
-      );
+      return <EditorSprite rows={roomArt(DOOR).rows} colors={doorPalette(scene)} />;
     case "plant": {
       const { leaf } = seasonalPlantColors(seasonFor(new Date()));
       return <EditorSprite rows={roomArt(PLANT).rows} colors={plantPalette(scene, leaf)} />;
@@ -71,7 +71,7 @@ export function ThingPicture({ item, view, scene }: { item: string; view: RoomVi
       return (
         <EditorSprite
           rows={view.blanket?.stripe ? striped : bed.rows}
-          colors={bedPalette(blanketPalette(view.blanket?.key ?? null))}
+          colors={bedPalette(blanketPalette(view.blanket?.key ?? null), scene)}
         />
       );
     case "box":

@@ -219,8 +219,10 @@ illustrated buttons depth. Use line icons for utilities.
 
 ## Character and material refinement
 
-Keep the cat’s round eyes and tucked paws. Brushing leans into a stroke,
-then settles; company softens the face. Notes have a folded paper edge, the action dock has a soft
+Keep the cat’s round eyes, rosy cheeks and tucked paws legible at phone size. Brushing leans
+into a stroke, then settles. Company softens the face. The lamp and garland light up at dusk,
+and the window keeps its own colors at dawn, sunset and midnight. Leave the center of the rug
+clear for the cat’s movements. Notes have a folded paper edge, the action dock has a soft
 pressed surface, and postcards keep a small pixel border mark. Sage curtains and quilted fabric
 carry the room's material palette. [ART.md](ART.md) records the authored models and their visual constraints.
 

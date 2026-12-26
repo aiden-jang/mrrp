@@ -36,21 +36,10 @@ export function paintGesture(
   reactions.paintReaction(paint, pose, x, y, palette, gesture, time, reduced);
 }
 
+const tailOffset: Partial<Record<Pose, number>> = { stand: -11.5, stretch: 12.5, pounce: 3, play: 2.5 };
+
 export function tailAnchor(pose: Pose, x: number, y: number) {
-  return {
-    x:
-      pose === "stand"
-        ? x - 12
-        : pose === "loaf"
-          ? x + 8
-          : pose === "stretch"
-            ? x + 14
-            : pose === "pounce"
-              ? x + 9
-              : x + 5,
-    y: pose === "loaf" ? y - 4 : pose === "perk" ? y - 9 : y - 6,
-    flip: pose === "stand",
-  };
+  return { x: x + (tailOffset[pose] ?? 5), y: y - 8, flip: pose === "stand" };
 }
 
 export function tailWag(time: number, play: number, near: number, ease: number, reduced: boolean) {
@@ -66,17 +55,24 @@ export function paintRaisedPaw(
   palette: { w: string; f: string; b: string; p: string },
   inBox = false,
 ) {
-  if (!inBox) paint(x + 0.5, y - 2.5, 3, 1.5, palette.f);
+  if (!inBox) paint(x - 0.5, y - 2.5, 4, 2, palette.f);
   y -= inBox ? 5 : 0;
-  paint(x + 3, y - 5, 3, 3, palette.w);
-  paint(x + 3.5, y - 4.5, 2, 2, palette.f);
+  paint(x + 1, y - 5.5, 5, 3, palette.w);
+  paint(x + 2, y - 5, 3, 3, palette.w);
+  paint(x + 1, y - 6, 3, 3, palette.f);
+  paint(x + 2, y - 5, 3, 2.5, palette.f);
+  paint(x + 4.5, y - 5, 1, 2, palette.f);
   paint(x + 5, y - 8, 3, 4.5, palette.w);
   paint(x + 4.5, y - 7.5, 4, 3.5, palette.w);
-  paint(x + 5, y - 7.5, 3, 3.5, palette.f);
-  paint(x + 5, y - 7.5, 3, 1.5, palette.b);
-  paint(x + 5.5, y - 5.5, 1.5, 1, palette.p);
-  paint(x + 5.5, y - 7, 0.5, 0.5, palette.p);
-  paint(x + 7, y - 7, 0.5, 0.5, palette.p);
+  paint(x + 4, y - 7, 5, 2.5, palette.w);
+  paint(x + 4, y - 5, 2, 2, palette.f);
+  paint(x + 5, y - 7.5, 3, 3.5, palette.b);
+  paint(x + 4.5, y - 7, 4, 2.5, palette.b);
+  paint(x + 5, y - 6.5, 0.5, 1, palette.p);
+  paint(x + 6, y - 7, 1, 1, palette.p);
+  paint(x + 7.5, y - 6.5, 0.5, 1, palette.p);
+  paint(x + 5.5, y - 5, 2, 0.5, palette.p);
+  paint(x + 6, y - 5.5, 1, 1, palette.p);
 }
 
 interface Point {
@@ -204,7 +200,6 @@ export function bodyOffset(
     settled: boolean;
     bounce: number;
     dancing: boolean;
-    play: number;
     boxPlaying: boolean;
     peeking: boolean;
     peekUntil: number;
@@ -212,19 +207,14 @@ export function bodyOffset(
     inBox?: boolean;
   },
 ) {
-  const { reduced, loaf, settled, bounce, dancing, play, boxPlaying, peeking, peekUntil } = state;
+  const { reduced, loaf, settled, bounce, dancing, boxPlaying, peeking, peekUntil } = state;
   const reaction = reactions.reactionOffset(state.gesture, time, reduced, state.inBox ?? false);
   if (reaction !== null) return reaction;
   const breath =
     reduced || !loaf ? 0 : Math.round(Math.sin(time / (settled ? 1900 : 1100)) * (settled ? 1.6 : 1));
   const hop = reduced
     ? 0
-    : Math.round(bounce * 3) +
-      (dancing
-        ? Math.round(Math.abs(Math.sin(time / 145)) * 3)
-        : play > 0.5
-          ? Math.round(Math.abs(Math.sin(time / 260)) * 2)
-          : 0);
+    : Math.round(bounce * 3) + (dancing ? Math.round(Math.abs(Math.sin(time / 145)) * 3) : 0);
   const peek = boxPlaying
     ? reduced
       ? 5

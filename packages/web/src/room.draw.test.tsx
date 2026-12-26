@@ -12,6 +12,29 @@ afterEach(() => {
 });
 
 describe("the room actually draws", () => {
+  it("opens a sleepy yawn and closes it before the next idle gesture", () => {
+    r = room({ mood: "tired" });
+    r.frame(1800);
+    expect(r.count("#c6737a", 45, 68)).toBe(0);
+    r.frame(2750);
+    expect(r.count("#c6737a", 45, 68)).toBeGreaterThan(0);
+    r.frame(3800);
+    expect(r.count("#c6737a", 45, 68)).toBe(0);
+  });
+
+  it.each([false, true])("reacts to a new gift once, reduced motion %s", (reduced) => {
+    r = room({ gift: "leaf", giftId: "first" }, undefined, reduced);
+    r.frame(1000);
+    expect(r.count("#7cb342", 45, 68)).toBeGreaterThan(0);
+    r.set({ giftId: "second" });
+    r.frame(1300);
+    r.frame(2300);
+    expect(r.count("#7cb342", 45, 68)).toBe(reduced ? 7 : 0);
+    r.set({ giftId: "second" });
+    r.frame(3200);
+    expect(r.count("#7cb342", 45, 68)).toBe(7);
+  });
+
   it("paints the cat, so every other assertion here means something", () => {
     r = room();
     r.frame(16);
@@ -181,11 +204,11 @@ describe("her round eyes in the living room", () => {
   it("winks with one iris, then restores both round eyes", () => {
     r = room({ mood: "horny" });
     r.run(0, 2400);
-    expect(r.count("#7cb342", 30, 70)).toBe(6);
+    expect(r.count("#7cb342", 30, 70)).toBe(7);
     r.frame(2700);
-    expect(r.count("#7cb342", 30, 70)).toBe(3);
+    expect(r.count("#7cb342", 30, 70)).toBe(3.5);
     r.frame(3100);
-    expect(r.count("#7cb342", 30, 70)).toBe(6);
+    expect(r.count("#7cb342", 30, 70)).toBe(7);
   });
 
   it.each(["good", "tired"] as const)("keeps the %s blink timing and reopens both eyes", (mood) => {
@@ -193,22 +216,22 @@ describe("her round eyes in the living room", () => {
     r.frame(3450);
     expect(r.count("#7cb342", 30, 70)).toBe(0);
     r.frame(3650);
-    expect(r.count("#7cb342", 30, 70)).toBe(mood === "tired" ? 0 : 5.5);
+    expect(r.count("#7cb342", 30, 70)).toBe(mood === "tired" ? 0 : 7);
     r.frame(3900);
-    expect(r.count("#7cb342", 30, 70)).toBe(5.5);
+    expect(r.count("#7cb342", 30, 70)).toBe(7);
   });
 
   it("keeps both eyes open when an interaction overrides the flirty wink", () => {
     r = room({ mood: "horny", eyesOpen: true });
     r.frame(2700);
-    expect(r.count("#7cb342", 30, 70)).toBe(6);
+    expect(r.count("#7cb342", 30, 70)).toBe(7);
   });
 
   it("skips animated blinks and winks with reduced motion", () => {
     r = room({ mood: "horny" }, undefined, true);
     for (const at of [2700, 3450, 4150]) {
       r.frame(at);
-      expect(r.count("#7cb342", 30, 70)).toBe(6);
+      expect(r.count("#7cb342", 30, 70)).toBe(7);
     }
   });
 });

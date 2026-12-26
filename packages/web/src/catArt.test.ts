@@ -26,6 +26,9 @@ describe("the pocket room cat", () => {
     const { l, r, row } = eyeHighlights(pose);
     for (const x of [l, r]) expect(art.rows[row * 2]![Math.round((x - sprite.ox) * 2)]).toBe("f");
     expect(art.rows.join("")).not.toMatch(/[eh]/);
+    const nose = sprite.rows.findIndex((line) => line.includes("nn"));
+    const middle = (sprite.rows[nose]!.indexOf("nn") + 1) * 2;
+    expect(art.rows[nose * 2]!.slice(middle - 1, middle + 2)).toBe("nnn");
     const collar = COLLAR[pose];
     for (let x = collar.dx; x < collar.dx + collar.w; x++) {
       expect(art.rows[(collar.dy - art.oy) * 2]![(x - art.ox) * 2], `${pose} collar`).not.toBe(".");

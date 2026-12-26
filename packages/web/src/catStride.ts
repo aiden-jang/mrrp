@@ -1,4 +1,4 @@
-import type { catPalette } from "./catArt.js";
+import { type catPalette, paintRoundEye } from "./catArt.js";
 import type { createWalk } from "./catMovement.js";
 import { mixHex } from "./hours.js";
 
@@ -189,17 +189,19 @@ export function createStridePainter() {
     const head = (x: number, y: number, w: number, h: number, c: string) => put(cx + x, cy + y, w, h, c);
     const ear = (x: number, far: boolean) => {
       const dy = far ? snap(side * 0.5) : snap(lift * 0.3);
-      const bounds = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
+      const bounds = [1, 2.5, 3.5, 4.5, 5.5, 6];
       bounds.forEach((width, i) => {
-        const left = far ? x - width : x;
-        head(left, dy + i * 0.5, width, 0.5, outline);
-        if (i > 0) head(left + 0.5, dy + i * 0.5, width - 1, 0.5, far ? dark : fur);
-        if (i > 2 && i < 8) head(left + 1, dy + i * 0.5, width - 2, 0.5, pal.p);
+        const inset = i === 0 ? 0.5 : 0;
+        const left = far ? x - width - inset : x + inset;
+        const y = 1 + dy + i * 0.5;
+        head(left, y, width, 0.5, outline);
+        if (i > 0) head(left + 0.5, y, width - 1, 0.5, far ? dark : fur);
+        if (i > 1 && i < 5) head(left + 1, y, width - 2.5, 0.5, pal.p);
       });
     };
     ear(-6.5, false);
     ear(6.5 - side, true);
-    const widths = [5, 6.5, 7, 7, 7.5, 7.5, 7.5, 7.5, 7.5, 7.5, 7.5, 7, 7, 6.5, 6, 5, 3.5];
+    const widths = [5, 6.5, 7, 7.5, 7.5, 8, 8, 8, 8, 8, 8, 7.5, 7, 6.5, 6, 5, 3.5];
     widths.forEach((r, i) => {
       const y = 3.5 + i * 0.5;
       head(-r, y, r * 2, 0.5, outline);
@@ -225,25 +227,15 @@ export function createStridePainter() {
     if (tabby) for (const dx of [-2.5, 0, 2.5]) head(nose + dx - 0.5, 4, 1, dx === 0 ? 2 : 1.5, dark);
     for (const x of [-6.5, 5.5]) head(x, 7.5, 1.5, 0.5, dark);
     for (const sign of [-1, 1]) {
-      const ex = snap(nose + (sign === 1 ? 3.4 - side * 0.5 : -3.5)),
-        ey = 6;
-      if (!awake) {
-        head(ex - 1, ey + 1, 2, 0.5, outline);
-        head(ex - 1.5, ey + 1.5, 0.5, 0.5, outline);
-        head(ex + 1, ey + 1.5, 0.5, 0.5, outline);
-      } else {
-        head(ex - 1, ey, 2, 3, outline);
-        head(ex - 1.5, ey + 0.5, 3, 2, outline);
-        head(ex - 1, ey + 0.5, 2, 2, pal.e);
-        head(ex - 0.5 + (style.crossed ? -sign * 0.5 : snap(side * 0.5)), ey, 1.5, 2.5, outline);
-        head(ex - 0.5, ey + 0.5, 1, 0.5, "#fffbf3");
-        head(ex - 0.5, ey + 1, 0.5, 0.5, "#fffbf3");
-      }
-      head(ex - 1, ey + 3, 1.5, 0.5, pal.p);
+      const ex = snap(nose + (sign === 1 ? 3 - side * 0.5 : -3));
+      const gaze = style.crossed ? -sign : Math.round(side);
+      paintRoundEye(head, ex - 1.5, 5, pal, awake, gaze);
+      head(ex + (sign < 0 ? -3 : 1.5), 8, 1.5, 1, pal.p);
     }
     head(nose - 0.5, 8.5, 1.5, 0.5, pal.n);
     head(nose, 9, 0.5, 0.5, outline);
-    head(nose - 0.5, 9.5, 1.5, 0.5, outline);
+    head(nose - 1, 9.5, 1, 0.5, outline);
+    head(nose + 0.5, 9.5, 1, 0.5, outline);
 
     let x0 = Infinity,
       x1 = -Infinity,

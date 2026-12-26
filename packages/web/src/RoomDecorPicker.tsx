@@ -6,7 +6,7 @@ import { sceneFor, type Scene } from "./hours.js";
 import { roomArt } from "./roomArt.js";
 import { decorateScene, mugColors, ROOM_ART, ROOM_PALETTES, rugColors, rugPattern } from "./roomDecor.js";
 import d from "./RoomDecorPicker.module.css";
-import { mugPalette, rugSurface } from "./roomPolish.js";
+import { mugPalette, printPalette, rugSurface } from "./roomPolish.js";
 import { MUG } from "./sprites.js";
 import type { Clock, RoomDecor } from "./types.js";
 
@@ -28,7 +28,6 @@ const choices = {
   ],
 } as const;
 const labels = { rug: "Rug", art: "Wall print", mug: "Mug" };
-const frameColors = { w: "#4a3520", f: "#c69a63", h: "#cfe0e4", g: "#e2926f" };
 
 function RugPreview({ scene, decor }: { scene: Scene; decor: RoomDecor }) {
   const { body, edge } = rugColors(scene, decor);
@@ -58,6 +57,7 @@ export function RoomDecorPicker({
 }) {
   const light = sceneFor(clock);
   const scene = decorateScene(light, value);
+  const frameColors = printPalette(scene);
   return (
     <fieldset className={editor.section} disabled={disabled}>
       <legend className={s.srOnly}>The room</legend>

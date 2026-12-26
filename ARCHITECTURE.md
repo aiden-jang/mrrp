@@ -128,8 +128,14 @@ controls are part of the renderer's contract.
 `sprites.ts` retains logical pose bounds and facial landmarks. `catArt.ts` supplies the finer
 cat artwork, round eyes and replaceable palette; `roomArt.ts` selects it alongside the prop art.
 The eye painter shares pose landmarks across open eyes, tracking pupils, curved lids and the icon.
-`roomShell.ts` owns the extended surfaces, curtains and projected sunlight. `roomLighting.ts`
-paints the skyline, moon and lamp. `nameCall.ts` picks a response when a name is called so later
+`catIdle.ts` uses the frame clock to sequence greetings, gift reactions and idle movements.
+It compares the current and previous room signals locally. `catIdleArt.ts` paints each gesture
+on the same landmarks as the live coat. Touch, games and explicit reactions take priority.
+
+`roomShell.ts` owns the extended surfaces and projected sunlight. `keepsakes.ts` paints personal
+details from the age of the room and shared milestones. `roomLighting.ts` and `windowTrim.ts`
+paint the skyline, weather, curtains and lamp. `roomLife.ts` adds seasonal details, contact
+shadows and dust. `nameCall.ts` picks a response when a name is called so later
 mood changes leave a jump or stretch intact. `roomGeometry.ts`
 owns projection, prop bounds and viewport fitting. The wider viewport centers the existing
 interaction world; drawing and pointer coordinates use the same camera.

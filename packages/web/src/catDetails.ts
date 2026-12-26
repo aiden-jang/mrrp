@@ -51,18 +51,31 @@ export function curledTail(
   coat: Coat,
 ) {
   if (pose !== "sit" && pose !== "loaf" && pose !== "perk") return false;
-  const bend = x + (pose === "loaf" ? 12 : 9) + wag / 2;
-  const tip = x + 4 - curl;
-  // Keep the upper arc behind the haunch and tuck the cream tip under the paws.
-  p(x + 4, y - 5, bend - x - 3, 5, coat.w);
-  p(bend, y - 4, 2, 3, coat.w);
-  p(tip, y - 2, bend - tip + 1, 2.5, coat.w);
-  p(tip - 0.5, y - 1.5, 1, 1.5, coat.w);
-  p(x + 4, y - 4.5, bend - x - 3.5, 2, coat.f);
-  p(bend - 1, y - 3.5, 2.5, 2, coat.f);
-  p(tip, y - 1.5, bend - tip + 0.5, 1.5, coat.f);
-  p(bend - 0.5, y - 3, 2, 0.5, coat.d);
-  p(bend - 1, y - 1.5, 0.5, 1.5, coat.d);
-  p(tip, y - 1.5, 2, 1.5, coat.b);
+  const bend = x + (pose === "loaf" ? 11 : 9) + wag / 2;
+  const tip = x + (pose === "loaf" ? 4.5 : 3.5) - curl;
+  // Leave a notch of floor between the arch and the returning tip.
+  p(x + 4, y - 5.5, bend - x - 4, 3.5, coat.w);
+  p(bend - 1, y - 5, 2, 3.5, coat.w);
+  p(bend, y - 4.5, 1.5, 5, coat.w);
+  p(bend + 1, y - 4, 1, 4, coat.w);
+  p(bend + 2, y - 3.5, 0.5, 2.5, coat.w);
+  p(tip + 0.5, y - 1.5, bend - tip - 0.5, 3, coat.w);
+  p(tip, y - 1, bend - tip + 1, 2, coat.w);
+  p(tip - 0.5, y - 0.5, 1, 1, coat.w);
+  p(x + 4, y - 5, bend - x - 4, 2.5, coat.f);
+  p(bend - 1, y - 4.5, 2, 2.5, coat.f);
+  p(bend, y - 4, 1.5, 3.5, coat.f);
+  p(bend + 1, y - 3.5, 1, 2.5, coat.f);
+  p(bend - 0.5, y - 2, 1.5, 2, coat.f);
+  p(tip + 0.5, y - 1, bend - tip - 0.5, 2, coat.f);
+  p(bend - 1, y - 1.5, 2, 2, coat.f);
+  p(bend - 1.5, y - 5, 1, 1, coat.d);
+  p(bend - 1, y - 4, 1, 1, coat.d);
+  p(bend + 1, y - 3, 1, 1, coat.d);
+  p(bend - 1.5, y - 1, 1, 1, coat.d);
+  p(bend - 1, y, 1, 1, coat.d);
+  p(tip, y - 0.5, 3, 1, coat.b);
+  p(tip + 0.5, y - 1, 2, 2, coat.b);
+  p(tip + 2.5, y - 1, 0.5, 0.5, coat.b);
   return true;
 }
