@@ -13,7 +13,7 @@
     "capture:ui": "node scripts/capture-ui.mjs"
   },
   "dependencies": {
-    "@aidenjang/auth-client": "^0.2.0",
+    "@aidenjang/auth-client": "file:../../vendor/aidenjang-auth-client-0.3.0.tgz",
     "@mrrp/shared": "workspace:*",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"

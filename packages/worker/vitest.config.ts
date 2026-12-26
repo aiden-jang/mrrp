@@ -7,7 +7,10 @@ export default defineConfig({
   plugins: [
     cloudflareTest({
       wrangler: { configPath: "./wrangler.toml" },
-      miniflare: { bindings: { AUTH_URL: "http://127.0.0.1:1" } },
+      miniflare: {
+        bindings: { AUTH_URL: "http://127.0.0.1:1", APP_SESSIONS: "legacy" },
+        serviceBindings: { ACCOUNTS: async () => new Response(null, { status: 503 }) },
+      },
     }),
   ],
   test: {

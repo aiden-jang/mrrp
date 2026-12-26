@@ -12,7 +12,7 @@
     "deploy:assets": "wrangler deploy"
   },
   "dependencies": {
-    "@aidenjang/auth-client": "^0.2.0",
+    "@aidenjang/auth-client": "file:../../vendor/aidenjang-auth-client-0.3.0.tgz",
     "@mrrp/shared": "workspace:*",
     "hono": "^4.13.26"
   },

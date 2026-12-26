@@ -1,6 +1,7 @@
 import s from "./App.module.css";
 import d from "./RoomSettings.module.css";
 import { useId } from "react";
+import { ReturnSeat } from "./SeatAccountPanel.js";
 import type { SeatAccount } from "./useSeatAccount.js";
 
 export function SeatRecovery({ account }: { account: SeatAccount }) {
@@ -11,6 +12,7 @@ export function SeatRecovery({ account }: { account: SeatAccount }) {
     <section className={d.recover}>
       <h2>Both seats are taken.</h2>
       <p className={d.copy}>This room belongs to two people. You can still watch the cat.</p>
+      <ReturnSeat account={account} />
       <form
         aria-label="Recover your seat"
         className={d.fields}

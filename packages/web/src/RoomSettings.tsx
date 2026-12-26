@@ -1,6 +1,6 @@
-import { logoutUrl } from "@aidenjang/auth-client";
-import { useEffect, useRef, useState } from "react";
-import { doRelease, myToken, whoAmI, type SignedInAs } from "./api.js";
+import { SeatIdentity } from "./SeatAccountPanel.js";
+import { useRef, useState } from "react";
+import { doRelease, myToken } from "./api.js";
 import s from "./App.module.css";
 import { Icon } from "./RoomMarks.js";
 import { AUTH_URL } from "./config.js";
@@ -42,17 +42,7 @@ export function RoomSettings({
   const releasePending = useRef(false);
   const releaseTrigger = useRef<HTMLButtonElement>(null);
   const recovery = useRef<HTMLDetailsElement>(null);
-  const [me, setMe] = useState<SignedInAs | null>(null);
-  useEffect(() => {
-    let active = true;
-    void whoAmI().then((result) => {
-      if (active) setMe(result);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-  const { linking, linkError: linkErr, link } = account;
+  const [open, setOpen] = useState(false);
   const { typedName, setTypedName, ending, armed: leaveArmed, setArmed: setLeaveArmed } = exit;
   const release = async () => {
     if (releasePending.current) return;
@@ -74,6 +64,7 @@ export function RoomSettings({
       className={d.settings}
       id="room-account"
       onToggle={(event) => {
+        setOpen(event.currentTarget.open);
         if (event.currentTarget.open) return;
         if (recovery.current) recovery.current.open = false;
         setLeaveArmed(false);
@@ -104,35 +95,8 @@ export function RoomSettings({
               ? "Your seat is linked. Sign in on another device to come back to this room."
               : "Link your seat to come back on another device without a recovery code."}
           </p>
-          <div className={d.identity}>
-            <p role="status">
-              {me === null
-                ? "Checking your account…"
-                : me.unavailable
-                  ? "Couldn’t check your account. You can still use the room."
-                  : me.signedIn
-                    ? `Signed in${me.name ? ` as ${me.name}` : ""}`
-                    : "You can use the room without signing in."}
-            </p>
-            {me?.signedIn && (
-              <a className={d.link} href={logoutUrl(AUTH_URL, window.location.href)}>
-                Sign out
-              </a>
-            )}
-          </div>
-          <button className={s.btn} disabled={linking || me === null} onClick={() => void link(!view.linked)}>
-            {linking
-              ? "Updating your seat…"
-              : view.linked
-                ? "Take this seat off my account"
-                : me?.signedIn
-                  ? "Keep this seat on my account"
-                  : "Sign in to keep this seat"}
-          </button>
-          {linkErr && (
-            <p className={d.error} role="status">
-              {linkErr}
-            </p>
+          {open && (
+            <SeatIdentity account={account} action={view.linked ? "unlink" : "link"} seat={view.seat} />
           )}
           <details ref={recovery}>
             <summary>

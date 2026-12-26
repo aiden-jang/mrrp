@@ -3,6 +3,8 @@ import { forgetMe, lastCat } from "./api.js";
 import s from "./App.module.css";
 import { Cat } from "./Cat.js";
 import { RoomWordmark } from "./RoomChrome.js";
+import { ReturnSeat } from "./SeatAccountPanel.js";
+import type { SeatAccount } from "./useSeatAccount.js";
 import { Invitation } from "./Welcome.js";
 import { ChromeSync, DocTitle, FaviconSync } from "./RoomEffects.js";
 import { DOOR_CAT, DOOR_CLOCK, useDoorScene } from "./RoomLanding.js";
@@ -29,6 +31,7 @@ export function InvalidRoomLink() {
 }
 
 export function RoomFallback({
+  account,
   id,
   view,
   asking,
@@ -38,6 +41,7 @@ export function RoomFallback({
   onEnter,
   onRetry,
 }: {
+  account: SeatAccount;
   id: string;
   view: RoomView | null;
   asking: boolean;
@@ -74,7 +78,7 @@ export function RoomFallback({
     return (
       <main className={s.page} style={chromeFor(door) as React.CSSProperties}>
         <ChromeSync night={isNightChrome(door.sun)} />
-        <Invitation scene={door} onEnter={onEnter}>
+        <Invitation scene={door} onEnter={onEnter} recovery={<ReturnSeat account={account} />}>
           <Cat
             label="A pixel cat in a quiet room, waiting."
             look={DOOR_CAT}

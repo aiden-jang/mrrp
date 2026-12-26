@@ -70,15 +70,23 @@ function Entrance({
   );
 }
 
-export function Invitation({ scene, children, onEnter }: Preview & { onEnter: () => void }) {
+export function Invitation({
+  scene,
+  children,
+  onEnter,
+  recovery,
+}: Preview & { onEnter: () => void; recovery?: ReactNode }) {
   return (
     <Entrance
       scene={scene}
       invited
       actions={
-        <button type="button" className={`${s.btn} ${s.btnGo} ${w.enter}`} onClick={onEnter}>
-          Go in
-        </button>
+        <>
+          <button type="button" className={`${s.btn} ${s.btnGo} ${w.enter}`} onClick={onEnter}>
+            Go in
+          </button>
+          {recovery}
+        </>
       }
     >
       {children}

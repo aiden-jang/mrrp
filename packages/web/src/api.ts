@@ -26,22 +26,6 @@ async function goneFrom(r: Response): Promise<GoneError> {
   return new GoneError(body?.undoUntil ?? null);
 }
 
-export interface SignedInAs {
-  signedIn: boolean;
-  name: string | null;
-  unavailable?: boolean;
-}
-
-export async function whoAmI(): Promise<SignedInAs> {
-  try {
-    const r = await timed("/api/me");
-    if (!r.ok) return { signedIn: false, name: null, unavailable: true };
-    return (await r.json()) as SignedInAs;
-  } catch {
-    return { signedIn: false, name: null, unavailable: true };
-  }
-}
-
 /* A hang settles nothing, so no catch runs and a stale room sits on screen looking live. Under the
    shortest poll gap, so a timed-out read cannot overlap the next one. */
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -75,15 +59,6 @@ export async function send<K extends keyof Bodies>(
   } catch {
     throw new Error("Couldn’t confirm that change. Check your connection and try again.");
   }
-}
-
-export async function doLink(id: string, on: boolean): Promise<void> {
-  const r = await send(`/api/room/${id}/link`, { me: myToken(id), on });
-  if (r.status === 401) throw new Error("Sign in first.");
-  // Not "sign in first": she may well be signed in, and we could not reach the service to ask.
-  if (r.status === 503) throw new Error("Couldn’t check sign-in. Try again in a moment.");
-  if (r.status === 409) throw new Error("That account already has a seat in this room.");
-  if (!r.ok) throw new Error("Couldn’t save that change. Try again.");
 }
 
 export const lastRoom = {

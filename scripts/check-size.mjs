@@ -14,7 +14,7 @@ const MAX_STATE = 12;
  */
 const ALREADY_OVER = {
   "packages/web/src/Cat.tsx": { lines: 2639 },
-  "packages/worker/src/room.ts": { lines: 1358 },
+  "packages/worker/src/room.ts": { lines: 1352 },
   "packages/web/src/sprites.ts": { lines: 619 },
 };
 

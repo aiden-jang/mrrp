@@ -303,7 +303,9 @@ describe("a seat tied to an account", () => {
     await seat();
     await inRoom((r) => r.linkAccount(HER, ME, true));
 
-    const v = await inRoom((r) => r.view(NEW_PHONE, "Bea", ME));
+    const key = await inRoom((r) => r.accountSeat(NEW_PHONE, ME));
+    expect(key).toBe(HER);
+    const v = await inRoom((r) => r.view(key!, "Bea"));
     expect(v.youAreHer).toBe(true);
     expect(v.seat).toBe(HER);
     expect(v.linked).toBe(true);
@@ -311,7 +313,8 @@ describe("a seat tied to an account", () => {
 
   it("leaves somebody signed into no room here exactly where they were", async () => {
     await seat();
-    const v = await inRoom((r) => r.view(HIM, "Aiden", OTHER));
+    expect(await inRoom((r) => r.accountSeat(HIM, OTHER))).toBeNull();
+    const v = await inRoom((r) => r.view(HIM, "Aiden"));
     expect(v.youAreHer).toBe(false);
     expect(v.seat).toBe(HIM);
     expect(v.linked).toBe(false);
@@ -322,8 +325,7 @@ describe("a seat tied to an account", () => {
     expect(await inRoom((r) => r.linkAccount(HER, ME, true))).toBe(true);
     expect(await inRoom((r) => r.linkAccount(HIM, ME, true))).toBe(false);
 
-    const v = await inRoom((r) => r.view(NEW_PHONE, "x", ME));
-    expect(v.youAreHer).toBe(true);
+    expect(await inRoom((r) => r.accountSeat(NEW_PHONE, ME))).toBe(HER);
   });
 
   it("lets the two of them hold a seat each", async () => {
@@ -331,8 +333,10 @@ describe("a seat tied to an account", () => {
     expect(await inRoom((r) => r.linkAccount(HIM, ME, true))).toBe(true);
     expect(await inRoom((r) => r.linkAccount(HER, OTHER, true))).toBe(true);
 
-    expect((await inRoom((r) => r.view("newa", "x", ME))).youAreHer).toBe(false);
-    expect((await inRoom((r) => r.view("newb", "x", OTHER))).youAreHer).toBe(true);
+    expect(await inRoom((r) => r.accountSeat("newa", ME))).toBe(HIM);
+    expect(await inRoom((r) => r.accountSeat("newb", OTHER))).toBe(HER);
+    expect(await inRoom((r) => r.accountSeat(HIM, OTHER))).toBeNull();
+    expect(await inRoom((r) => r.linkAccount(HER, "another", true))).toBe(false);
   });
 
   it("gives a spectator nothing to tie", async () => {
@@ -345,7 +349,7 @@ describe("a seat tied to an account", () => {
     await inRoom((r) => r.linkAccount(HER, ME, true));
     expect(await inRoom((r) => r.linkAccount(HER, ME, false))).toBe(true);
 
-    expect((await inRoom((r) => r.view(NEW_PHONE, "x", ME))).youAreHer).toBe(false);
+    expect(await inRoom((r) => r.accountSeat(NEW_PHONE, ME))).toBeNull();
     expect((await inRoom((r) => r.view(HER, "Bea"))).youAreHer).toBe(true);
   });
 
@@ -355,7 +359,7 @@ describe("a seat tied to an account", () => {
 
     // Untying names an account, so someone else's must not be able to cut this one loose.
     expect(await inRoom((r) => r.linkAccount(HER, OTHER, false))).toBe(false);
-    expect((await inRoom((r) => r.view(NEW_PHONE, "x", ME))).youAreHer, "still hers").toBe(true);
+    expect(await inRoom((r) => r.accountSeat(NEW_PHONE, ME)), "still hers").toBe(HER);
   });
 });
 

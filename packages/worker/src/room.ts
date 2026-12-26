@@ -12,6 +12,7 @@ import {
   readHerDay,
   replaceSeat,
   touchSeat,
+  linkSeat,
   seatRoles,
   type SeatDay,
   type SeatPerson as Person,
@@ -158,11 +159,9 @@ interface Blanket {
 type Held = affection.Hold;
 
 export class Room extends DurableObject<Env> {
-  async view(me: string, name: string | null, account?: string | null): Promise<RoomView> {
+  async view(me: string, name: string | null): Promise<RoomView> {
     await this.guard();
-    const touched = await touchSeat(this.ctx.storage, me, name, account);
-    const { people, lastVisit } = touched;
-    me = touched.me;
+    const { people, lastVisit } = await touchSeat(this.ctx.storage, me, name);
     const now = Date.now();
 
     if (this.roles(people).him === me) {
@@ -599,20 +598,15 @@ export class Room extends DurableObject<Env> {
 
   async linkAccount(me: string, account: string, on: boolean): Promise<boolean> {
     await this.guard();
+    return linkSeat(this.ctx.storage, me, account, on);
+  }
+
+  async accountSeat(me: string, account: string): Promise<string | null> {
+    await this.guard();
     const people = (await this.ctx.storage.get<Record<string, Person>>("people")) ?? {};
     const { him, her } = this.roles(people);
-    if (!Object.hasOwn(people, me) || (me !== him && me !== her)) return false;
-
-    if (on) {
-      const taken = Object.entries(people).find(([token, p]) => p.account === account && token !== me);
-      if (taken) return false;
-      people[me]!.account = account;
-    } else {
-      if (people[me]!.account !== account) return false;
-      delete people[me]!.account;
-    }
-    await this.ctx.storage.put("people", people);
-    return true;
+    const match = [him, her].find((key) => key && people[key]?.account === account);
+    return match && (!people[me] || match === me) ? match : null;
   }
 
   private async found(): Promise<FoundLedger> {

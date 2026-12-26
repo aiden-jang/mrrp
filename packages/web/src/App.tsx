@@ -97,8 +97,7 @@ function RoomPage({ id }: { id: string }) {
   const { tidy, touchWindowLight, mugFell, petAt, strokes, sharePoke, stroke, act } = actions;
 
   const history = useRoomHistory(id, view, setView, setErr);
-  const account = useSeatAccount(id, load, view?.you != null && !view.linked);
-
+  const account = useSeatAccount(id, load);
   const exit = useRoomEnding(
     id,
     (undoUntil) => setGone({ undoUntil }),
@@ -122,6 +121,7 @@ function RoomPage({ id }: { id: string }) {
   if (gone || asking || !view || view.youLeft) {
     return (
       <RoomFallback
+        account={account}
         id={id}
         view={view}
         asking={asking}

@@ -4,11 +4,10 @@ import { touchRoutes } from "./touchRoutes.js";
 import { giftRoutes } from "./giftRoutes.js";
 import { seatRoutes } from "./seatRoutes.js";
 import { isSeatToken, ROOM_RE } from "./seatToken.js";
-import { accountOf } from "./accountOf.js";
+import { accountRoutes } from "./accountRoutes.js";
 import { handleAnalytics } from "../../../analytics/worker.js";
 import { roomSetupRoutes } from "./roomSetupRoutes.js";
 import { Hono, type Context, type Next } from "hono";
-import { resolveSession } from "@aidenjang/auth-client";
 import type { CatAct, Mood, Treat, Untrusted } from "./types.js";
 import { CAT_GESTURE_ACTIONS, TREATS } from "./types.js";
 import type { Tally, TallyKey } from "./remembers.js";
@@ -42,15 +41,6 @@ app.onError(async (err, c) => {
 app.all("/api/analytics", (c) => handleAnalytics(c.req.raw, c.env));
 
 app.get("/api/health", (c) => c.json({ ok: true }));
-
-// Same-origin on purpose: only this Worker may forward the auth cookie.
-app.get("/api/me", async (c) => {
-  // An outage reads as signed out here on purpose: the anonymous app is the honest degraded
-  // state. Linking a seat is the route that has to tell them apart.
-  const session = await resolveSession(c.req.raw, c.env.AUTH_URL);
-  const user = session.state === "signed-in" ? session.user : null;
-  return c.json({ signedIn: !!user, name: user?.displayName ?? null });
-});
 
 // Pass socket upgrades through to the Durable Object without rebuilding the 101 response.
 app.get("/api/room/:id/live", async (c) => {
@@ -108,9 +98,7 @@ app.get("/api/room/:id", async (c) => {
   const id = c.req.param("id");
   const me = c.req.query("me") ?? "";
   if (!ROOM_RE.test(id) || !isSeatToken(me)) return c.json({ error: "bad request" }, 400);
-  const account = await accountOf(c.req.raw, c.env);
-  const who = account.state === "signed-in" ? account.id : null;
-  return c.json(await room(c.env, id).view(me, c.req.query("name") ?? null, who));
+  return c.json(await room(c.env, id).view(me, c.req.query("name") ?? null));
 });
 
 app.post("/api/room/:id/heract", async (c) => {
@@ -193,23 +181,7 @@ app.post("/api/room/:id/tell", async (c) => {
   return c.json(await room(c.env, id).tell(body.me, body.mood as Mood));
 });
 
-app.post("/api/room/:id/link", async (c) => {
-  const id = c.req.param("id");
-  const body = ((await c.req.json().catch(() => null)) ?? {}) as Untrusted<"link">;
-  const me = typeof body.me === "string" ? body.me : "";
-  if (!ROOM_RE.test(id) || !isSeatToken(me)) return c.json({ error: "bad request" }, 400);
-
-  const account = await accountOf(c.req.raw, c.env);
-  if (account.state === "unavailable") {
-    return c.json({ error: "sign-in is having a moment. try again in a bit." }, 503, {
-      "Retry-After": "30",
-    });
-  }
-  if (account.state === "signed-out") return c.json({ error: "not signed in" }, 401);
-
-  const ok = await room(c.env, id).linkAccount(me, account.id, body.on !== false);
-  return ok ? c.json({ ok: true }) : c.json({ error: "that account already has a seat here" }, 409);
-});
+app.route("/", accountRoutes);
 
 // Gate on the local binding, not the hostname: Wrangler rewrites local request URLs.
 app.post("/api/room/:id/age", async (c) => {

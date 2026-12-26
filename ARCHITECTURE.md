@@ -96,7 +96,11 @@ that would disappear on the next full-page navigation.
 Room pages are keyed by room ID. Delayed reads can apply only while their owner is mounted
 and no newer read, live snapshot, or action update has superseded them. Live sockets ignore
 disposed callbacks and malformed messages, and reuse a connection that is still opening.
-Account-link resumption belongs to `useSeatAccount.ts`, including blocked session-storage feedback.
+Room loading and sockets rely on the local seat key. Signing in never selects a seat.
+`SeatAccountPanel.tsx` shows the current account and asks for confirmation before linking,
+unlinking or restoring. `seatAccount.ts` keeps private destinations on the mrrp host.
+The Worker resolves identity again before any of these actions. The Durable Object
+checks the seat owner and prevents an existing link from being overwritten.
 
 Sharing coalesces pending requests and ignores work that finishes after cleanup.
 Failed link sharing keeps selectable text visible. Replies and gift messages preserve drafts

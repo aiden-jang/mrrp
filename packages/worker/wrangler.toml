@@ -23,12 +23,24 @@ new_sqlite_classes = ["Room"]
 # Sign-in remembers seats; existing private-link access also works when Accounts is unavailable.
 [vars]
 AUTH_URL = "https://accounts.aidenjang.com"
+APP_SESSIONS = "legacy"
 
 # WEATHER_URL is configurable so tests can disable external weather requests.
 WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
 
+[[services]]
+binding = "ACCOUNTS"
+service = "aidenjang-auth"
+entrypoint = "MrrpSessions"
+
+[[ratelimits]]
+name = "AUTH_LIMITER"
+namespace_id = "9002"
+simple = { limit = 30, period = 60 }
+
 [observability]
 enabled = true
+redact_query_string = true
 
 # Custom domain. Requires the aidenjang.com zone on this Cloudflare account; provisioned on deploy.
 [[routes]]

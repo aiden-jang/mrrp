@@ -197,7 +197,7 @@ export interface Bodies {
   play: { me: string; command: PlayCommand };
   leave: { me: string };
   leaveout: { me: string; treat: Treat };
-  link: { me: string; on: boolean };
+  link: { me: string; action: "link" | "unlink" | "restore"; confirmation: string };
   notes: { me: string; notes: string[] };
   ourday: { me: string; month?: number; day?: number; label: string };
   poke: { me: string; what: string };

@@ -121,9 +121,28 @@
   color: var(--ink);
 }
 
-.account > button {
-  width: 100%;
-  margin-bottom: 5px;
+.accountActions {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block: 4px 10px;
+  text-align: start;
+}
+
+.accountActions button.link {
+  background: none;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.returnSeat summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  padding-block: 12px;
 }
 
 .access {

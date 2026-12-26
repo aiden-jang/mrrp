@@ -46,22 +46,33 @@ async function fingerprint(token: string): Promise<string> {
   return [...new Uint8Array(bytes)].map((n) => n.toString(16).padStart(2, "0")).join("");
 }
 
-export async function touchSeat(
-  storage: DurableObjectStorage,
-  requested: string,
-  name: string | null,
-  account?: string | null,
-) {
-  const key = `revoked:${await fingerprint(requested)}`;
+export async function linkSeat(storage: DurableObjectStorage, me: string, account: string, on: boolean) {
+  return storage.transaction(async (txn) => {
+    const people = (await txn.get<Record<string, SeatPerson>>("people")) ?? {};
+    const { him, her } = seatRoles(people);
+    const seat = people[me];
+    if (!seat || (him !== me && her !== me)) return false;
+    if (on) {
+      if (seat.account && seat.account !== account) return false;
+      if (Object.entries(people).some(([token, p]) => token !== me && p.account === account)) return false;
+      seat.account = account;
+    } else {
+      if (seat.account !== account) return false;
+      delete seat.account;
+    }
+    await txn.put("people", people);
+    return true;
+  });
+}
+
+export async function touchSeat(storage: DurableObjectStorage, me: string, name: string | null) {
+  const key = `revoked:${await fingerprint(me)}`;
   return storage.transaction(async (transaction) => {
     const people = (await transaction.get<Record<string, SeatPerson>>("people")) ?? {};
-    const bound = account ? Object.keys(people).find((t) => people[t]?.account === account) : undefined;
-    const me = bound ?? requested;
     const lastVisit = people[me]?.lastSeen;
     const blocked =
-      !bound &&
-      ((await transaction.get(key)) !== undefined ||
-        ((await transaction.get<string[]>("left")) ?? []).includes(me));
+      (await transaction.get(key)) !== undefined ||
+      ((await transaction.get<string[]>("left")) ?? []).includes(me);
     const now = Date.now();
     if (!people[me] && !blocked && Object.keys(people).length < 2) {
       const firstSeen = Math.max(now, ...Object.values(people).map((p) => p.firstSeen + 1));
@@ -78,7 +89,7 @@ export async function touchSeat(
       people[me].visits += 1;
       await transaction.put("people", people);
     }
-    return { people, me, lastVisit };
+    return { people, lastVisit };
   });
 }
 

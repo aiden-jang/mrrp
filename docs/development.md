@@ -49,6 +49,29 @@ prevents claiming a seat that would be lost on reload.
 the native share sheet separately. Cancelling it should leave downloads alone. Check that
 a failed invitation copy leaves a selectable link and a retry.
 
+## Account sessions
+
+The mrrp maintainer owns the cutover. Deploy SDK 0.3.0 and the `ACCOUNTS` service binding
+to the `MrrpSessions` entrypoint on `aidenjang-auth` with `APP_SESSIONS = "legacy"` first.
+The baseline before this migration is `bb3579ed`. Record the verified dual-mode revision,
+flag and smoke result in the release log before changing the flag to `"isolated"`.
+In isolated mode the Worker uses only `__Host-mrrp-session`. Invalid configuration
+or an unavailable binding blocks account actions. Ordinary room visits, recovery codes
+and socket reconnects continue with the local browser key.
+
+Use two disposable accounts and separate browsers. Confirm an anonymous invitation can
+still be accepted, then link one seat through **Room & account**. Open the invitation on
+another browser and use **Return to a linked seat** before joining. Check that changing
+accounts before confirmation cannot link, remove or restore another person’s seat.
+Confirm local logout leaves the room key working. Confirm global logout from Accounts
+invalidates the app session. Neither flow should send a room link to Accounts.
+
+If a check fails, pause rollout and deploy the last verified dual-mode revision.
+Keep isolated mode during outages. A deliberate switch back to legacy mode can reveal
+a different signed-in account or restore a prior login. Recheck identity and confirm
+the intended ownership before linking again. Never retry a refused app session using
+the shared cookie.
+
 ## Deployment
 
 One Cloudflare Worker serves the app and API. CI deploys the verified web artifact on

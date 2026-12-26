@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { whoAmI, signOut, manageSeat } from "./seatAccount.js";
 import { doRelease } from "./api.js";
 import { RoomSettings, RoomSettingsLink } from "./RoomSettings.js";
 import type { RoomView } from "./types.js";
@@ -9,12 +10,28 @@ import { useRoomEnding } from "./useRoomEnding.js";
 import { useSeatAccount } from "./useSeatAccount.js";
 
 vi.mock("./api.js", () => ({
-  whoAmI: async () => ({ signedIn: true, name: "Sam" }),
+  doRecover: vi.fn(),
   myToken: () => "test",
   doRelease: vi.fn(),
 }));
 
-afterEach(cleanup);
+const identity = {
+  signedIn: true,
+  mode: "isolated",
+  name: "Sam",
+  hint: "s•••@example.test",
+  confirmation: "a".repeat(64),
+} as const;
+vi.mock("./seatAccount.js", () => ({
+  whoAmI: vi.fn(async () => identity),
+  signOut: vi.fn(),
+  manageSeat: vi.fn(),
+}));
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
 
 function Settings({ cat }: { cat: boolean }) {
   const view = {
@@ -22,6 +39,7 @@ function Settings({ cat }: { cat: boolean }) {
     them: cat ? "Sam" : "Bean",
     cat: { name: "Bean" },
     youAreHer: cat,
+    seat: "this-seat",
     recoveryCode: "xxxx-xxxx-xxxx",
   } as RoomView;
   const reload = vi.fn();
@@ -99,4 +117,33 @@ it("keeps a private date draft through disclosure changes and separates leaving 
   fireEvent.click(screen.getByText("leave this room"));
   fireEvent.click(screen.getByRole("button", { name: "Leave this room" }));
   expect(screen.getByRole("button", { name: "Yes, take my side out of it" })).toBeTruthy();
+});
+
+it("never links on sign-in return and requires a fresh choice on an account change", async () => {
+  sessionStorage.setItem("mrrp:finish-link", "room");
+  await openSettings();
+  expect(manageSeat).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Link this seat" }));
+  expect(manageSeat).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "Confirm link" })).toBeTruthy();
+  vi.mocked(whoAmI).mockResolvedValueOnce({ ...identity, name: "Pat", confirmation: "b".repeat(64) });
+  fireEvent.focus(window);
+  await screen.findByText("Signed in as Pat");
+  expect(screen.queryByRole("button", { name: "Confirm link" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Link this seat" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm link" }));
+  await waitFor(() => expect(manageSeat).toHaveBeenCalledWith("room", "link", "b".repeat(64), "this-seat"));
+  sessionStorage.clear();
+});
+
+it("keeps sign-out scopes separate and rechecks identity after local logout", async () => {
+  await openSettings();
+  expect(screen.getByRole("link", { name: "Sign out of Accounts and apps" }).getAttribute("href")).toMatch(
+    /\/logout$/,
+  );
+  vi.mocked(whoAmI).mockResolvedValueOnce({ signedIn: false, mode: "isolated" });
+  fireEvent.click(screen.getByRole("button", { name: "Sign out of mrrp" }));
+  await screen.findByRole("button", { name: "Sign in to mrrp" });
+  expect(signOut).toHaveBeenCalledOnce();
+  expect(manageSeat).not.toHaveBeenCalled();
 });
