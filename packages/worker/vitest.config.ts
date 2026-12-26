@@ -11,6 +11,8 @@ export default defineConfig({
     }),
   ],
   test: {
+    // Limit simultaneous workerd instances so contact windows do not expire under test load.
+    maxWorkers: 2,
     /* Ten seconds rather than Vitest's five. These are round trips through a real Durable Object. */
     testTimeout: 10_000,
   },

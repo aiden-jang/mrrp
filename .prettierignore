@@ -8,3 +8,7 @@ docs/art
 # Playwright artefacts
 test-results/
 playwright-report/
+
+# Windows may check these symlinks out as the bare path to CONVENTIONS.md.
+/AGENTS.md
+/CLAUDE.md

@@ -50,7 +50,7 @@ const known = (name) => new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\
 for (const doc of DOCS) {
   // Per document: a stray fence in one must not change how the next one is read.
   let fenced = false;
-  const lines = readFileSync(doc, "utf8").split("\n");
+  const lines = readFileSync(doc, "utf8").split(/\r?\n/);
   const frontmatterEnd = lines[0] === "---" ? lines.findIndex((line, i) => i > 0 && line === "---") : -1;
   if (lines[0] === "---" && frontmatterEnd < 1) problems.push(`${doc}: YAML frontmatter is not closed`);
   lines.forEach((line, i) => {
