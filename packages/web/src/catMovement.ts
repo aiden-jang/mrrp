@@ -27,8 +27,11 @@ export function moveCat(current: number, target: number, elapsed: number, fast: 
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
+export const STRIDE = 12;
+
 export function createWalk() {
   let heading = 0;
+  let angle = 0;
   let step = 0;
   return (
     current: number,
@@ -37,24 +40,31 @@ export function createWalk() {
     mode: "walk" | "hurry" | "chase" | "call" | "still",
   ) => {
     if (mode === "still" || mode === "chase" || target === current) {
-      heading = step = 0;
+      heading = angle = step = 0;
       const x = mode === "chase" ? moveCat(current, target, elapsed, true) : target;
       return { x, yaw: 0, step, pace: 0, lift: 0 };
     }
     const direction = Math.sign(target - current);
     const turn = mode === "hurry" ? 130 : 235;
     const dt = Math.min(250, elapsed);
-    const start = heading * direction;
-    const end = Math.min(1, start + dt / turn);
+    const rotation = dt / turn;
+    const start = Math.max(-angle, heading * direction);
+    const end = Math.min(1, start + rotation);
     heading = direction * end;
     // Her paws pivot in place before the first step in the opposite direction.
     const push = (n: number) => (n <= 0 ? 0 : n < 1 ? (n * n) / 2 : n - 0.5);
-    const moving = (push(start + dt / turn) - push(start)) * turn;
+    const moving = (push(start + rotation) - push(start)) * turn;
     const x = mode === "call" ? target : moveCat(current, target, moving, false, mode === "hurry" ? 58 : 24);
-    step = (step + Math.abs(x - current) / 12) % 1;
-    const brake = clamp(Math.abs((mode === "call" ? 50 : target) - x) / 4);
-    const pace = clamp(end) * Math.sqrt(brake);
-    const yaw = Math.sin((heading * Math.PI) / 2) * (start < 0 ? 1 : brake);
+    step = (step + Math.abs(x - current) / STRIDE) % 1;
+    // A call supplies an eased position each frame. She still turns to face us at room centre.
+    const remaining = Math.abs((mode === "call" ? 50 : target) - x);
+    // Unwind the full head lead over the last stride and a little more. Even the
+    // steepest part of the turn then gives back less than one cell per cell walked.
+    const desired = end < 0 ? -end : Math.min(end, remaining / 15);
+    // Moving the target mid-stride should take the same time to turn as a reversal.
+    angle = Math.max(angle - rotation, Math.min(angle + rotation, desired));
+    const yaw = Math.sign(heading) * angle ** 2 * (3 - 2 * angle);
+    const pace = Math.abs(end) * Math.sqrt(clamp(remaining / 4));
     const lift = start < 0 ? 1.5 * Math.sin(Math.PI * Math.abs(end)) : 0;
     return { x, yaw, step, pace, lift };
   };

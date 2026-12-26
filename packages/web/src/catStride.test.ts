@@ -68,6 +68,25 @@ describe("travel and turning", () => {
     expect(move(back.x, 40, 16, "still")).toEqual({ x: 40, step: 0, yaw: 0, pace: 0, lift: 0 });
   });
 
+  it("continues a partial turn when the destination changes during braking", () => {
+    const move = createWalk();
+    const first = move(30, 40, 235, "walk");
+    expect(first.yaw).toBeGreaterThan(0);
+    expect(first.yaw).toBeLessThan(1);
+    const back = move(first.x, 20, 16, "walk");
+    expect(back.yaw).toBeLessThan(first.yaw);
+    expect(back.yaw).toBeGreaterThan(0);
+    expect(back.x).toBe(first.x);
+  });
+
+  it("turns gradually when a new target is just ahead of her paws", () => {
+    const move = createWalk();
+    const first = move(30, 70, 235, "walk");
+    const closer = move(first.x, first.x + 2, 16, "walk");
+    expect(closer.yaw).toBeGreaterThan(0.9);
+    expect(closer.yaw).toBeLessThan(first.yaw);
+  });
+
   it("reaches the mug from the opposite wall before it falls", () => {
     const move = createWalk();
     let x = boundCatTarget(200);
@@ -99,6 +118,45 @@ describe("the walking silhouette", () => {
     expect(area(palette.e)).toBe(7);
     expect(area(palette.h)).toBe(2.5);
     expect(draw(frame, { awake: false }).marks.some((m) => m.color === palette.e)).toBe(false);
+  });
+
+  it.each([-1, 1])("keeps the muzzle moving forward as she settles facing %i", (direction) => {
+    const move = createWalk();
+    const target = 50 + direction * 20;
+    let x = 50 - direction * 20;
+    let nose = x - 0.75;
+    for (let frame = 0; frame < 90 && x !== target; frame++) {
+      const stride = move(x, target, 1000 / 30, "walk");
+      const { box } = draw(stride);
+      expect((box.noseX - nose) * direction).toBeGreaterThanOrEqual(0);
+      nose = box.noseX;
+      x = stride.x;
+    }
+    expect(x).toBe(target);
+    expect(nose).toBe(target - 0.75);
+  });
+
+  it.each([-1, 1])("holds each planted paw on the same floorboard while travelling %i", (yaw) => {
+    for (const front of [false, true]) {
+      const contacts = new Set<number>();
+      for (let frame = 0; frame < 15; frame++) {
+        const step = (front ? 0.25 : 0) + 0.04 + frame * 0.032;
+        const x = 44.1 + yaw * step * 12;
+        const { marks } = draw({ x, yaw, step, pace: 1, lift: 0 });
+        const pad = marks.find(
+          (m) => m.color === palette.b && m.y === 65.5 && (m.x + m.w / 2 - x) * yaw > 0 === front,
+        );
+        expect(pad).toBeDefined();
+        contacts.add(pad!.x + pad!.w / 2);
+      }
+      expect(contacts.size).toBe(1);
+    }
+  });
+
+  it("keeps the seated forehead shading on coats without body stripes", () => {
+    const stride = { x: 50, yaw: 1, step: 0.2, pace: 1, lift: 0 };
+    const { marks, box } = draw(stride, { tabby: false });
+    expect(marks.some((m) => m.color === palette.d && m.y === box.noseY - 5.75 && m.x > stride.x)).toBe(true);
   });
 
   it("plants paws on the floor as the opposite pair lifts", () => {

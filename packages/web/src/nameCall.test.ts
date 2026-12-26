@@ -44,6 +44,16 @@ it("perks up, eases in from either side, and closes her eyes for a beat", () => 
   }
 });
 
+it("answers in place when the caller is already beside her", () => {
+  for (const from of [49.8, 50, 50.2]) {
+    const alert = { ...callAt(9, null), from };
+    expect(moment(alert, 940)).toMatchObject({ pose: "perk", lift: 0 });
+    expect(moment(alert, 2750)).toMatchObject({ pose: "sit", eyesClosed: true, rise: 3 });
+    expect(moment({ ...callAt(23, null), from }, 1525)).toMatchObject({ pose: "loaf", lift: 0 });
+    expect(moment({ ...callAt(9, "bored"), from }, 530)?.pose).toBe("pounce");
+  }
+});
+
 it("arcs up to pounce, lands on her paws and sits", () => {
   const call = callAt(9, "bored");
   expect(moment(call, 180)).toMatchObject({ x: 74, pose: "perk", lift: 0 });

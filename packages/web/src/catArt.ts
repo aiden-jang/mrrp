@@ -4,7 +4,7 @@ import { POSES, TAIL, type Pose, type Sprite } from "./sprites.js";
 import { eyeHighlights } from "./overlays.js";
 
 // prettier-ignore
-const HEAD = [
+export const CAT_HEAD = [
   "....ww.....................ww....",
   "...wffwww...............wwwffw...",
   "...wfffffww...........wwfffffw...",
@@ -234,7 +234,7 @@ const bodies = new Map([
 ]);
 
 // The perk sprite has an extra row above the eyes. Stretch only the ears.
-const ALERT = [...HEAD.slice(0, 3), HEAD[2]!, HEAD[2]!, ...HEAD.slice(3)];
+const ALERT = [...CAT_HEAD.slice(0, 3), CAT_HEAD[2]!, CAT_HEAD[2]!, ...CAT_HEAD.slice(3)];
 
 function stamp(cells: string[][], rows: string[], x: number, y: number) {
   for (const [i, row] of rows.entries()) {
@@ -251,9 +251,9 @@ export function catArtwork(sprite: Sprite): PixelArt | null {
   const cells = grid(sprite.w * 2, sprite.h * 2);
   const nose = sprite.rows.findIndex((row) => row.includes("nn"));
   const left = (sprite.rows[nose]!.indexOf("nn") + 1) * 2 - 16;
-  const head = sprite === POSES.perk ? ALERT : HEAD;
+  const head = sprite === POSES.perk ? ALERT : CAT_HEAD;
   stamp(cells, body, 0, cells.length - body.length);
-  stamp(cells, head, left, (nose - 8) * 2 + HEAD.length - head.length);
+  stamp(cells, head, left, (nose - 8) * 2 + CAT_HEAD.length - head.length);
   return pixels(cells, 0.5, sprite.ox, sprite.oy);
 }
 

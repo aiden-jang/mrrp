@@ -36,6 +36,7 @@ export function nameCallAt(call: NameCall | null, now: number, target: number, r
   let pose: Pose;
   let lift = 0;
   if (progress === 0) pose = sleepy ? "stretch" : "perk";
+  else if (progress < 1 && !playful && Math.abs(target - call.from) < 0.5) pose = sleepy ? "loaf" : "perk";
   else if (progress < 1) {
     pose = playful ? "pounce" : "walk";
     lift = playful

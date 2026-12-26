@@ -27,8 +27,10 @@ Movement uses a 100 by 80 world. Most art uses half-cell details, and
 the room without stretching it. A very short landscape window uses the coarse grid so the
 entrance controls remain visible. Postcards preserve the captured scene's proportions.
 
-During a walk, `catMovement.ts` advances the stride with distance. `catStride.ts` paints the
-paws, body, tail and face together and returns the silhouette bounds for touch and light.
+During a walk, `catMovement.ts` advances the stride with distance and turns the head back
+toward the viewer as the cat slows. `catStride.ts` plants the paws in room coordinates before
+snapping to the half-cell grid. It shares the seated head artwork and returns the painted
+silhouette and nose position for touch and light.
 Reduced motion skips the stride. `roomPhoto.ts` crops the clean canvas around the cat
 and indexes its colors so a portrait retains the original pose, coat and room light.
 
