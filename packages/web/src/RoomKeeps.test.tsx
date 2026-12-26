@@ -131,8 +131,17 @@ it("waters through either control, announces confirmed growth and does not grow 
   act(() => vi.advanceTimersByTime(5000));
   ui.rerender(show({ flowers: 9, by: "them" }));
   expect(screen.getByRole("status").textContent).toBe("Sam watered. All nine flowers are open.");
-  expect(button.getAttribute("aria-disabled")).toBe("true");
+  expect(button.getAttribute("aria-disabled")).toBe("false");
+  expect(button.textContent).toBe("Shake a petal loose");
+  expect(document.getElementById(button.getAttribute("aria-describedby")!)?.textContent).toContain(
+    "just for you",
+  );
+  const petal = vi.fn();
+  window.addEventListener("mrrp:petal", petal);
   fireEvent.click(button);
+  fireEvent.click(button);
+  window.removeEventListener("mrrp:petal", petal);
+  expect(petal).toHaveBeenCalledTimes(2);
   expect(save).toHaveBeenCalledTimes(2);
 });
 

@@ -180,6 +180,8 @@ describe("the hour she comes to expect him", () => {
     const learned = (await view(HIM)).expectAt;
     expect(learned).not.toBeNull();
     expect(learned!).toBeLessThan(17.5);
+    expect((await view(HER)).expectAt).toBeNull();
+    expect((await view(STRANGER)).expectAt).toBeNull();
   });
 
   it("watches him and not her", async () => {

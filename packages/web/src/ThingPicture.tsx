@@ -64,7 +64,7 @@ export function ThingPicture({ item, view, scene }: { item: string; view: RoomVi
     case "door":
       return <EditorSprite rows={roomArt(DOOR).rows} colors={doorPalette(scene)} />;
     case "plant": {
-      const { leaf } = seasonalPlantColors(seasonFor(new Date()));
+      const { leaf } = seasonalPlantColors(seasonFor(new Date(), view.clock?.tz));
       return <EditorSprite rows={roomArt(PLANT).rows} colors={plantPalette(scene, leaf)} />;
     }
     case "bed":

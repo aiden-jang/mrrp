@@ -31,6 +31,16 @@ memoryRoutes.get("/api/room/:id/album", async (c) => {
   return page ? c.json(page) : c.json({ error: "not yours" }, 403);
 });
 
+memoryRoutes.get("/api/room/:id/look-back", async (c) => {
+  const id = c.req.param("id"),
+    me = c.req.query("me"),
+    ref = c.req.query("ref");
+  if (!ROOM_RE.test(id) || !isSeatToken(me) || (ref !== undefined && !/^[a-z0-9:-]{1,90}$/.test(ref)))
+    return c.json({ error: "bad request" }, 400);
+  const result = await room(c.env, id).lookBack(me, ref);
+  return result === "denied" ? c.json({ error: "not yours" }, 403) : c.json(result);
+});
+
 memoryRoutes.post("/api/room/:id/memory", async (c) => {
   const id = c.req.param("id");
   const body = (await c.req.json().catch(() => null)) as Untrusted<"memory"> | null;

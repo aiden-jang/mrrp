@@ -3,20 +3,35 @@ import { seatRoles, type SeatPerson } from "./seatAccess.js";
 import { isGiftId, type KeptGift } from "./gifts.js";
 import { findGift, keepsKey, latestGift } from "./keepsakes.js";
 import { active } from "./roomPlay.js";
-import type { GiftKeepsake, MemoryCommand, RoomView } from "./types.js";
+import { RUG_MOTIFS, type GiftKeepsake, type MemoryCommand, type RoomView, type RugMotif } from "./types.js";
 
 type KeepCommand = Exclude<MemoryCommand, { kind: "hang" }>;
-type KeepsView = Pick<RoomView, "displayGift" | "garden" | "duet">;
+type KeepsView = Pick<RoomView, "displayGift" | "garden" | "duet" | "stitches">;
+type Slot = { motif: RugMotif | null; revision: number };
 
-interface StoredKeeps {
+export interface StoredKeeps {
+  pair?: string;
+  cat?: Slot;
+  companion?: Slot;
   displayGift?: GiftKeepsake;
   garden?: { flowers: number; wateredByHer: boolean };
-  duet?: { round: string; notes: number[]; herFirst: boolean };
+  duet?: { round: string; notes: number[]; herFirst: boolean; at?: number };
 }
 
 export function isKeepCommand(value: unknown): value is KeepCommand {
   if (!value || typeof value !== "object") return false;
   const command = value as Partial<KeepCommand>;
+  if (command.kind === "stitch") {
+    return (
+      Object.keys(value).length === 4 &&
+      (command.motif === null || (!!command.motif && RUG_MOTIFS.includes(command.motif))) &&
+      typeof command.pair === "string" &&
+      (command.pair === "initial" || /^[a-f0-9-]{36}$/.test(command.pair)) &&
+      typeof command.revision === "number" &&
+      Number.isSafeInteger(command.revision) &&
+      command.revision >= 0
+    );
+  }
   if (command.kind === "display") {
     return (
       isGiftId(command.id) &&
@@ -41,7 +56,15 @@ async function keep(
   if (!her || !isKeepCommand(command)) return false;
   const key = keepsKey(her);
   const saved = (await txn.get<StoredKeeps>(key)) ?? {};
-  if (command.kind === "display") {
+  if (command.kind === "stitch") {
+    if ((saved.pair ?? "initial") !== command.pair) return false;
+    const owner = asHer ? "cat" : "companion";
+    const slot = saved[owner];
+    const revision = slot?.revision ?? 0;
+    if ((slot?.motif ?? null) === command.motif) return true;
+    if (revision !== command.revision) return false;
+    saved[owner] = { motif: command.motif, revision: revision + 1 };
+  } else if (command.kind === "display") {
     const item = await findGift(txn, her, command);
     if (!item) return false;
     saved.displayGift = item;
@@ -57,7 +80,13 @@ async function keep(
       game.answer.length !== 3
     )
       return false;
-    saved.duet = { round: game.id, notes: [...game.melody, ...game.answer], herFirst: game.first === "her" };
+    if (saved.duet?.round === game.id) return true;
+    saved.duet = {
+      round: game.id,
+      notes: [...game.melody, ...game.answer],
+      herFirst: game.first === "her",
+      at: Date.now(),
+    };
   }
   await txn.put(key, saved);
   return true;
@@ -71,9 +100,16 @@ export async function keepsView(
   if (!her) return { displayGift: null, garden: null, duet: null };
   const key = keepsKey(her);
   const values = await storage.get([key, "giftKept"]);
-  const { displayGift, garden, duet } = (values.get(key) as StoredKeeps | undefined) ?? {};
+  const { displayGift, garden, duet, cat, companion, pair } =
+    (values.get(key) as StoredKeeps | undefined) ?? {};
   const relative = (hers: boolean) => (hers === asHer ? "you" : "them");
   return {
+    stitches: {
+      pair: pair ?? "initial",
+      revision: (asHer ? cat : companion)?.revision ?? 0,
+      cat: cat?.motif ?? null,
+      companion: companion?.motif ?? null,
+    },
     displayGift: displayGift ?? latestGift(values.get("giftKept") as KeptGift | undefined, her),
     garden: garden ? { flowers: garden.flowers, by: relative(garden.wateredByHer) } : null,
     duet: duet ? { round: duet.round, notes: duet.notes, first: relative(duet.herFirst) } : null,

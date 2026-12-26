@@ -1,5 +1,6 @@
-import { mixHex, type Scene } from "./hours.js";
-import { lightMode, type Paint } from "./roomLighting.js";
+import { fade, mixHex, type Scene } from "./hours.js";
+import { lightMode, shaft, type Paint } from "./roomLighting.js";
+import type { WeatherFrame } from "./roomWeather.js";
 import { seasonalPlantColors, type Season } from "./season.js";
 import type { Sprite } from "./sprites.js";
 
@@ -106,30 +107,70 @@ export const poolScale = (scene: Scene) =>
   scene.lightPhase === "golden" ? 1.14 : scene.lightPhase === "dawn" ? 0.72 : 1;
 
 // Transparent panes let the same patch of light cross the rug, its stitching and the floorboards.
-export function sunlight(p: Paint, scene: Scene, beam: number, window: number, dull: boolean) {
+function reflectedLight(p: Paint, weather: WeatherFrame, night: boolean, beam: number) {
+  const { cloud, wet, snow, time } = weather;
+  if (cloud && !night) {
+    const diffuse = fade("#ffedb619", cloud);
+    for (let band = 0; band < 4; band++) {
+      const inset = band * 4;
+      p(half(beam * 0.36) + 14 + inset, 51 + band, 62 - 2 * inset, 20 - 2 * band, diffuse);
+    }
+    p(49, 36, 42, 12, fade("#ecece714", cloud));
+  }
+  if (wet) {
+    const cool = fade(night ? "#7697de49" : "#92c5ec63", wet);
+    const gleam = fade(night ? "#bdddf78c" : "#d4f7ffa8", wet);
+    for (const [x, y, width] of [
+      [58, 49, 16],
+      [76, 49, 12],
+      [62, 51, 6],
+      [71, 52, 13],
+      [52, 54.5, 14],
+      [73, 55, 12],
+      [61, 57, 10],
+      [82, 58, 6],
+      [83, 62, 7],
+    ] as const) {
+      p(x, y, width, 1, cool);
+      const shimmer = half((0.5 + 0.4 * Math.sin(time / 1650 + y)) * (width - 3));
+      p(x + shimmer, y, 3, 0.5, gleam);
+    }
+  }
+  if (snow) {
+    const bounce = fade(night ? "#abcaff2c" : "#eafaff55", snow);
+    for (let i = 0; i < 5; i++) p(52 - i, 48 + 2 * i, 44 + i, 2, bounce);
+    p(55, 48, 40, 0.5, fade("#e3f7ffbd", snow));
+    p(53, 57, 18, 0.5, fade("#f6fdffc0", snow));
+  }
+}
+
+export function sunlight(
+  p: Paint,
+  scene: Scene,
+  beam: number,
+  window: number,
+  dull: boolean,
+  weather?: WeatherFrame,
+) {
   const mode = lightMode(scene.lightPhase);
   const night = mode === "night";
   const amber = mode === "amber";
-  if (dull) {
-    p(-40, 0, 180, 48, "#67789915");
-    p(-40, 48, 180, 32, "#475a7417");
-  } else if (amber) {
-    p(-40, 0, 180, 48, "#ec7c3e22");
-    p(-40, 48, 180, 32, "#892f281d");
-  }
+  const clear = weather?.clear ?? Number(!dull);
+  if (weather) reflectedLight(p, weather, night, beam);
   p(-40, 0, 180, 4, night ? "#130d3017" : "#5b37240a");
   p(-40, 0, 180, 1.5, "#270e2411");
-  if (!dull) {
-    const spill = night ? "#7eb6ff15" : amber ? "#ffd08739" : "#fcf8ca24";
-    const sun = night ? "#87b4ff26" : amber ? "#ffcf7099" : "#fff2af60";
-    const edge = night ? "#bedfff21" : amber ? "#ffe39774" : "#fff4d751";
-    const fade = night ? "#838add0b" : amber ? "#ffc0681d" : "#ffefb81a";
-    const ray = night ? "#7898f710" : amber ? "#ffcd7340" : "#ffeaad26";
+  const source = clear * (night ? (weather?.moonlight ?? 1) : 1);
+  if (source) {
+    const spill = fade(night ? "#7eb6ff15" : amber ? "#ffd08739" : "#fcf8ca24", source);
+    const sun = fade(night ? "#87b4ff26" : amber ? "#ffcf7099" : "#fff2af60", source);
+    const edge = fade(night ? "#bedfff21" : amber ? "#ffe39774" : "#fff4d751", source);
+    const fringe = fade(night ? "#838add0b" : amber ? "#ffc0681d" : "#ffefb81a", source);
+    const ray = fade(night ? "#7898f710" : amber ? "#ffcd7340" : "#ffeaad26", source);
     for (let i = 0; i < 34; i++) {
       const y = 15 + i;
-      const x = half(window - 20 - i * (amber ? 0.92 : 0.46));
+      const x = shaft(window, amber, i);
       const width = 22 + half(i * 0.12);
-      p(x - 2, y, width + 4, 1, fade);
+      p(x - 2, y, width + 4, 1, fringe);
       p(x, y, width, 1, ray);
       p(x + 2, y, 2, 1, ray);
       p(x + 7, y, 0.5, 1, ray);
@@ -143,7 +184,7 @@ export function sunlight(p: Paint, scene: Scene, beam: number, window: number, d
       const centre = half(startX + (endX - startX) * progress);
       const reach = half((scene.lightPhase === "golden" ? 22 : amber ? 18 : 17) + 7 * progress);
       const post = progress < 0.56 ? 1 : 1.5;
-      p(centre - reach - 1.5, y, reach * 2 + 3, 0.5, fade);
+      p(centre - reach - 1.5, y, reach * 2 + 3, 0.5, fringe);
       p(centre - reach - 0.5, y, reach * 2 + 1, 0.5, spill);
       if (progress >= 0.4 && progress < 0.49) continue;
       const width = reach - post;

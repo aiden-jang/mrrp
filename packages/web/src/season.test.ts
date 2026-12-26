@@ -17,4 +17,27 @@ describe("seasonFor", () => {
     );
     expect(new Set(colors).size).toBe(4);
   });
+
+  it("uses the room date across leap day and a timezone change in the same minute", () => {
+    const now = new Date("2028-02-29T15:01:00Z");
+    expect(seasonFor(now, "Asia/Seoul")).toBe("spring");
+    expect(seasonFor(now, "America/New_York")).toBe("winter");
+    expect(seasonFor(now, "Australia/Sydney")).toBe("autumn");
+    expect(seasonFor(now, "Not/AZone")).toBe("winter");
+  });
+
+  it("offsets only known southern forecasts and keeps the same month through DST", () => {
+    const june = new Date("2026-06-30T16:30:00Z");
+    for (const tz of [
+      "Australia/Perth",
+      "Australia/Melbourne",
+      "Pacific/Auckland",
+      "Africa/Johannesburg",
+      "America/Sao_Paulo",
+    ])
+      expect(seasonFor(june, tz)).toBe("winter");
+    expect(seasonFor(june, "Australia/Brisbane")).toBe("summer");
+    for (const hour of [15, 16])
+      expect(seasonFor(new Date(Date.UTC(2026, 9, 3, hour, 30)), "Australia/Sydney")).toBe("spring");
+  });
 });

@@ -17,6 +17,42 @@ function start(kind: keyof typeof TOY_MS) {
   } else current.set({ leftOut: kind });
 }
 
+it("pivots after a laser reversal, follows with steps and pounces only after reaching the dot", () => {
+  current = room({ together: true });
+  vi.spyOn(canvas(), "getBoundingClientRect").mockReturnValue({
+    left: 0,
+    top: 0,
+    width: 480,
+    height: 480,
+  } as DOMRect);
+  const point = (type: string, x: number) => {
+    const event = new MouseEvent(type, { clientX: x * 6, clientY: 65 * 6, bubbles: true });
+    Object.defineProperty(event, "pointerId", { value: 1 });
+    fireEvent(canvas(), event);
+  };
+  point("pointerdown", 71);
+  current.frame(500);
+  point("pointermove", 76);
+  const start = worldX();
+  current.run(540, 820, 40);
+  const right = worldX();
+  expect(right).toBeGreaterThan(start + 4);
+  expect(canvas().dataset.catPose).toBe("walk");
+  point("pointermove", 6);
+  current.run(860, 1220, 40);
+  expect(worldX()).toBeLessThan(right);
+  expect(canvas().dataset.catPose).toBe("walk");
+  const poses = new Set<string>();
+  for (let t = 1260; t < 3200; t += 40) {
+    current.frame(t);
+    poses.add(canvas().dataset.catPose!);
+  }
+  expect(poses).toContain("loaf");
+  expect(poses).toContain("pounce");
+  expect(canvas().dataset.catPose).toBe("perk");
+  point("pointerup", 6);
+});
+
 it.each(["yarn", "catnip", "mouse", "zoom"] as const)(
   "takes real steps during %s and saves the reaction pose for landing",
   (kind) => {

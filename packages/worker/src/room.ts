@@ -56,7 +56,8 @@ import type {
 import { markLives, type Mark } from "./marks.js";
 import { NOTES } from "./notes.js";
 import { isBlanketKey, type BlanketKey } from "./blanket.js";
-import { lookOutside, WEATHER_STALE_MS, type Sky, type Weather } from "./weather.js";
+import { refreshForecast, type Weather } from "./weather.js";
+import { lookBack } from "./lookBack.js";
 import { GIFTS, LINE_MAX, NOTE_MAX, NOTES_KEPT, type FirstKey } from "./types.js";
 import {
   arrivalsFor,
@@ -182,7 +183,7 @@ export class Room extends DurableObject<Env> {
       }
     }
 
-    void this.refreshWeather();
+    this.ctx.waitUntil(this.refreshWeather());
 
     const built = await this.build(me, people, lastVisit);
 
@@ -208,6 +209,11 @@ export class Room extends DurableObject<Env> {
   async seek(me: string, command: HideSeekCommand): Promise<boolean> {
     await this.guard();
     return hideSeek.play(this.ctx.storage, me, command);
+  }
+
+  async lookBack(me: string, ref?: string) {
+    await this.guard();
+    return lookBack(this.ctx.storage, me, ref);
   }
 
   async albumFor(me: string, before?: string) {
@@ -663,23 +669,8 @@ export class Room extends DurableObject<Env> {
     await this.ctx.storage.put("firsts", firsts);
   }
 
-  // Runs behind the response, never in front of it. The stamp is written before the request, so a
-  // service that is down is asked every half hour rather than on every single view.
-  private async refreshWeather(): Promise<void> {
-    const current = await this.ctx.storage.get<Weather>("weather");
-    if (current && Date.now() - current.at < WEATHER_STALE_MS) return;
-    const at = Date.now();
-    await this.ctx.storage.put<Weather>("weather", { sky: current?.sky ?? "clear", at });
-
-    const clock = (await this.ctx.storage.get<Clock>("clock")) ?? DEFAULT_CLOCK;
-    this.ctx.waitUntil(
-      lookOutside(clock.tz, this.env.WEATHER_URL).then(async (sky) => {
-        if (!sky) return;
-        if (await this.ctx.storage.get<Tombstone>(TOMBSTONE)) return;
-        await this.ctx.storage.put<Weather>("weather", { sky, at });
-        if (sky === "snow" || sky === "rain") await this.noteFirst(sky);
-      }),
-    );
+  private refreshWeather() {
+    return refreshForecast(this.ctx.storage, DEFAULT_CLOCK.tz, this.env.WEATHER_URL);
   }
 
   private async noteHomecoming(): Promise<void> {
@@ -1329,8 +1320,11 @@ export class Room extends DurableObject<Env> {
       ...gifts.giftView(await this.ctx.storage.get(["gift", "giftTag", "giftKept"]), seated, her),
       forHer: seated ? (leftOut?.treat ?? null) : null,
       blanket: (await this.ctx.storage.get<Blanket>("blanket")) ?? null,
-      expectAt: learnedHour((await this.ctx.storage.get<Homing>("homing")) ?? null, clock.homeHour),
-      sky: ((await this.ctx.storage.get<Weather>("weather"))?.sky ?? "clear") as Sky,
+      expectAt:
+        me === him
+          ? learnedHour((await this.ctx.storage.get<Homing>("homing")) ?? null, clock.homeHour)
+          : null,
+      sky: (await this.ctx.storage.get<Weather>("weather"))?.sky ?? "clear",
       ...lights,
       box: ((await this.ctx.storage.get<number>("boxDay")) ?? -1) === today,
       boxOut: ((await this.ctx.storage.get<number>("boxOutDay")) ?? -1) === today,

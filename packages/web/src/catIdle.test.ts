@@ -71,6 +71,27 @@ describe("between visits", () => {
     expect(sample(14200, here)?.curl).toBeGreaterThan(0);
   });
 
+  it("chooses a loaf tuck, pauses between paws and skips its last two choices", () => {
+    const sample = createCatIdle(() => 0.4);
+    const here = { ...alone, loaf: true, hour: 12 };
+    sample(0, here);
+    expect(sample(5100, here)?.action).toBe("listen");
+    expect(sample(13400, here)?.action).toBe("tuck");
+    expect(sample(24400, here)?.action).toBe("groom");
+    expect(sample(35400, here)?.action).toBe("listen");
+  });
+
+  it("leaves time for doing nothing and only turns an ear in deep sleep", () => {
+    const sample = createCatIdle(() => 0.99);
+    const night = { ...alone, sleepy: 1, nearby: 8, loaf: true };
+    sample(0, night);
+    sample(5100, night);
+    expect(sample(5750, night)).toMatchObject({ action: "sleepEar", ear: 2, blink: true, lift: 0 });
+    expect(sample(13400, night)).toBeNull();
+    expect(sample(26800, night)).toBeNull();
+    expect(sample(40800, { ...night, resuming: true })).toBeNull();
+  });
+
   it("keeps the room still under reduced motion", () => {
     const sample = createCatIdle();
     for (const t of [0, 80, 980, 6200, 31100]) {

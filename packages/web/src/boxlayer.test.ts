@@ -20,9 +20,10 @@ describe("the box's near wall", () => {
     // A box he put out is drawn from `boxOut`, so the hit test has to agree or it cannot be tapped.
     const draw = /const boxHere =\s*([^;]+);/.exec(src)?.[1] ?? "";
     const hit = /const boxIsHere =\s*([^;]+);/.exec(src)?.[1] ?? "";
-    for (const ref of ["boxOutRef.current", "boxRef.current", "secretBoxUntil.current"]) {
-      expect(draw, `draw gate missing ${ref}`).toContain(ref);
-      expect(hit, `hit gate missing ${ref}`).toContain(ref);
-    }
+    // Rendering snapshots the same input that taps read live, with a frame or event timestamp.
+    const rule = hit.replaceAll("latest.current.", "input.").replace("performance.now()", "t");
+    expect(draw).toContain("!input.sharedGame");
+    expect(draw).toContain("input.boxOut || input.box || t < secretBoxUntil.current");
+    expect(rule.replace(/\s+/g, " ")).toBe(draw.replace(/\s+/g, " "));
   });
 });

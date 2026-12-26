@@ -13,7 +13,7 @@ import {
 
 const PIXELS = PHOTO_HEIGHT * PHOTO_WIDTH;
 const PAGE_SIZE = 12;
-type StoredItem = { id: string; at: number } & (
+export type StoredItem = { id: string; at: number } & (
   { kind: "drawing"; cells: string } | { kind: "photo"; photo: RoomPhoto }
 );
 type Pinned = Doodle & { id: string };

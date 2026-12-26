@@ -4,9 +4,34 @@ export type { Sky } from "@mrrp/shared";
 export interface Weather {
   sky: Sky;
   at: number;
+  request?: string;
 }
 
-export const WEATHER_STALE_MS = 30 * 60_000;
+const WEATHER_STALE_MS = 30 * 60_000;
+
+export async function refreshForecast(storage: DurableObjectStorage, defaultTz: string, url: string) {
+  const claim = await storage.transaction(async (txn) => {
+    const current = await txn.get<Weather>("weather");
+    const at = Date.now();
+    if ((current && at - current.at < WEATHER_STALE_MS) || (await txn.get("deleted"))) return;
+    const tz = (await txn.get<{ tz: string }>("clock"))?.tz ?? defaultTz;
+    const request = crypto.randomUUID();
+    await txn.put<Weather>("weather", { sky: current?.sky ?? "clear", at, request });
+    return { tz, request, at };
+  });
+  if (!claim) return;
+  const sky = await lookOutside(claim.tz, url);
+  if (!sky) return;
+
+  await storage.transaction(async (txn) => {
+    // Changing the zone deletes the claim, even if the clock is later changed back.
+    if ((await txn.get<Weather>("weather"))?.request !== claim.request || (await txn.get("deleted"))) return;
+    await txn.put<Weather>("weather", { sky, at: claim.at });
+    if (sky !== "snow" && sky !== "rain") return;
+    const firsts = (await txn.get<Record<string, number>>("firsts")) ?? {};
+    if (!firsts[sky]) await txn.put("firsts", { ...firsts, [sky]: Date.now() });
+  });
+}
 
 // Coarse on purpose. The room already knows her timezone, and that is enough to know if it is raining
 // on her window.
@@ -79,7 +104,7 @@ export function skyFor(code: number): Sky {
 }
 
 // The base URL is a binding so tests can point it at a port that refuses.
-export async function lookOutside(tz: string, baseUrl: string): Promise<Sky | null> {
+async function lookOutside(tz: string, baseUrl: string): Promise<Sky | null> {
   const [lat, lon] = placeFor(tz);
   const url = new URL(baseUrl);
   url.searchParams.set("latitude", lat.toFixed(2));

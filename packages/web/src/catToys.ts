@@ -1,3 +1,5 @@
+import { half, ramp, stillCat, type CatMoment } from "./catMoments.js";
+import { boundCatTarget } from "./catMovement.js";
 import { mouseRunAt } from "./mouse.js";
 import { yarnBall } from "./roomLife.js";
 import type { Paint } from "./roomLighting.js";
@@ -18,9 +20,75 @@ interface ToyFrame {
   pace: "walk" | "hurry" | "chase";
   pose: "perk" | "play" | "pounce" | "sit";
   lift: number;
+  lean?: number;
+  moment?: CatMoment;
   side: number;
   presence: number;
   leaves: number | null;
+}
+
+type Hunt = Pick<ToyFrame, "pose" | "lift" | "lean" | "moment">;
+
+// Negative time is anticipation. Never make the walk wait for a missed beat.
+function spring(
+  time: number,
+  dx: number,
+  duration: number,
+  height: number,
+  side = Math.sign(dx) || 1,
+): Hunt | null {
+  if (time < -560 || time >= duration || Math.abs(dx) > 10) return null;
+  if (time < 0) {
+    const cat = stillCat(true);
+    cat.dy = half(1.5 * ramp(time, -340, -30));
+    cat.gaze = side;
+    cat.gazeY = 0.5;
+    cat.wag = 0;
+    cat.curl = half(3 * Math.sin(Math.PI * ramp(time, -490, -340)));
+    const shift = Math.sin(2 * Math.PI * ramp(time, -350, 0));
+    cat.hip = half(1.5 * side * shift) || 0;
+    return { pose: "perk", lift: 0, moment: cat };
+  }
+  const jump = Math.sin((Math.PI * time) / duration);
+  return { pose: "pounce", lean: half(side * jump), lift: half(height * jump) };
+}
+
+function checkPaw(age: number) {
+  const cat = stillCat();
+  const inspect = ramp(age, 0, 340) - ramp(age, 850, 1160);
+  cat.gaze = 1;
+  cat.gazeY = 0.5;
+  cat.dy = half(inspect * 1.5);
+  cat.dx = half(inspect * 2);
+  cat.tilt = half(inspect * 1.5);
+  if (inspect > 0) cat.paw = { x: 1.5 + inspect * 4, y: -1 - inspect * 3.5, side: 1 };
+  return cat;
+}
+
+export function createLaserHunt() {
+  let last: { x: number; y: number } | null = null;
+  let goal = 0;
+  let stopped = Infinity;
+  return (t: number, dot: { x: number; y: number } | null, x: number) => {
+    if (!dot) {
+      last = null;
+      return null;
+    }
+    // Small movements stay inside the paw span. Commit to a fresh landing for
+    // each new target so a continuous drag can't keep her in a braking slide.
+    if (!last || Math.hypot(dot.x - last.x, dot.y - last.y) > 1.5) {
+      if (!last || Math.abs(dot.x - goal) > 9 || Math.sign(dot.x - x) !== Math.sign(goal - x)) {
+        const gap = dot.x - x;
+        goal = Math.abs(gap) <= 9 ? x : boundCatTarget(half(dot.x - Math.sign(gap) * 7));
+      }
+      last = dot;
+      stopped = Infinity;
+    }
+    if (goal === x && dot.y >= 57 && dot.y <= 71) stopped = Math.min(stopped, t);
+    else stopped = Infinity;
+    const action = spring(t - stopped - 560, dot.x - x, 320, Math.max(1, Math.min(4, 65 - dot.y)));
+    return { x: dot.x, goal, pace: "hurry" as const, pose: "perk" as const, lift: 0, ...action };
+  };
 }
 
 // Give the paws a landing spot rather than braking to the toy's changing position
@@ -52,13 +120,14 @@ export function toyAt(play: ToyPlay, time: number, catX: number): ToyFrame | nul
     frame.goal = age < 1510 || age >= 3470 ? 23 : 77;
     frame.pace = age < 1510 ? "hurry" : "chase";
     const swat = age - (age < 1600 ? 1210 : 3170);
-    frame.pose = swat >= 0 && swat < 300 ? "pounce" : "play";
-    if (frame.pose === "pounce") frame.lift = 2 * Math.sin((Math.PI * swat) / 300);
+    // Keep the launch direction as the ball rolls away under her.
+    Object.assign(frame, spring(swat, frame.x - catX, 300, 2, age < 1600 ? -1 : 1));
   } else if (kind === "catnip") {
     frame.x = 54;
     frame.goal = age < 1140 || age >= 5180 ? 46 : age < 2200 || age >= 3690 ? 77 : 23;
     frame.pace = age < 1140 ? "hurry" : "chase";
-    frame.pose = age < 1140 ? "pounce" : age < 5180 ? "play" : "sit";
+    frame.pose = age < 1140 ? "perk" : age < 5180 ? "play" : "sit";
+    Object.assign(frame, spring(age - 840, frame.x - catX, 300, 2));
     if (age >= 1000 && age < 5800) frame.leaves = (age - 1000) / 1100;
   } else {
     const mouse = mouseRunAt(age, TOY_MS.mouse)!;
@@ -69,11 +138,8 @@ export function toyAt(play: ToyPlay, time: number, catX: number): ToyFrame | nul
     // Watch it peek out, miss the first catch, then follow it across the rug.
     frame.goal = age < 260 ? null : age < 2700 ? 23 : 80;
     if (age >= 2700) frame.pace = "walk";
-    const leap = age - (age < 2700 ? 1630 : 5480);
-    if (leap >= 0 && leap < 460) {
-      frame.pose = "pounce";
-      frame.lift = 4 * Math.sin((Math.PI * leap) / 460);
-    }
+    Object.assign(frame, spring(age - 1630, frame.x - catX, 460, 4, -1));
+    if (age >= 5650 && age < 6810) frame.moment = checkPaw(age - 5650);
   }
   return frame;
 }

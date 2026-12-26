@@ -55,6 +55,18 @@ export function lightPhaseAt(hour: number): LightPhase {
   return "evening";
 }
 
+export function fade(color: string, amount: number) {
+  if (amount >= 1) return color;
+  if (amount <= 0) return "";
+  const alpha = color.length === 9 ? parseInt(color.slice(7), 16) : 255;
+  return (
+    color.slice(0, 7) +
+    Math.round(alpha * amount)
+      .toString(16)
+      .padStart(2, "0")
+  );
+}
+
 export function mixHex(a: string, b: string, t: number): string {
   const n = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const [ar, ag, ab] = n(a),
@@ -204,7 +216,14 @@ export function sceneFor(
         ? sky === "snow"
           ? "at the window, watching the snow come down"
           : "at the window, watching it rain"
-        : doingAt(hour, atDoor, sleepy, homeHour, seasonFor(new Date(at)) === "summer", closed && free)),
+        : doingAt(
+            hour,
+            atDoor,
+            sleepy,
+            homeHour,
+            seasonFor(new Date(at), clock.tz) === "summer",
+            closed && free,
+          )),
     snug: r?.snug ?? 0,
     play: r?.play ?? 0,
     purring: r?.purring ?? false,

@@ -8,7 +8,8 @@ import { decorateScene, mugColors, ROOM_ART, ROOM_PALETTES, rugColors, rugPatter
 import d from "./RoomDecorPicker.module.css";
 import { mugPalette, printPalette, rugSurface } from "./roomPolish.js";
 import { MUG } from "./sprites.js";
-import type { Clock, RoomDecor } from "./types.js";
+import { rugStitches } from "./rugStitches.js";
+import type { Clock, RoomDecor, RugStitches } from "./types.js";
 
 const choices = {
   rug: [
@@ -29,7 +30,15 @@ const choices = {
 } as const;
 const labels = { rug: "Rug", art: "Wall print", mug: "Mug" };
 
-function RugPreview({ scene, decor }: { scene: Scene; decor: RoomDecor }) {
+export function RugPreview({
+  scene,
+  decor,
+  stitches,
+}: {
+  scene: Scene;
+  decor: RoomDecor;
+  stitches?: RugStitches;
+}) {
   const { body, edge } = rugColors(scene, decor);
   const pixels: ReactElement[] = [];
   function paint(x: number, y: number, width: number, height: number, fill: string) {
@@ -37,8 +46,9 @@ function RugPreview({ scene, decor }: { scene: Scene; decor: RoomDecor }) {
   }
   rugSurface(paint, scene, body, edge);
   rugPattern(paint, decor, body);
+  rugStitches(paint, body, stitches);
   return (
-    <svg aria-hidden="true" viewBox="32 60 46 16">
+    <svg aria-hidden="true" viewBox={stitches ? "28 58 54 20" : "32 60 46 16"}>
       {pixels}
     </svg>
   );

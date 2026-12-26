@@ -11,7 +11,7 @@ import { CatSetupPanel } from "./CatSetupPanel.js";
 import { RoomNotesPanel } from "./RoomNotesPanel.js";
 import { RoomUpdate } from "./RoomUpdate.js";
 import { CompanionRoom } from "./CompanionRoom.js";
-import { foundKeys, noticed } from "./discoveries.js";
+import { noticed } from "./discoveries.js";
 import { HER_SPOT, roomScene } from "./hours.js";
 import { liveOnly } from "./recent.js";
 import { RoomAnnotations, SceneCaption, useRoomShelf } from "./RoomAnnotations.js";
@@ -28,11 +28,11 @@ import { chromeFor, isNightChrome } from "./roomTheme.js";
 import { RoomWaiting } from "./RoomWaiting.js";
 import { SeatRecovery } from "./SeatRecovery.js";
 import { play } from "./sound.js";
-import { ACTIONS, type Action } from "./types.js";
 import { useCatSetup } from "./useCatSetup.js";
 import { useEditorFocus } from "./useEditorFocus.js";
 import { useRoomNotes } from "./useRoomNotes.js";
 import { useDoorway, useStaying } from "./useDoorway.js";
+import { roomSignals, roomDreams } from "./roomStory.js";
 import { useOurDay } from "./useOurDay.js";
 import { useRoomActions } from "./useRoomActions.js";
 import { useRoomEnding } from "./useRoomEnding.js";
@@ -148,6 +148,7 @@ function RoomPage({ id }: { id: string }) {
 
   const theirLive = liveOnly(view.theirRecent, covered.current);
 
+  const drawing = actions.windowDrawingOpen || actions.drawingOpen;
   const previewLook = cat.preview ?? view.cat;
   const occupied = !view.waitingForThem && (iAmHim || view.youAreHer);
 
@@ -218,6 +219,7 @@ function RoomPage({ id }: { id: string }) {
                 compact={iAmHim || view.youAreHer}
                 reserveBelow={occupied ? 96 : undefined}
                 collectionKey={id}
+                signals={view.seat ? roomSignals(view, drawing || editing, live === "open") : undefined}
                 hideSeek={view.hideSeek}
                 windowArt={view.seat ? actions.windowArt : null}
                 label={`${previewLook.name} is ${scene.doing}.`}
@@ -282,17 +284,7 @@ function RoomPage({ id }: { id: string }) {
                   );
                 }}
                 onProps={handleRoomProps}
-                dreamContext={{
-                  found: foundKeys(),
-                  recent: view.theirRecent
-                    .map((visit) => visit.action)
-                    .filter(
-                      (a): a is Action | "leaveout" => a === "leaveout" || ACTIONS.some((x) => x.id === a),
-                    ),
-                  trait: view.personality?.trait ?? null,
-                  framed: view.framed,
-                  hasBox: view.box,
-                }}
+                dreamContext={roomDreams(view)}
                 onDream={(dream) => setFound(dream.line)}
                 cake={!!view.milestone}
                 bothCalledHer={view.bothCalledHer}

@@ -1,5 +1,7 @@
-import { mixHex, type Scene } from "./hours.js";
+import { fade, mixHex, type Scene } from "./hours.js";
 import type { Paint } from "./roomLighting.js";
+import type { WeatherFrame } from "./roomWeather.js";
+import type { Season } from "./season.js";
 
 // Work in room pixels from the left jamb, keeping the same projection as the shaking window.
 function casing(rect: Paint, wx: number): Paint {
@@ -8,7 +10,45 @@ function casing(rect: Paint, wx: number): Paint {
 
 const half = (n: number) => Math.round(n * 2) / 2;
 
-export function curtains(rect: Paint, sc: Scene, wx: number, t: number, reduce: boolean) {
+function stitch(p: Paint, season: Season) {
+  if (season === "winter") {
+    p(-10, 23.5, 7, 2, "#f4dfb5");
+    p(-9, 25.5, 5, 0.5, "#bc9b83");
+    for (const x of [-8, -6]) {
+      p(x, 23, 1, 1, "#4e7097");
+      p(x, 25, 1, 1, "#4e7097");
+    }
+    p(-7, 24, 1, 1, "#324b76");
+  } else if (season === "spring") {
+    for (const x of [-9, -5]) {
+      p(x, 22.5, 2.5, 3, "#b74961");
+      p(x + 0.5, 22.5, 1.5, 2.5, "#ffafbc");
+      p(x, 23, 1, 1, "#ffe4cc");
+    }
+    p(-7, 24, 2, 1.5, "#f48091");
+    p(-6.5, 24, 1, 0.5, "#fff0d9");
+  } else if (season === "summer") {
+    p(-6.5, 22, 1, 5, "#ffdb6d");
+    p(-8.5, 24, 5, 1, "#ffdb6d");
+    p(-7.5, 23, 3, 3, "#e89139");
+    p(-7, 23.5, 2, 2, "#fff1a6");
+  } else {
+    p(-9, 25.5, 2, 1, "#93502b");
+    p(-8, 23.5, 4, 2.5, "#d56d28");
+    p(-6, 22.5, 3, 2, "#faba49");
+    p(-7, 24, 2, 1, "#ffe090");
+    p(-5, 23.5, 1, 1, "#ffe090");
+  }
+}
+
+export function curtains(
+  rect: Paint,
+  sc: Scene,
+  wx: number,
+  t: number,
+  reduce: boolean,
+  weather?: WeatherFrame,
+) {
   const p = casing(rect, wx);
   const wood = mixHex(sc.wallBottom, "#583c30", 0.68);
   const brass = mixHex(wood, sc.beamWarm, 0.51);
@@ -61,6 +101,7 @@ export function curtains(rect: Paint, sc: Scene, wx: number, t: number, reduce: 
       drape(hem, 43, 4, 1, cloth);
       drape(hem + 0.5, 43, 3, 0.5, trim);
       drape(hem + 1, 44, 2, 0.5, shade);
+      if (weather?.snow) drape(hem, 43, 4, 1, fade("#e4f6ffce", weather.snow));
     }
     drape(-13.5, 24, 10.5, 2, knot);
     drape(-13.5, 24, 10.5, 1.5, brass);
@@ -73,10 +114,19 @@ export function curtains(rect: Paint, sc: Scene, wx: number, t: number, reduce: 
       drape(x + 0.5, 23, 1.5, 0.5, trim);
     }
     drape(-6, 24, 1.5, 1.5, brass);
+    if (weather) stitch(drape, weather.season);
   }
 }
 
-export function windowSill(rect: Paint, sc: Scene, wx: number, glass: string, rain: boolean, snow: boolean) {
+export function windowSill(
+  rect: Paint,
+  sc: Scene,
+  wx: number,
+  glass: string,
+  rain: boolean,
+  snow: boolean,
+  weather?: WeatherFrame,
+) {
   const p = casing(rect, wx);
   const oak = mixHex(sc.wallBottom, "#8f5e3d", 0.48);
   const shade = mixHex(oak, "#35232a", 0.46);
@@ -94,20 +144,41 @@ export function windowSill(rect: Paint, sc: Scene, wx: number, glass: string, ra
   }
   p(7, 39, 9, 0.5, top);
   p(31, 39.5, 5, 0.5, top);
-  if (rain) {
-    const wet = mixHex(glass, "#dce7e6", 0.46);
-    for (const x of [3, 15, 36, 43]) {
+  const night = sc.lightPhase === "night" || sc.lightPhase === "evening";
+  const moisture = weather?.wet ?? Number(rain);
+  const depth = weather?.frost ?? Number(snow);
+  if (night && weather) {
+    const moon = weather.clear * weather.moonlight;
+    p(5, 36.5, 14, 0.5, fade("#cfdeff", moon));
+    p(7, 37, 8, 0.5, fade("#8cb7fcaa", moon));
+  }
+  if (moisture) {
+    const wet = fade(mixHex(glass, "#dce7e6", 0.58), moisture);
+    for (const x of [6, 17, 40]) {
       p(x, 36.5, 4, 0.5, wet);
-      p(x + 1, 37, 0.5, x === 15 ? 2 : 1, wet);
-      p(x + 0.5, 37, 0.5, 0.5, rim);
+      p(x + 1, 37, 1, x === 17 ? 2 : 1, wet);
+      p(x + 1, 37, 0.5, 0.5, fade(night ? "#ffcf77" : "#fff9de", moisture));
+      p(x + 1, 35.5, 1, 1, wet);
     }
-  } else if (snow) {
-    const white = mixHex(glass, "#ffffff", 0.86);
-    p(0, 35.5, 51, 1, white);
+    if (night) {
+      p(5, 37, 9, 0.5, fade("#ffa543ad", moisture));
+      if (weather?.paired) {
+        for (const x of [29, 34]) {
+          p(x, 36.5, 3, 0.5, fade("#fff5af", moisture));
+          p(x + 1, 37, 1, 1.5, fade("#ffd05bcc", moisture));
+        }
+      }
+    }
+  }
+  if (depth) {
+    const white = fade(mixHex(glass, "#ffffff", night ? 0.6 : 0.86), depth);
+    const height = Math.max(0.5, half(2.5 * depth));
+    p(0, 36.5 - height * 0.4, 51, height * 0.4, white);
     for (const x of [1, 12, 36, 44]) {
-      p(x, 34.5, 6, 1, white);
-      p(x + 1, 34, 3, 0.5, white);
+      p(x, 36.5 - height, 6, height, white);
+      p(x + 1, 36.5 - height, 3, 0.5, fade("#effdff", depth));
     }
+    if (night) p(1, 36.5, 50, 0.5, fade("#88bcff", depth));
   }
   // A small stoneware vase, just outside the drawable panes.
   const glaze = mixHex(sc.wallTop, "#82a5a0", 0.59);

@@ -1,4 +1,4 @@
-import type { AlbumItem, MemoryCommand, RoomPhoto } from "./memories.js";
+import type { AlbumItem, MemoryCommand, RoomPhoto, RugStitches } from "./memories.js";
 export * from "./memories.js";
 import type { WindowStroke, WindowDrawing } from "./windowDrawing.js";
 export * from "./windowDrawing.js";
@@ -312,7 +312,13 @@ export type PlayCommand =
   | { kind: "pop"; index: number; round: string }
   | { kind: "end"; round: string };
 
+export type OpenMemory =
+  | { kind: "album"; item: AlbumItem }
+  | { kind: "gift"; item: GiftKeepsake }
+  | { kind: "duet"; item: NonNullable<RoomView["duet"]> };
+
 export interface RoomView {
+  stitches?: RugStitches | null;
   picture?: AlbumItem | null;
   albumRevision?: string | null;
   historyRevision?: string;

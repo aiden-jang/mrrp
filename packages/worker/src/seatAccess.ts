@@ -1,5 +1,5 @@
 import type { StoredWindowDrawing } from "./windowDrawing.js";
-import { transferKeepsakes, discardLeftKeepsakes } from "./keepsakes.js";
+import { transferKeepsakes, discardLeftKeepsakes, keepsKey } from "./keepsakes.js";
 import { isSeatToken } from "./seatToken.js";
 import type { Visit } from "./types.js";
 import type { FoundLedger } from "./discoveries.js";
@@ -68,6 +68,8 @@ export async function touchSeat(
       if (Object.keys(people).length === 1) {
         await discardLeftKeepsakes(transaction);
         await transaction.delete("leftSide");
+        // A late edit from the previous pair must fail even when both slots are blank.
+        await transaction.put(keepsKey(me), { pair: crypto.randomUUID() });
       }
       people[me] = { name: name?.trim().slice(0, 24) || "Someone", firstSeen, lastSeen: now, visits: 0 };
     }

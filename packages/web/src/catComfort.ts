@@ -129,6 +129,10 @@ export function recordBrush(moment: BrushMoment, time: number) {
   moment.last = time;
 }
 
+export const PET_DEPTH_PER_MS = 0.00036;
+const SOFT_EYES = 0.35;
+export const SUSTAINED_PET_MS = SOFT_EYES / PET_DEPTH_PER_MS;
+
 /** A little anticipation, pleasure, then composure. No persistent needs or reward meter. */
 export function comfortMoment({
   time,
@@ -175,7 +179,7 @@ export function comfortMoment({
               nuzzle * (Math.sign(touch?.side ?? side) || 1) * 2) *
               2,
           ) / 2,
-    softEyes: nuzzling || content > 0.35 || (!busy && stayDepth > 0.45),
+    softEyes: nuzzling || content > SOFT_EYES || (!busy && stayDepth > 0.45),
     tailEase: reacting ? 0 : busy ? 1 : 1 - Math.max(content, stayDepth * 0.8) * 0.7,
   };
 }

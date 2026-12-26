@@ -108,7 +108,14 @@ function usePictures(id: string, revision: RoomView["albumRevision"]) {
   };
 }
 
-function AlbumDialog({ id, view, save, pending, onOpenChange }: AlbumProps) {
+export function AlbumDialog({
+  id,
+  view,
+  save,
+  pending,
+  onOpenChange,
+  initial,
+}: Omit<AlbumProps, "open"> & { initial?: AlbumItem }) {
   const pane = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const album = usePictures(id, view.albumRevision);
@@ -116,11 +123,12 @@ function AlbumDialog({ id, view, save, pending, onOpenChange }: AlbumProps) {
   useLayoutEffect(() => {
     if (album.reveal) earlier.current?.focus();
   }, [album.reveal]);
-  const [choice, select] = useState<string>();
+  const [choice, select] = useState(initial?.id);
   const [failed, setFailed] = useState<string>();
   const [saving, setSaving] = useState(false);
   const wall = view.picture;
-  const items = album.page?.items ?? [];
+  const page = album.page?.items ?? [];
+  const items = initial && !page.some((item) => item.id === initial.id) ? [initial, ...page] : page;
   const pictures = wall && !items.some((item) => item.id === wall.id) ? [wall, ...items] : items;
   const picked = pictures.find((item) => item.id === choice) ?? wall ?? pictures[0];
   const hung = !!picked && picked.id === wall?.id;

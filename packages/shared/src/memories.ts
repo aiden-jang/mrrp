@@ -17,7 +17,24 @@ export interface AlbumPage {
   next: string | null;
 }
 
+export const RUG_MOTIFS = ["moon", "star", "leaf", "paw"] as const;
+export type RugMotif = (typeof RUG_MOTIFS)[number];
+
+export interface RugStitches {
+  companion: RugMotif | null;
+  cat: RugMotif | null;
+  pair: string;
+  revision: number;
+}
+
+export interface MemoryHint {
+  ref: string;
+  kind: AlbumItem["kind"] | "gift" | "duet";
+  at?: number;
+}
+
 export type MemoryCommand =
+  | { kind: "stitch"; motif: RugMotif | null; pair: string; revision: number }
   | { kind: "display"; id: string; at: number }
   | { kind: "water" }
   | { kind: "duet"; round: string }

@@ -1,5 +1,6 @@
 import { mixHex, type Scene } from "./hours.js";
 import type { Paint } from "./roomLighting.js";
+import type { WeatherFrame } from "./roomWeather.js";
 import type { Mood } from "./types.js";
 
 export function rugSurface(p: Paint, scene: Scene, body: string, edge: string) {
@@ -82,17 +83,19 @@ export function mugPalette(glaze: { c: string; d: string }) {
   };
 }
 
-export function bedPalette(palette: Record<string, string>, scene: Scene) {
+export function bedPalette(palette: Record<string, string>, scene: Scene, weather?: WeatherFrame) {
   const shade = (1 - scene.sun) ** 2 * 0.48;
   const tint = (color: string) => mixHex(color, scene.floorNear, shade);
+  const snow = scene.lightPhase === "evening" || scene.lightPhase === "night" ? (weather?.snow ?? 0) : 0;
+  const rim = (color: string) => (snow ? mixHex(tint(color), "#ffc276", 0.57 * snow) : tint(color));
   return {
     d: tint(palette.d!),
     f: tint(palette.f!),
     b: tint(palette.b!),
     w: tint(mixHex(palette.d!, "#562d2d", 0.54)),
     c: tint(mixHex(palette.f!, "#fff6e1", 0.84)),
-    t: tint(mixHex(palette.f!, "#fff1cf", 0.54)),
-    h: tint(mixHex(palette.f!, "#fff1cf", 0.3)),
+    t: rim(mixHex(palette.f!, "#fff1cf", 0.54)),
+    h: rim(mixHex(palette.f!, "#fff1cf", 0.3)),
   };
 }
 

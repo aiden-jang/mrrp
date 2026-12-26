@@ -96,6 +96,7 @@ export function RoomAnnotations({
   } | null;
 }) {
   const postcardTrigger = useRef<HTMLButtonElement>(null);
+  const [keepsOpen, setKeepsOpen] = useState(false);
   const iAmHim = view.you !== null && !view.youAreHer;
   const seated = iAmHim || view.youAreHer;
   const together = seated && !view.waitingForThem;
@@ -161,13 +162,21 @@ export function RoomAnnotations({
             {together && <Around view={view} actions={actions} />}
           </div>
         </details>
-        <details className={group.group}>
+        <details className={group.group} onToggle={(event) => setKeepsOpen(event.currentTarget.open)}>
           <summary>
             <Pixel kind="photo" size={26} />
             Keepsakes
           </summary>
           <div className={group.content}>
-            {together && <Keepsakes actions={actions} view={view} history={history} />}
+            {together && (
+              <Keepsakes
+                key={view.stitches?.pair}
+                actions={actions}
+                view={view}
+                history={history}
+                open={keepsOpen}
+              />
+            )}
             {postcard.captureRoom && (
               <button
                 ref={postcardTrigger}

@@ -1,5 +1,6 @@
 import { RAIN_STREAKS, SNOW_FLAKES } from "./overlays.js";
-import { mixHex } from "./hours.js";
+import { fade, mixHex } from "./hours.js";
+import type { WeatherFrame } from "./roomWeather.js";
 import type { LightPhase, Scene } from "./hours.js";
 import { moonPixelLit } from "./moon.js";
 export { curtains, windowSill } from "./windowTrim.js";
@@ -26,7 +27,7 @@ function panes(rect: Paint, wx: number): Paint {
   };
 }
 
-const skylines = new Map<string, Stroke[]>();
+const skylines = new Map<string, { strokes: Stroke[]; skyStart: number; skyEnd: number }>();
 
 function skyline(phase: LightPhase, dull: boolean, lunar: number) {
   const mode = lightMode(phase);
@@ -49,6 +50,7 @@ function skyline(phase: LightPhase, dull: boolean, lunar: number) {
         : ["#84b8d2", "#91c4d7", "#a3ced9", "#b7dcdf", "#d9e6d6", "#ffecd0"];
   const bands = [0, 3, 7, 10, 15, 19, 27];
   sky.forEach((color, i) => p(0, bands[i]!, 45, bands[i + 1]! - bands[i]!, color));
+  const skyStart = strokes.length;
   if (night && !dull) {
     for (const [x, y] of [
       [3, 3],
@@ -88,6 +90,7 @@ function skyline(phase: LightPhase, dull: boolean, lunar: number) {
     for (const [i, w] of widths.entries())
       p(cx - w / 2, top + i, w, 1, dawn ? "#fff3cf" : warm ? "#fff1b0" : "#fff7cc");
   }
+  const skyEnd = strokes.length;
   const ridge = night ? "#58567c" : dawn ? "#bd93a3" : warm ? "#d78569" : "#a6c2b5";
   const far = night ? "#3d4265" : dawn ? "#947c94" : warm ? "#b86d62" : "#83a494";
   const near = night ? "#262c4d" : dawn ? "#75647c" : warm ? "#875059" : "#5c8274";
@@ -162,13 +165,17 @@ function skyline(phase: LightPhase, dull: boolean, lunar: number) {
     [43, 22],
   ] as const)
     p(x, y, 1, 1, night ? "#d4a475" : dawn ? "#ac8696" : warm ? "#efad74" : "#adc0a1");
-  skylines.set(key, strokes);
-  return strokes;
+  const image = { strokes, skyStart, skyEnd };
+  skylines.set(key, image);
+  return image;
 }
 
 const half = (n: number) => Math.round(n * 2) / 2;
 
-function passingSky(p: Paint, phase: LightPhase, dull: boolean, t: number) {
+export const shaft = (centre: number, amber: boolean, row: number) =>
+  half(centre - 20 - row * (amber ? 0.92 : 0.46));
+
+function passingSky(p: Paint, phase: LightPhase, dull: boolean, t: number, weather?: WeatherFrame) {
   const mode = lightMode(phase);
   if (mode === "night" && !dull) {
     const gleam = Math.sin(t / 1900) > 0.66 ? "#ffeaac" : "#c1c5d8";
@@ -200,16 +207,22 @@ function passingSky(p: Paint, phase: LightPhase, dull: boolean, t: number) {
   }
   // A brief pair of distant swallows leaves most of the view still.
   const flight = (t % 49000) - 14000;
-  if (dull || flight < 0 || flight >= 7000) return;
+  if (dull || weather?.visiting || flight < 0 || flight >= 7000) return;
+  const summer = weather?.season === "summer";
   const wing = mode === "day" ? "#597680" : "#905a64";
   for (const delay of [0, 550]) {
-    const x = half((flight - delay) / 120) - 4;
+    const x = half((flight - delay) / (summer && delay ? 105 : 120)) - 4;
     const y = 4 + (delay ? 2 : 0) + half(Math.sin(x / 6));
     const lift = Math.floor((flight + delay) / 270) % 3 === 1 ? 0 : 0.5;
-    p(x, y - lift, 1, 0.5, wing);
+    const span = summer && delay ? 1.5 : 1;
+    p(x + 1 - span, y - lift, span, 0.5, wing);
     p(x + 1, y, 1, 0.5, wing);
-    p(x + 2, y - lift, 1, 0.5, wing);
+    p(x + 2, y - lift, span, 0.5, summer && delay && x >= 10 && x < 13 ? "#fff3ac" : wing);
   }
+}
+
+function translucent(p: Paint, strength: number): Paint {
+  return strength >= 1 ? p : (x, y, w, h, color) => p(x, y, w, h, fade(color, strength));
 }
 
 export function windowSky(
@@ -221,13 +234,20 @@ export function windowSky(
   lunar: number,
   t: number,
   reduce: boolean,
+  weather?: WeatherFrame,
 ) {
   const mode = lightMode(sc.lightPhase);
-  for (const [dx, y, w, h, color] of skyline(sc.lightPhase, dull, lunar)) rect(x + dx, y, w, h, color);
+  const clear = weather?.clear ?? Number(!dull);
+  const { strokes, skyStart, skyEnd } = skyline(sc.lightPhase, !clear, lunar);
+  for (let i = 0; i < strokes.length; i++) {
+    const [dx, y, width, height, color] = strokes[i]!;
+    rect(x + dx, y, width, height, i >= skyStart && i < skyEnd ? fade(color, clear) : color);
+  }
   const p = panes(rect, x);
-  passingSky(p, sc.lightPhase, dull, reduce ? 0 : t);
-  if (dull) {
-    const haze = glass + "88";
+  if (clear) passingSky(translucent(p, clear), sc.lightPhase, false, reduce ? 0 : t, weather);
+  if (clear < 1) {
+    passingSky(translucent(p, 1 - clear), sc.lightPhase, true, reduce ? 0 : t, weather);
+    const haze = fade(glass + "88", 1 - clear);
     for (const dx of [1, 9]) for (const y of [5, 10]) rect(x + dx, y, 7, 4, haze);
   }
   for (const dx of [0, 24])
@@ -284,17 +304,19 @@ export function lightFinish(
   t: number,
   reduce: boolean,
   shelfShift = 0,
+  weather?: WeatherFrame,
 ) {
   const mode = lightMode(sc.lightPhase);
   tableLamp(shelfShift ? (x, y, w, h, c) => rect(x + shelfShift, y, w, h, c) : rect, mode === "night");
-  if (dull || mode === "night") return;
+  const clear = weather?.clear ?? Number(!dull);
+  if (!clear || mode === "night") return;
   const time = reduce ? 0 : t;
   const motes = mode === "amber" ? ["#ffdfa367", "#ffedaac7"] : ["#fff9c960", "#fffce3ac"];
   for (let i = 0; i < 12; i++) {
     const progress = (time / (11000 + i * 440) + i * 0.37) % 1;
-    const y = 57 - half(progress * 15);
-    const x = 50 + ((i * 11) % 26) - half((1 - progress) * 13) + half(Math.sin(i + time / 2100));
-    rect(x, y, 0.5, 0.5, motes[progress < 0.18 || progress > 0.8 ? 0 : 1]!);
+    const y = 47 - half(progress * 15);
+    const x = shaft(78, mode === "amber", y - 15) + 2 + ((i * 11) % 20) + half(Math.sin(i + time / 2100));
+    rect(x, y, 0.5, 0.5, fade(motes[progress < 0.18 || progress > 0.8 ? 0 : 1]!, clear));
   }
 }
 
@@ -306,10 +328,20 @@ export function glassWeather(
   snowing: boolean,
   t: number,
   reduce: boolean,
+  weather?: WeatherFrame,
 ) {
-  const p = panes(rect, wx);
+  const glassPane = panes(rect, wx);
   const time = reduce ? 0 : t;
-  if (raining) {
+  const rain = weather?.rain ?? Number(raining);
+  const snow = weather?.snow ?? Number(snowing);
+  if (weather?.wet) {
+    for (const dx of [7, 17, 35]) {
+      glassPane(dx, 26, 1.5, 1, fade("#4e7599", weather.wet));
+      glassPane(dx, 25.5, 1, 1, fade("#c9edf9", weather.wet));
+    }
+  }
+  if (rain) {
+    const p = translucent(glassPane, rain);
     const wet = mixHex(glass, "#fcfeff", 0.7);
     const trail = wet + "b0";
     const reflection = mixHex(glass, "#435d7b", 0.56) + "a0";
@@ -325,7 +357,8 @@ export function glassWeather(
       p(x + 3, bead, 1, 0.5, wet);
     }
   }
-  if (snowing) {
+  if (snow) {
+    const p = translucent(glassPane, snow);
     const flake = mixHex(glass, "#ffffff", 0.8);
     for (const [sx, phase] of SNOW_FLAKES) {
       const y = half(((time / (6700 + 3100 * phase) + phase) % 1) * 28);

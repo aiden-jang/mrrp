@@ -3,7 +3,7 @@ import type { GiftKeepsake, KeepsakePage } from "./types.js";
 import type { KeptGift } from "./gifts.js";
 
 type Storage = Pick<DurableObjectTransaction, "get" | "put" | "list" | "delete">;
-const prefixFor = (owner: string) => `keepsake:${owner}:`;
+export const prefixFor = (owner: string) => `keepsake:${owner}:`;
 export const keepsKey = (owner: string) => `roomKeeps:${owner}`;
 type GiftRef = Pick<GiftKeepsake, "id" | "at">;
 const suffixFor = (item: GiftRef) => `${String(item.at).padStart(16, "0")}:${item.id}`;

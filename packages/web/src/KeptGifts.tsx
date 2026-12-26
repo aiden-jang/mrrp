@@ -1,12 +1,64 @@
 import { useEffect, useId, useRef } from "react";
 import { roomFromPath } from "./api.js";
 import { useKeepsakes } from "./useKeepsakes.js";
-import { GIFTS, type MemoryCommand, type RoomView } from "./types.js";
+import { GIFTS, type GiftKeepsake, type MemoryCommand, type RoomView } from "./types.js";
 import { GiftMark } from "./GiftMark.js";
 import { Icon } from "./RoomMarks.js";
 import d from "./RoomSides.module.css";
 import s from "./App.module.css";
 import k from "./KeptGifts.module.css";
+
+export function GiftChoice({
+  view,
+  save,
+  pending,
+  item,
+}: {
+  view: RoomView;
+  save: (command: MemoryCommand) => Promise<boolean>;
+  pending: boolean;
+  item: GiftKeepsake;
+}) {
+  const panelId = useId();
+  const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: view.clock.tz });
+  const name = GIFTS.find((g) => g.id === item.gift)!.name;
+  const words = item.text ? `${panelId}-words-${item.id}-${item.at}` : undefined;
+  const selected = view.displayGift?.id === item.id && view.displayGift.at === item.at;
+  return (
+    <li>
+      <button
+        type="button"
+        className={k.choice}
+        aria-label={`Display ${name} kept ${date.format(item.at)} on the shelf`}
+        aria-describedby={words}
+        aria-pressed={selected}
+        aria-disabled={pending || selected}
+        onClick={() => {
+          if (!pending && !selected) void save({ kind: "display", id: item.id, at: item.at });
+        }}
+      >
+        <GiftMark gift={item.gift} />
+        <span>{name}</span>
+        {selected && (
+          <svg aria-hidden className={k.check} viewBox="0 0 16 16">
+            <path d="M3 8l3.5 3.5L13 5" fill="none" stroke="currentColor" strokeWidth="2.2" />
+          </svg>
+        )}
+      </button>
+      <div>
+        <time className={k.date} dateTime={new Date(item.at).toISOString()}>
+          Kept {date.format(item.at)}
+        </time>
+        {item.text && (
+          <p id={words} dir="auto" className={k.words}>
+            {item.text}
+          </p>
+        )}
+        {selected && <strong className={k.displayed}>On the shelf</strong>}
+      </div>
+    </li>
+  );
+}
 
 export function KeptGifts({
   view,
@@ -27,7 +79,6 @@ export function KeptGifts({
     else if (wasOpen.current) trigger.current?.focus();
     wasOpen.current = saved.open;
   }, [saved.open]);
-  const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: view.clock.tz });
   return (
     <>
       <button
@@ -84,51 +135,15 @@ export function KeptGifts({
                     Choose a gift to display above the door. Tap the shelf to see the date and any note.
                   </p>
                   <ol className={k.list} aria-label="Choose a kept gift for the shelf">
-                    {saved.page.items.map((item) => {
-                      const name = GIFTS.find((g) => g.id === item.gift)!.name;
-                      const words = item.text ? `${panelId}-words-${item.id}-${item.at}` : undefined;
-                      const selected = view.displayGift?.id === item.id && view.displayGift.at === item.at;
-                      return (
-                        <li key={item.id + ":" + item.at}>
-                          <button
-                            type="button"
-                            className={k.choice}
-                            aria-label={`Display ${name} kept ${date.format(item.at)} on the shelf`}
-                            aria-describedby={words}
-                            aria-pressed={selected}
-                            aria-disabled={pending || selected}
-                            onClick={() => {
-                              if (!pending && !selected)
-                                void save({ kind: "display", id: item.id, at: item.at });
-                            }}
-                          >
-                            <GiftMark gift={item.gift} />
-                            <span>{name}</span>
-                            {selected && (
-                              <svg aria-hidden className={k.check} viewBox="0 0 16 16">
-                                <path
-                                  d="M3 8l3.5 3.5L13 5"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2.2"
-                                />
-                              </svg>
-                            )}
-                          </button>
-                          <div>
-                            <time className={k.date} dateTime={new Date(item.at).toISOString()}>
-                              Kept {date.format(item.at)}
-                            </time>
-                            {item.text && (
-                              <p id={words} dir="auto" className={k.words}>
-                                {item.text}
-                              </p>
-                            )}
-                            {selected && <strong className={k.displayed}>On the shelf</strong>}
-                          </div>
-                        </li>
-                      );
-                    })}
+                    {saved.page.items.map((item) => (
+                      <GiftChoice
+                        key={item.id + ":" + item.at}
+                        view={view}
+                        item={item}
+                        save={save}
+                        pending={pending}
+                      />
+                    ))}
                   </ol>
                 </>
               ) : (
